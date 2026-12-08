@@ -11,6 +11,8 @@ export type NavItem = {
     href: NonNullable<InertiaLinkProps['href']>;
     icon?: LucideIcon;
     isActive?: boolean;
+    /** Permiso requerido para mostrar el acceso (sólo UX; el backend autoriza). */
+    permission?: string;
 };
 
 export type NavGroup = {

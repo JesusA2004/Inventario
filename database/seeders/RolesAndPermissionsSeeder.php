@@ -21,6 +21,15 @@ class RolesAndPermissionsSeeder extends Seeder
             'gestionar-configuracion',
             'ver-responsivas', 'crear-responsivas', 'enviar-responsivas',
             'gestionar-responsivas', 'ver-evidencia-responsivas', 'configurar-responsivas',
+            // Centro de impresión y diseño de etiquetas.
+            'imprimir-etiquetas', 'disenar-etiquetas',
+            // Rondas de escaneo programadas.
+            'ver-rondas', 'gestionar-rondas', 'realizar-rondas',
+            // Consumibles (existencias) y mantenimiento.
+            'ver-consumibles', 'gestionar-consumibles',
+            'ver-mantenimientos', 'gestionar-mantenimientos',
+            // Integración con Mr. Lana People.
+            'ver-integraciones', 'gestionar-integraciones',
         ];
 
         foreach ($permissions as $permission) {
@@ -42,6 +51,11 @@ class RolesAndPermissionsSeeder extends Seeder
             // operación diaria, Sistemas necesita poder reenviar, cancelar y
             // subir copias físicas de responsivas (no solo verlas/crearlas).
             'ver-responsivas', 'crear-responsivas', 'enviar-responsivas', 'gestionar-responsivas',
+            'imprimir-etiquetas', 'disenar-etiquetas',
+            'ver-rondas', 'gestionar-rondas', 'realizar-rondas',
+            'ver-consumibles', 'gestionar-consumibles',
+            'ver-mantenimientos', 'gestionar-mantenimientos',
+            'ver-integraciones',
         ]);
 
         $auditor = Role::findOrCreate('auditor', 'web');
@@ -50,11 +64,18 @@ class RolesAndPermissionsSeeder extends Seeder
             'ver-auditorias', 'gestionar-auditorias',
             'ver-reportes', 'ver-catalogos',
             'ver-responsivas',
+            'ver-rondas', 'realizar-rondas',
+            'ver-consumibles', 'ver-mantenimientos',
         ]);
 
         $consulta = Role::findOrCreate('consulta', 'web');
         $consulta->syncPermissions([
             'ver-activos', 'ver-piezas', 'ver-prestamos', 'ver-auditorias', 'ver-reportes', 'ver-catalogos',
+            'ver-rondas', 'ver-consumibles', 'ver-mantenimientos',
         ]);
+
+        // Rol operativo para quien recorre sucursales escaneando QR.
+        $rondero = Role::findOrCreate('rondas', 'web');
+        $rondero->syncPermissions(['ver-activos', 'ver-rondas', 'realizar-rondas']);
     }
 }
