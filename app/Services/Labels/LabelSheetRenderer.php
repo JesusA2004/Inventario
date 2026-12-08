@@ -227,7 +227,7 @@ class LabelSheetRenderer
 
     public function systemLogo(): ?string
     {
-        return $this->logoCache['sistema'] ??= $this->fileDataUri(public_path('favicon.svg'));
+        return $this->logoCache['sistema'] ??= $this->fileDataUri(public_path('branding/logo-sistema.svg'));
     }
 
     private function fileDataUri(string $path): ?string

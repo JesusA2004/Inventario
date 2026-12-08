@@ -39,11 +39,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex">
-    <meta name="theme-color" content="#f3f7fd" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#f5f8fd" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#0b1428" media="(prefers-color-scheme: dark)">
     <meta http-equiv="refresh" content="60">
     <title>En mantenimiento · Inventario MR. LANA</title>
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
     <style>
         :root {
             --fondo: #f3f7fd;

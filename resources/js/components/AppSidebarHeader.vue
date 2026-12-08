@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import AppLogoIcon from '@/components/AppLogoIcon.vue';
+import AppLogoMark from '@/components/AppLogoMark.vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import GlobalSearch from '@/components/GlobalSearch.vue';
 import { SidebarTrigger } from '@/components/ui/sidebar';
@@ -30,10 +30,10 @@ const currentTitle = computed(
         <div class="flex h-14 min-w-0 items-center gap-3 md:h-16">
             <Link
                 :href="dashboard()"
-                class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-navy text-brand-sky md:hidden"
+                class="shrink-0 md:hidden"
                 aria-label="Ir a inicio"
             >
-                <AppLogoIcon class="size-5 fill-current" />
+                <AppLogoMark class="size-9" />
             </Link>
             <p
                 class="truncate text-[1.05rem] font-semibold tracking-[-0.02em] md:hidden"

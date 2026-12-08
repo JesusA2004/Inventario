@@ -26,7 +26,7 @@ const { navGroups } = useAppNavigation();
                     <SidebarMenuButton
                         size="lg"
                         as-child
-                        class="hover:bg-transparent"
+                        class="group/logo hover:bg-transparent"
                     >
                         <Link :href="dashboard()" aria-label="Ir a inicio">
                             <AppLogo />

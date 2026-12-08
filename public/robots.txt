@@ -1,2 +1,17 @@
+# Sistema interno: los buscadores no lo indexan.
+# Sólo se deja pasar a los robots que arman la vista previa de un enlace
+# compartido (WhatsApp, Facebook, Messenger, X, LinkedIn, Teams, Slack, Telegram).
+User-agent: facebookexternalhit
+User-agent: Facebot
+User-agent: WhatsApp
+User-agent: meta-externalagent
+User-agent: Twitterbot
+User-agent: LinkedInBot
+User-agent: SkypeUriPreview
+User-agent: Slackbot-LinkExpanding
+User-agent: TelegramBot
+User-agent: Discordbot
+Allow: /
+
 User-agent: *
 Disallow: /

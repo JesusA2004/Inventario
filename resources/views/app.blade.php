@@ -6,28 +6,41 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         {{-- SEO / metadata --}}
-        <meta name="description" content="{{ config('app.name') }} · Sistema de inventario de activos de TI: equipos, sucursales, préstamos, auditorías y códigos QR en un solo lugar.">
+        @php
+            $seoTitle = 'Inventario · MR. LANA';
+            $seoDescription = 'Activos, etiquetas QR, fotos y rondas de revisión del equipo de cómputo de MR. LANA, en un solo lugar.';
+            $seoImage = asset('og-image.png').'?v=2';
+        @endphp
+        <meta name="description" content="{{ $seoDescription }}">
         <meta name="robots" content="noindex, nofollow">
-        <meta name="theme-color" content="#132a45" media="(prefers-color-scheme: light)">
-        <meta name="theme-color" content="#0b1a2c" media="(prefers-color-scheme: dark)">
+        <meta name="theme-color" content="#f5f8fd" media="(prefers-color-scheme: light)">
+        <meta name="theme-color" content="#0b1428" media="(prefers-color-scheme: dark)">
         <meta name="color-scheme" content="light dark">
         <link rel="manifest" href="/manifest.webmanifest">
-        <meta name="application-name" content="{{ config('app.name') }}">
+        <meta name="application-name" content="Inventario">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
-        <meta name="apple-mobile-web-app-title" content="{{ config('app.name') }}">
-        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+        <meta name="apple-mobile-web-app-title" content="Inventario">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
-        {{-- Open Graph / enlaces compartidos internamente --}}
+        {{-- Vista previa al compartir el enlace (WhatsApp, Facebook, Teams, X) --}}
         <meta property="og:type" content="website">
-        <meta property="og:site_name" content="{{ config('app.name') }}">
-        <meta property="og:title" content="{{ config('app.name') }}">
-        <meta property="og:description" content="Sistema de inventario de activos de TI: equipos, sucursales, préstamos, auditorías y códigos QR en un solo lugar.">
-        <meta property="og:image" content="{{ asset('apple-touch-icon.png') }}">
-        <meta name="twitter:card" content="summary">
-        <meta name="twitter:title" content="{{ config('app.name') }}">
-        <meta name="twitter:description" content="Sistema de inventario de activos de TI.">
-        <meta name="twitter:image" content="{{ asset('apple-touch-icon.png') }}">
+        <meta property="og:locale" content="es_MX">
+        <meta property="og:site_name" content="Inventario MR. LANA">
+        <meta property="og:url" content="{{ url()->current() }}">
+        <meta property="og:title" content="{{ $seoTitle }}">
+        <meta property="og:description" content="{{ $seoDescription }}">
+        <meta property="og:image" content="{{ $seoImage }}">
+        <meta property="og:image:secure_url" content="{{ $seoImage }}">
+        <meta property="og:image:type" content="image/png">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta property="og:image:alt" content="Inventario MR. LANA: etiqueta con código QR de un equipo">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="{{ $seoTitle }}">
+        <meta name="twitter:description" content="{{ $seoDescription }}">
+        <meta name="twitter:image" content="{{ $seoImage }}">
+        <link rel="canonical" href="{{ url()->current() }}">
 
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
         <script>
@@ -47,17 +60,17 @@
         {{-- Inline style to set the HTML background color based on our theme in app.css --}}
         <style>
             html {
-                background-color: oklch(1 0 0);
+                background-color: #f5f8fd;
             }
 
             html.dark {
-                background-color: oklch(0.145 0 0);
+                background-color: #0b1428;
             }
         </style>
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <link rel="icon" href="/favicon.ico?v=2" sizes="48x48">
+        <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 
         @fonts
 
