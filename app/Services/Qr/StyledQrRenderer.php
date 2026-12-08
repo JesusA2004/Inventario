@@ -30,7 +30,9 @@ class StyledQrRenderer
         $style = QrStyle::normalize($style);
         $hasLogo = $style['logo'] !== null;
 
-        $ec = $hasLogo || $style['module'] !== 'square'
+        // Cualquier forma no cuadrada (módulos u ojos) altera los bordes que el
+        // lector usa para ubicar los patrones; con corrección H hay margen de sobra.
+        $ec = $hasLogo || $style['module'] !== 'square' || $style['eye_frame'] !== 'square' || $style['eye_ball'] !== 'square'
             ? ErrorCorrectionLevel::H()
             : ErrorCorrectionLevel::Q();
 
@@ -69,8 +71,8 @@ class StyledQrRenderer
         $eyeBall = $this->color($style['eye_ball_color'] ?? $style['eye_color'] ?? $style['foreground']);
 
         $eyes = '';
-        foreach ([[0, 0, 0], [$n - 7, 0, 90], [0, $n - 7, -90]] as [$ex, $ey, $rot]) {
-            $eyes .= $this->eye($ex + $q, $ey + $q, $style['eye_frame'], $style['eye_ball'], $eyeFrame, $eyeBall, $rot);
+        foreach ([[0, 0], [$n - 7, 0], [0, $n - 7]] as [$ex, $ey]) {
+            $eyes .= $this->eye($ex + $q, $ey + $q, $style['eye_frame'], $style['eye_ball'], $eyeFrame, $eyeBall);
         }
 
         $bg = $style['background'] === 'transparent'
@@ -91,7 +93,7 @@ class StyledQrRenderer
         }
 
         return sprintf(
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %1$d %1$d" shape-rendering="%5$s" width="100%%" height="100%%">%2$s<path fill="%3$s" d="%4$s"/>%6$s%7$s</svg>',
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %1$d %1$d" shape-rendering="%5$s" width="100%%" height="100%%">%2$s<path fill="%3$s" d="%4$s"/><g shape-rendering="geometricPrecision">%6$s</g>%7$s</svg>',
             $total,
             $bg,
             $fg,
@@ -150,31 +152,29 @@ class StyledQrRenderer
         return $this->roundedRect($px, $py, 1, 1, 0.5, [! $t && ! $l, ! $t && ! $r, ! $b && ! $r, ! $b && ! $l]);
     }
 
-    private function eye(int $x, int $y, string $frame, string $ball, string $frameColor, string $ballColor, int $rotation): string
+    private function eye(int $x, int $y, string $frame, string $ball, string $frameColor, string $ballColor): string
     {
         $outer = match ($frame) {
             'rounded' => $this->roundedRect($x, $y, 7, 7, 2, [true, true, true, true]).$this->roundedRect($x + 1, $y + 1, 5, 5, 1.3, [true, true, true, true], true),
-            'circle' => $this->circle($x + 3.5, $y + 3.5, 3.5).$this->circle($x + 3.5, $y + 3.5, 2.5, true),
-            'leaf' => $this->roundedRect($x, $y, 7, 7, 3, [true, false, true, false]).$this->roundedRect($x + 1, $y + 1, 5, 5, 2, [true, false, true, false], true),
+            'circle' => $this->roundedRect($x, $y, 7, 7, 2.4, [true, true, true, true]).$this->roundedRect($x + 1, $y + 1, 5, 5, 1.5, [true, true, true, true], true),
+            'leaf' => $this->roundedRect($x, $y, 7, 7, 2.2, [true, false, true, false]).$this->roundedRect($x + 1, $y + 1, 5, 5, 1.4, [true, false, true, false], true),
             default => sprintf('M%1$d %2$dh7v7h-7ZM%3$d %4$dv5h5v-5Z', $x, $y, $x + 1, $y + 1),
         };
 
         $inner = match ($ball) {
             'rounded' => $this->roundedRect($x + 2, $y + 2, 3, 3, 0.9, [true, true, true, true]),
             'circle' => $this->circle($x + 3.5, $y + 3.5, 1.5),
-            'diamond' => sprintf('M%s %sL%s %sL%s %sL%s %sZ', $x + 3.5, $y + 1.7, $x + 5.3, $y + 3.5, $x + 3.5, $y + 5.3, $x + 1.7, $y + 3.5),
+            'diamond' => sprintf('M%s %sL%s %sL%s %sL%s %sZ', $x + 3.5, $y + 1.6, $x + 5.4, $y + 3.5, $x + 3.5, $y + 5.4, $x + 1.6, $y + 3.5),
             'leaf' => $this->roundedRect($x + 2, $y + 2, 3, 3, 1.4, [true, false, true, false]),
             default => sprintf('M%d %dh3v3h-3Z', $x + 2, $y + 2),
         };
 
-        // Las formas asimétricas (hoja) se giran para que "apunten" hacia el centro.
-        $transform = $rotation !== 0 && ($frame === 'leaf' || $ball === 'leaf')
-            ? sprintf(' transform="rotate(%d %s %s)"', $rotation, $x + 3.5, $y + 3.5)
-            : '';
-
+        // Las formas de hoja no se giran por ojo: con la rotación, ZXing dejaba de
+        // reconocer algunos patrones de posición (verificado con zxing-cpp en las
+        // 240 combinaciones de estilo a 110-400 px). Así los tres ojos quedan
+        // con la misma orientación, que además se ve más ordenado en etiquetas.
         return sprintf(
-            '<g%s><path fill="%s" fill-rule="evenodd" d="%s"/><path fill="%s" d="%s"/></g>',
-            $transform,
+            '<g><path fill="%s" fill-rule="evenodd" d="%s"/><path fill="%s" d="%s"/></g>',
             $frameColor,
             $outer,
             $ballColor,

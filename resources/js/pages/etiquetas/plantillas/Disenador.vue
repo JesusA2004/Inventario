@@ -1,0 +1,461 @@
+<script setup lang="ts">
+import { Head, Link, router } from '@inertiajs/vue3';
+import {
+    ArrowLeft,
+    Copy,
+    Eye,
+    MoreHorizontal,
+    Redo2,
+    Star,
+    Trash2,
+    Undo2,
+} from '@lucide/vue';
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
+import { toast } from 'vue-sonner';
+import AssetPreviewPicker from '@/components/labels/editor/AssetPreviewPicker.vue';
+import DesignerCanvas from '@/components/labels/editor/DesignerCanvas.vue';
+import ElementInspector from '@/components/labels/editor/ElementInspector.vue';
+import LabelInspector from '@/components/labels/editor/LabelInspector.vue';
+import LayersPanel from '@/components/labels/editor/LayersPanel.vue';
+import QrStylePanel from '@/components/labels/editor/QrStylePanel.vue';
+import SheetSetupPanel from '@/components/labels/editor/SheetSetupPanel.vue';
+import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { createDesigner, DesignerKey } from '@/lib/labels/designer';
+import { formatMm, sheetLayout } from '@/lib/labels/layout';
+import type { EditorConfig, LabelData, Plantilla } from '@/lib/labels/types';
+
+const props = defineProps<{
+    plantilla: Plantilla;
+    bases: {
+        index: number;
+        nombre: string;
+        ancho_mm: number;
+        alto_mm: number;
+    }[];
+    config: EditorConfig;
+    puedeImprimir: boolean;
+    esNueva: boolean;
+}>();
+
+defineOptions({
+    layout: {
+        breadcrumbs: [
+            { title: 'Etiquetas QR', href: '/etiquetas' },
+            { title: 'Plantillas', href: '/etiquetas/plantillas' },
+            { title: 'Diseñador', href: '#' },
+        ],
+    },
+});
+
+const d = createDesigner(props.plantilla, props.config);
+provide(DesignerKey, d);
+
+const tab = ref<'diseno' | 'qr' | 'hoja'>('diseno');
+const saving = ref(false);
+const previewAssetId = ref<string | null>(null);
+const inspector = ref<InstanceType<typeof ElementInspector> | null>(null);
+const canvas = ref<InstanceType<typeof DesignerCanvas> | null>(null);
+
+const layout = computed(() =>
+    sheetLayout(d.state.hoja, d.state.ancho_mm, d.state.alto_mm),
+);
+
+// Al seleccionar un elemento se muestra su pestaña de propiedades.
+watch(d.selectedId, (id) => {
+    if (id) {
+        tab.value = 'diseno';
+    }
+});
+
+function onPreviewData(
+    data: LabelData,
+    logo: string | null,
+    publicId: string | null,
+) {
+    d.previewData.value = data;
+    d.companyLogo.value = logo;
+    previewAssetId.value = publicId;
+}
+
+function save() {
+    if (saving.value) {
+        return;
+    }
+
+    if (!d.state.nombre.trim()) {
+        toast.error('Escribe un nombre para la plantilla.');
+
+        return;
+    }
+
+    d.commit();
+    saving.value = true;
+    const data = d.payload();
+    const body = {
+        nombre: data.nombre,
+        descripcion: data.descripcion,
+        ancho_mm: data.ancho_mm,
+        alto_mm: data.alto_mm,
+        radio_mm: data.radio_mm,
+        diseno: data.diseno,
+        hoja: data.hoja,
+        activo: data.activo,
+    };
+    const options = {
+        preserveScroll: true,
+        onSuccess: () => d.markSaved(),
+        onError: (errors: Record<string, string>) => {
+            toast.error(
+                Object.values(errors)[0] ?? 'No se pudo guardar la plantilla.',
+            );
+        },
+        onFinish: () => (saving.value = false),
+    };
+
+    if (data.id) {
+        router.put(`/etiquetas/plantillas/${data.id}`, body, options);
+    } else {
+        router.post('/etiquetas/plantillas', body, options);
+    }
+}
+
+function submitForm(action: string, fields: Record<string, string>) {
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = action;
+    form.target = '_blank';
+    const token =
+        document
+            .querySelector('meta[name="csrf-token"]')
+            ?.getAttribute('content') ?? '';
+
+    for (const [name, value] of Object.entries({ _token: token, ...fields })) {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = name;
+        input.value = value;
+        form.appendChild(input);
+    }
+
+    document.body.appendChild(form);
+    form.submit();
+    form.remove();
+}
+
+function printPreview() {
+    d.commit();
+    submitForm('/etiquetas/plantillas/vista-previa', {
+        plantilla: JSON.stringify(d.payload()),
+        activo: previewAssetId.value ?? '',
+        modo: layout.value.perPage <= 1 ? 'etiqueta' : 'hoja',
+    });
+}
+
+function duplicate() {
+    if (props.plantilla.id) {
+        router.post(`/etiquetas/plantillas/${props.plantilla.id}/duplicar`);
+    }
+}
+
+function makeDefault() {
+    if (props.plantilla.id) {
+        router.post(
+            `/etiquetas/plantillas/${props.plantilla.id}/predeterminada`,
+            {},
+            { preserveScroll: true },
+        );
+    }
+}
+
+function destroy() {
+    if (
+        props.plantilla.id &&
+        window.confirm(
+            `¿Eliminar la plantilla «${props.plantilla.nombre}»? Las impresiones anteriores conservan su copia.`,
+        )
+    ) {
+        d.markSaved();
+        router.delete(`/etiquetas/plantillas/${props.plantilla.id}`);
+    }
+}
+
+function onKey(event: KeyboardEvent) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        save();
+    }
+}
+
+function beforeUnload(event: BeforeUnloadEvent) {
+    if (d.dirty.value) {
+        event.preventDefault();
+    }
+}
+
+let removeRouterGuard: (() => void) | null = null;
+
+onMounted(() => {
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('beforeunload', beforeUnload);
+    removeRouterGuard = router.on('before', (event) => {
+        const visit = event.detail.visit;
+
+        if (
+            d.dirty.value &&
+            !saving.value &&
+            visit.method === 'get' &&
+            !window.confirm(
+                'Tienes cambios sin guardar. ¿Salir del diseñador de todos modos?',
+            )
+        ) {
+            return false;
+        }
+    });
+});
+
+onBeforeUnmount(() => {
+    window.removeEventListener('keydown', onKey);
+    window.removeEventListener('beforeunload', beforeUnload);
+    removeRouterGuard?.();
+});
+</script>
+
+<template>
+    <Head :title="`Diseñador · ${d.state.nombre}`" />
+
+    <div
+        class="-m-4 flex h-[calc(100svh-4rem)] min-h-[560px] flex-col overflow-hidden bg-background sm:-m-6"
+    >
+        <!-- Barra superior -->
+        <header
+            class="flex h-12 shrink-0 items-center gap-2 border-b border-border px-2 sm:px-3"
+        >
+            <Button
+                variant="ghost"
+                size="icon-sm"
+                as-child
+                aria-label="Volver a plantillas"
+            >
+                <Link href="/etiquetas/plantillas"
+                    ><ArrowLeft class="size-4"
+                /></Link>
+            </Button>
+            <div class="flex min-w-0 items-center gap-2">
+                <input
+                    v-model="d.state.nombre"
+                    type="text"
+                    maxlength="120"
+                    aria-label="Nombre de la plantilla"
+                    class="h-8 w-56 min-w-0 truncate rounded-md border border-transparent bg-transparent px-2 text-sm font-semibold text-foreground outline-none hover:border-border focus-visible:border-ring"
+                />
+                <span
+                    class="hidden shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums md:inline"
+                    >{{ formatMm(d.state.ancho_mm) }} ×
+                    {{ formatMm(d.state.alto_mm) }} mm</span
+                >
+                <span
+                    class="hidden shrink-0 text-[11px] text-muted-foreground lg:inline"
+                    >{{
+                        layout.fits
+                            ? `${layout.perPage} por hoja`
+                            : 'No cabe en la hoja'
+                    }}</span
+                >
+                <label
+                    v-if="esNueva"
+                    class="hidden items-center gap-1.5 text-[11px] text-muted-foreground lg:flex"
+                >
+                    Partir de
+                    <select
+                        class="h-7 rounded-md border border-border bg-background px-1.5 text-xs text-foreground outline-none focus-visible:border-ring"
+                        aria-label="Plantilla base"
+                        @change="
+                            router.get('/etiquetas/plantillas/crear', {
+                                base: ($event.target as HTMLSelectElement)
+                                    .value,
+                            })
+                        "
+                    >
+                        <option
+                            v-for="b in bases"
+                            :key="b.index"
+                            :value="b.index"
+                            :selected="
+                                b.ancho_mm === plantilla.ancho_mm &&
+                                b.alto_mm === plantilla.alto_mm
+                            "
+                        >
+                            {{ b.nombre }}
+                        </option>
+                    </select>
+                </label>
+                <span
+                    v-if="d.state.es_predeterminada"
+                    class="hidden shrink-0 items-center gap-1 text-[11px] text-muted-foreground lg:inline-flex"
+                    ><Star class="size-3" /> Predeterminada</span
+                >
+            </div>
+
+            <div class="ml-auto flex items-center gap-1.5">
+                <span
+                    v-if="d.dirty.value"
+                    class="mr-1 hidden text-[11px] text-muted-foreground sm:inline"
+                    aria-live="polite"
+                    >Cambios sin guardar</span
+                >
+                <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    :disabled="!d.canUndo.value"
+                    aria-label="Deshacer (Ctrl+Z)"
+                    title="Deshacer (Ctrl+Z)"
+                    @click="d.undo()"
+                >
+                    <Undo2 class="size-4" />
+                </Button>
+                <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    :disabled="!d.canRedo.value"
+                    aria-label="Rehacer (Ctrl+Y)"
+                    title="Rehacer (Ctrl+Y)"
+                    @click="d.redo()"
+                >
+                    <Redo2 class="size-4" />
+                </Button>
+                <span class="mx-1 h-5 w-px bg-border" />
+                <AssetPreviewPicker
+                    :sample="config.sample"
+                    @change="onPreviewData"
+                />
+                <Button
+                    variant="outline"
+                    size="sm"
+                    class="h-8"
+                    @click="printPreview"
+                >
+                    <Eye class="size-4" />
+                    <span class="hidden xl:inline"
+                        >Vista previa de impresión</span
+                    >
+                    <span class="xl:hidden">Vista previa</span>
+                </Button>
+                <DropdownMenu v-if="plantilla.id">
+                    <DropdownMenuTrigger as-child>
+                        <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label="Más acciones"
+                        >
+                            <MoreHorizontal class="size-4" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" class="w-56">
+                        <DropdownMenuItem @select="duplicate">
+                            <Copy class="size-4" /> Duplicar plantilla
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            :disabled="plantilla.es_predeterminada"
+                            @select="makeDefault"
+                        >
+                            <Star class="size-4" /> Usar como predeterminada
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                            :disabled="plantilla.es_predeterminada"
+                            class="text-destructive focus:text-destructive"
+                            @select="destroy"
+                        >
+                            <Trash2 class="size-4" /> Eliminar plantilla
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+                <Button
+                    size="sm"
+                    class="h-8"
+                    :disabled="saving"
+                    title="Guardar (Ctrl+S)"
+                    @click="save"
+                >
+                    {{
+                        saving
+                            ? 'Guardando…'
+                            : esNueva
+                              ? 'Guardar plantilla'
+                              : 'Guardar cambios'
+                    }}
+                </Button>
+            </div>
+        </header>
+
+        <div
+            class="grid min-h-0 flex-1 grid-cols-[220px_minmax(0,1fr)_296px] xl:grid-cols-[236px_minmax(0,1fr)_312px]"
+        >
+            <aside
+                class="min-h-0 border-r border-border bg-background"
+                aria-label="Elementos y capas"
+            >
+                <LayersPanel />
+            </aside>
+
+            <main class="min-h-0 min-w-0" aria-label="Lienzo de la etiqueta">
+                <DesignerCanvas
+                    ref="canvas"
+                    @edit-text="inspector?.focusContent()"
+                />
+            </main>
+
+            <aside
+                class="flex min-h-0 flex-col border-l border-border bg-background"
+                aria-label="Propiedades"
+            >
+                <Tabs v-model="tab" class="flex min-h-0 flex-1 flex-col gap-0">
+                    <div class="border-b border-border p-2">
+                        <TabsList class="grid h-8 w-full grid-cols-3">
+                            <TabsTrigger value="diseno" class="text-xs"
+                                >Diseño</TabsTrigger
+                            >
+                            <TabsTrigger value="qr" class="text-xs"
+                                >QR</TabsTrigger
+                            >
+                            <TabsTrigger value="hoja" class="text-xs"
+                                >Hoja</TabsTrigger
+                            >
+                        </TabsList>
+                    </div>
+                    <TabsContent
+                        value="diseno"
+                        class="mt-0 min-h-0 flex-1 overflow-y-auto"
+                    >
+                        <ElementInspector
+                            v-if="d.selected.value"
+                            ref="inspector"
+                            :key="d.selectedId.value ?? ''"
+                        />
+                        <LabelInspector v-else />
+                    </TabsContent>
+                    <TabsContent
+                        value="qr"
+                        class="mt-0 min-h-0 flex-1 overflow-y-auto"
+                    >
+                        <QrStylePanel />
+                    </TabsContent>
+                    <TabsContent
+                        value="hoja"
+                        class="mt-0 min-h-0 flex-1 overflow-y-auto"
+                    >
+                        <SheetSetupPanel />
+                    </TabsContent>
+                </Tabs>
+            </aside>
+        </div>
+    </div>
+</template>

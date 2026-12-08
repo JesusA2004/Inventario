@@ -1,0 +1,249 @@
+<script setup lang="ts">
+import { Head, Link, router } from '@inertiajs/vue3';
+import {
+    Copy,
+    MoreHorizontal,
+    Pencil,
+    Plus,
+    Printer,
+    Star,
+    Tags,
+    Trash2,
+} from '@lucide/vue';
+import EmptyState from '@/components/EmptyState.vue';
+import LabelThumb from '@/components/labels/LabelThumb.vue';
+import PageHeader from '@/components/PageHeader.vue';
+import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { FONT_STACKS } from '@/lib/labels/fonts';
+import { formatMm } from '@/lib/labels/layout';
+import type { LabelData, Plantilla } from '@/lib/labels/types';
+
+defineProps<{
+    plantillas: Plantilla[];
+    sample: LabelData;
+}>();
+
+defineOptions({
+    layout: {
+        breadcrumbs: [
+            { title: 'Etiquetas QR', href: '/etiquetas' },
+            { title: 'Plantillas', href: '/etiquetas/plantillas' },
+        ],
+    },
+});
+
+const PAPER: Record<string, string> = {
+    letter: 'Carta',
+    a4: 'A4',
+    oficio: 'Oficio',
+    custom: 'Rollo / personalizado',
+};
+
+function duplicate(p: Plantilla) {
+    router.post(`/etiquetas/plantillas/${p.id}/duplicar`);
+}
+
+function makeDefault(p: Plantilla) {
+    router.post(
+        `/etiquetas/plantillas/${p.id}/predeterminada`,
+        {},
+        { preserveScroll: true },
+    );
+}
+
+function destroy(p: Plantilla) {
+    if (
+        window.confirm(
+            `¿Eliminar la plantilla «${p.nombre}»? Las impresiones anteriores conservan su copia.`,
+        )
+    ) {
+        router.delete(`/etiquetas/plantillas/${p.id}`, {
+            preserveScroll: true,
+        });
+    }
+}
+
+function updated(value?: string | null): string {
+    return value
+        ? new Date(value).toLocaleDateString('es-MX', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+          })
+        : '';
+}
+</script>
+
+<template>
+    <Head title="Plantillas de etiqueta" />
+
+    <div class="flex flex-col gap-6">
+        <PageHeader
+            title="Plantillas de etiqueta"
+            description="Diseños reutilizables para tus hojas adhesivas y rollos térmicos"
+            help-text="Cada plantilla define el tamaño de la etiqueta, su diseño (QR, textos, logotipo) y cómo se acomodan en la hoja: papel, márgenes y separación. La predeterminada es la que se propone al imprimir."
+        >
+            <template #actions>
+                <Button variant="outline" as-child>
+                    <Link href="/etiquetas"
+                        ><Printer class="size-4" /> Ir al centro de
+                        impresión</Link
+                    >
+                </Button>
+                <Button as-child>
+                    <Link href="/etiquetas/plantillas/crear"
+                        ><Plus class="size-4" /> Nueva plantilla</Link
+                    >
+                </Button>
+            </template>
+        </PageHeader>
+
+        <EmptyState
+            v-if="plantillas.length === 0"
+            :icon="Tags"
+            title="Aún no hay plantillas"
+            description="Crea tu primera plantilla a partir de uno de los diseños base."
+        >
+            <template #action>
+                <Button as-child
+                    ><Link href="/etiquetas/plantillas/crear"
+                        >Crear plantilla</Link
+                    ></Button
+                >
+            </template>
+        </EmptyState>
+
+        <ul
+            v-else
+            class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+        >
+            <li
+                v-for="p in plantillas"
+                :key="p.id ?? p.nombre"
+                class="group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-foreground/20"
+                :class="!p.activo ? 'opacity-70' : ''"
+            >
+                <Link
+                    :href="`/etiquetas/plantillas/${p.id}/editar`"
+                    class="relative flex h-48 items-center justify-center bg-muted/50 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                    :aria-label="`Editar ${p.nombre}`"
+                    style="
+                        background-image: radial-gradient(
+                            color-mix(
+                                    in srgb,
+                                    var(--muted-foreground) 16%,
+                                    transparent
+                                )
+                                1px,
+                            transparent 1px
+                        );
+                        background-size: 12px 12px;
+                    "
+                >
+                    <LabelThumb
+                        :ancho="p.ancho_mm"
+                        :alto="p.alto_mm"
+                        :radio="p.radio_mm"
+                        :diseno="p.diseno"
+                        :data="sample"
+                        :fonts="FONT_STACKS"
+                        :max-width="240"
+                        :max-height="140"
+                    />
+                    <span
+                        v-if="p.es_predeterminada"
+                        class="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-md bg-background/95 px-1.5 py-0.5 text-[11px] font-medium text-foreground shadow-[0_0_0_1px_var(--border)]"
+                    >
+                        <Star class="size-3 fill-current text-primary" />
+                        Predeterminada
+                    </span>
+                    <span
+                        v-if="!p.activo"
+                        class="absolute top-2.5 right-2.5 rounded-md bg-background/95 px-1.5 py-0.5 text-[11px] text-muted-foreground shadow-[0_0_0_1px_var(--border)]"
+                        >No disponible para imprimir</span
+                    >
+                </Link>
+
+                <div
+                    class="flex items-start gap-2 border-t border-border px-4 py-3"
+                >
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-medium text-foreground">
+                            {{ p.nombre }}
+                        </p>
+                        <p
+                            class="mt-0.5 font-mono text-[11px] text-muted-foreground tabular-nums"
+                        >
+                            {{ formatMm(p.ancho_mm) }} ×
+                            {{ formatMm(p.alto_mm) }} mm
+                            <span class="font-sans">
+                                · {{ p.layout?.per_page ?? 0 }} por hoja ·
+                                {{ PAPER[p.hoja.papel] ?? p.hoja.papel }}
+                            </span>
+                        </p>
+                        <p
+                            v-if="p.descripcion"
+                            class="mt-1.5 line-clamp-2 text-xs text-muted-foreground"
+                        >
+                            {{ p.descripcion }}
+                        </p>
+                        <p
+                            v-if="p.updated_at"
+                            class="mt-1.5 text-[11px] text-muted-foreground/80"
+                        >
+                            Actualizada el {{ updated(p.updated_at)
+                            }}<template v-if="p.editado_por">
+                                por {{ p.editado_por }}</template
+                            >
+                        </p>
+                    </div>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger as-child>
+                            <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                :aria-label="`Acciones de ${p.nombre}`"
+                            >
+                                <MoreHorizontal class="size-4" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" class="w-56">
+                            <DropdownMenuItem as-child>
+                                <Link
+                                    :href="`/etiquetas/plantillas/${p.id}/editar`"
+                                    ><Pencil class="size-4" /> Editar
+                                    diseño</Link
+                                >
+                            </DropdownMenuItem>
+                            <DropdownMenuItem @select="duplicate(p)"
+                                ><Copy class="size-4" />
+                                Duplicar</DropdownMenuItem
+                            >
+                            <DropdownMenuItem
+                                :disabled="p.es_predeterminada"
+                                @select="makeDefault(p)"
+                            >
+                                <Star class="size-4" /> Usar como predeterminada
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                                :disabled="p.es_predeterminada"
+                                class="text-destructive focus:text-destructive"
+                                @select="destroy(p)"
+                            >
+                                <Trash2 class="size-4" /> Eliminar
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
+            </li>
+        </ul>
+    </div>
+</template>

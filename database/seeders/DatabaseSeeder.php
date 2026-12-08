@@ -27,6 +27,7 @@ class DatabaseSeeder extends Seeder
             MrInsightAssetsSeeder::class,
             ResponsibilityTemplateSeeder::class,
             PrivacyNoticeSeeder::class,
+            PlantillasEtiquetaSeeder::class,
         ]);
     }
 }

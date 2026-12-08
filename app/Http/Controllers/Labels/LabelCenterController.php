@@ -8,7 +8,10 @@ use App\Models\Asset;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\Department;
+use App\Models\PlantillaEtiqueta;
 use App\Services\AssetLabelPdfService;
+use App\Services\Labels\LabelPrintService;
+use App\Services\Labels\LabelTemplateService;
 use App\Services\LabelSizeResolver;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -29,6 +32,8 @@ class LabelCenterController extends Controller implements HasMiddleware
     public function __construct(
         private readonly AssetLabelPdfService $labelPdfService,
         private readonly LabelSizeResolver $sizeResolver,
+        private readonly LabelTemplateService $templates,
+        private readonly LabelPrintService $print,
     ) {}
 
     public static function middleware(): array
@@ -38,14 +43,35 @@ class LabelCenterController extends Controller implements HasMiddleware
         ];
     }
 
+    /**
+     * Centro de impresión: selección de activos, plantilla, posición inicial
+     * y copias. `?activos=<public_id>,…` llega preseleccionado (p. ej. desde
+     * la ficha de un activo).
+     */
     public function index(Request $request): Response
     {
+        $present = fn (Asset $asset): array => (new AssetResource($asset))->resolve() + [
+            'label_data' => $this->templates->assetData($asset),
+        ];
+
         $assets = $this->filteredQuery($request)
-            ->with(['company:id,name,code', 'branch:id,name', 'department:id,name', 'assetType:id,name'])
+            ->with(LabelPrintService::RELATIONS)
             ->orderByDesc('created_at')
             ->paginate(24)
             ->withQueryString()
-            ->through(fn (Asset $asset) => (new AssetResource($asset))->resolve());
+            ->through($present);
+
+        $preselected = [];
+        $ids = $this->print->publicIds($request->query('activos'));
+        if ($ids !== []) {
+            $preselected = Asset::query()
+                ->whereIn('public_id', array_slice($ids, 0, LabelPrintService::MAX_ASSETS))
+                ->with(LabelPrintService::RELATIONS)
+                ->orderBy('internal_code')
+                ->get()
+                ->map($present)
+                ->all();
+        }
 
         return Inertia::render('etiquetas/Index', [
             'assets' => $assets,
@@ -56,6 +82,15 @@ class LabelCenterController extends Controller implements HasMiddleware
                 'departments' => Department::query()->orderBy('name')->get(['id', 'name', 'company_id']),
             ],
             'labelSizes' => LabelSizeResolver::sharedProps(),
+            'plantillas' => PlantillaEtiqueta::query()->activas()
+                ->orderByDesc('es_predeterminada')->orderBy('nombre')->get()
+                ->map(fn (PlantillaEtiqueta $p) => $this->templates->present($p))->values(),
+            'preseleccion' => $preselected,
+            'puede' => [
+                'imprimir' => (bool) $request->user()?->can('imprimir-etiquetas'),
+                'disenar' => (bool) $request->user()?->can('disenar-etiquetas'),
+            ],
+            'maxActivos' => LabelPrintService::MAX_ASSETS,
         ]);
     }
 

@@ -34,7 +34,7 @@ final class QrStyle
     public static function normalize(array $style): array
     {
         $d = self::defaults();
-        $pick = static fn (string $key, array $allowed): string => in_array($style[$key] ?? null, $allowed, true) ? (string) $style[$key] : $d[$key];
+        $pick = static fn (string $key, array $allowed): string => in_array($style[$key] ?? null, $allowed, true) ? (string) $style[$key] : $allowed[0];
         $hex = static fn (mixed $v): ?string => is_string($v) && preg_match('/^#[0-9a-fA-F]{3,8}$/', $v) === 1 ? $v : null;
 
         $logo = $style['logo'] ?? null;
