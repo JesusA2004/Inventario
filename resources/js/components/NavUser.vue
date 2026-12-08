@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { usePage } from '@inertiajs/vue3';
-import { ChevronsUpDown } from '@lucide/vue';
+import { Link, usePage } from '@inertiajs/vue3';
+import { ChevronsUpDown, CircleHelp } from '@lucide/vue';
 import { computed } from 'vue';
 import {
     DropdownMenu,
     DropdownMenuContent,
+    DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
@@ -28,15 +29,15 @@ const { isMobile, state } = useSidebar();
                 <DropdownMenuTrigger as-child>
                     <SidebarMenuButton
                         size="lg"
-                        class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                        class="rounded-xl border border-sidebar-border text-sidebar-accent-foreground group-data-[collapsible=icon]:border-0 data-[state=open]:bg-sidebar-accent"
                         data-test="sidebar-menu-button"
                     >
                         <UserInfo :user="user" />
-                        <ChevronsUpDown class="ml-auto size-4" />
+                        <ChevronsUpDown class="ml-auto size-4 text-ink-3" />
                     </SidebarMenuButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
-                    class="w-(--reka-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+                    class="w-(--reka-dropdown-menu-trigger-width) min-w-56 rounded-2xl"
                     :side="
                         isMobile
                             ? 'bottom'
@@ -48,6 +49,12 @@ const { isMobile, state } = useSidebar();
                     :side-offset="4"
                 >
                     <UserMenuContent :user="user" />
+                    <DropdownMenuItem :as-child="true">
+                        <Link class="block w-full cursor-pointer" href="/ayuda">
+                            <CircleHelp class="mr-2 h-4 w-4" />
+                            Ayuda
+                        </Link>
+                    </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
         </SidebarMenuItem>

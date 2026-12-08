@@ -3,6 +3,7 @@ import AppContent from '@/components/AppContent.vue';
 import AppShell from '@/components/AppShell.vue';
 import AppSidebar from '@/components/AppSidebar.vue';
 import AppSidebarHeader from '@/components/AppSidebarHeader.vue';
+import MobileTabBar from '@/components/MobileTabBar.vue';
 import { Toaster } from '@/components/ui/sonner';
 import type { BreadcrumbItem } from '@/types';
 
@@ -18,12 +19,20 @@ withDefaults(defineProps<Props>(), {
 <template>
     <AppShell variant="sidebar">
         <AppSidebar />
-        <AppContent variant="sidebar" class="overflow-x-hidden">
+        <AppContent variant="sidebar" class="min-w-0 overflow-x-hidden">
             <AppSidebarHeader :breadcrumbs="breadcrumbs" />
-            <div class="flex-1 p-4 sm:p-6">
+            <!-- En el celular deja libre el alto de la barra inferior. -->
+            <div
+                class="flex-1 p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:p-6 sm:pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-8 lg:px-8"
+            >
                 <slot />
             </div>
         </AppContent>
-        <Toaster />
+        <MobileTabBar />
+        <Toaster
+            :mobile-offset="{
+                bottom: 'calc(84px + env(safe-area-inset-bottom))',
+            }"
+        />
     </AppShell>
 </template>

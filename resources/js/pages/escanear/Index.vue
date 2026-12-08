@@ -1,11 +1,19 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
-import { AlertTriangle, Camera, CheckCircle2, QrCode } from '@lucide/vue';
+import { Head, Link, router } from '@inertiajs/vue3';
+import {
+    CameraOff,
+    CircleAlert,
+    CircleCheck,
+    ClipboardCheck,
+    Flashlight,
+    FlashlightOff,
+    MapPin,
+    UserRound,
+    X,
+} from '@lucide/vue';
 import QrScanner from 'qr-scanner';
 import QrScannerWorkerPath from 'qr-scanner/qr-scanner-worker.min.js?url';
 import { onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
-import PageHeader from '@/components/PageHeader.vue';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
     Select,
@@ -16,6 +24,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { getJson, postJson } from '@/lib/http';
+import { dashboard } from '@/routes';
 
 QrScanner.WORKER_PATH = QrScannerWorkerPath;
 
@@ -35,6 +44,12 @@ const props = defineProps<{
     activeAudits: Audit[];
 }>();
 
+defineOptions({
+    layout: {
+        breadcrumbs: [{ title: 'Escanear', href: '/escanear' }],
+    },
+});
+
 const videoRef = useTemplateRef<HTMLVideoElement>('video');
 let scanner: QrScanner | null = null;
 
@@ -47,9 +62,19 @@ const showIssueForm = ref(false);
 const issueStatus = ref('ubicacion_incorrecta');
 const issueComment = ref('');
 const markedCount = ref(0);
+const hasFlash = ref(false);
+const flashOn = ref(false);
 
 function goToAudit(auditId: string) {
     window.location.href = `/escanear?audit_id=${auditId}`;
+}
+
+function close() {
+    if (window.history.length > 1) {
+        window.history.back();
+    } else {
+        router.visit(dashboard());
+    }
 }
 
 function extractPublicId(text: string): string | null {
@@ -75,6 +100,7 @@ async function onDecoded(text: string) {
 
     scanner?.pause();
     scanning.value = false;
+    navigator.vibrate?.(40);
 
     try {
         const result = await getJson<{ found: boolean; asset?: AssetInfo }>(
@@ -101,21 +127,32 @@ async function startScanning() {
     }
 
     try {
-        scanner = new QrScanner(
+        scanner ??= new QrScanner(
             videoRef.value,
             (result) => onDecoded(result.data),
             {
-                highlightScanRegion: true,
+                highlightScanRegion: false,
                 highlightCodeOutline: true,
                 maxScansPerSecond: 5,
+                preferredCamera: 'environment',
             },
         );
         await scanner.start();
         scanning.value = true;
+        hasFlash.value = await scanner.hasFlash().catch(() => false);
     } catch {
         cameraError.value =
-            'No se pudo acceder a la cámara. Revisa los permisos del navegador.';
+            'Permite el uso de la cámara en el navegador y vuelve a intentar.';
     }
+}
+
+async function toggleFlash() {
+    if (!scanner) {
+        return;
+    }
+
+    await scanner.toggleFlash().catch(() => undefined);
+    flashOn.value = scanner.isFlashOn();
 }
 
 function resumeScanning() {
@@ -160,186 +197,407 @@ onBeforeUnmount(() => {
 <template>
     <Head title="Escanear QR" />
 
-    <div class="mx-auto flex max-w-md flex-col gap-4">
-        <PageHeader
-            title="Escanear QR"
-            :description="
-                audit
-                    ? `Auditoría: ${audit.name}`
-                    : 'Busca un activo apuntando la cámara a su etiqueta'
-            "
-        />
+    <section
+        class="scan fixed inset-0 z-50 flex flex-col overflow-hidden bg-black text-white md:relative md:inset-auto md:z-auto md:mx-auto md:h-[min(80vh,760px)] md:max-w-xl md:rounded-[28px]"
+        aria-label="Escáner de códigos QR"
+    >
+        <video
+            ref="video"
+            class="absolute inset-0 size-full object-cover"
+            muted
+            playsinline
+        ></video>
 
+        <!-- Barra superior -->
         <div
-            v-if="audit"
-            class="rounded-lg border border-border bg-card p-3 text-sm"
+            class="relative z-10 flex items-center gap-2 px-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3"
         >
-            <p class="font-medium">
-                {{ markedCount }} activos registrados en esta sesión
-            </p>
-        </div>
+            <button
+                type="button"
+                class="scan-btn scan-close"
+                aria-label="Cerrar escáner"
+                @click="close"
+            >
+                <X class="size-6" />
+            </button>
 
-        <div v-else-if="activeAudits.length > 0" class="grid gap-2">
-            <p class="text-sm text-muted-foreground">
-                O selecciona una auditoría activa para registrar hallazgos:
-            </p>
-            <Select @update:model-value="(value) => goToAudit(String(value))">
-                <SelectTrigger class="w-full"
-                    ><SelectValue placeholder="Sin auditoría (solo consulta)"
-                /></SelectTrigger>
-                <SelectContent>
-                    <SelectItem
-                        v-for="a in activeAudits"
-                        :key="a.id"
-                        :value="String(a.id)"
-                        >{{ a.name }}</SelectItem
+            <div class="min-w-0 flex-1 text-center md:text-left">
+                <p v-if="audit" class="truncate text-sm font-semibold">
+                    {{ audit.name }}
+                </p>
+                <p v-if="audit" class="text-xs text-white/70 tabular-nums">
+                    {{ markedCount }}
+                    {{ markedCount === 1 ? 'registrado' : 'registrados' }}
+                </p>
+                <Select
+                    v-else-if="activeAudits.length > 0"
+                    @update:model-value="(value) => goToAudit(String(value))"
+                >
+                    <SelectTrigger
+                        class="mx-auto h-10 max-w-60 rounded-full border-white/20 bg-black/40 text-white backdrop-blur data-[placeholder]:text-white/90 md:mx-0 [&_svg]:text-white/80!"
+                        aria-label="Auditoría"
                     >
-                </SelectContent>
-            </Select>
+                        <ClipboardCheck class="size-4" />
+                        <SelectValue placeholder="Sin auditoría" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem
+                            v-for="a in activeAudits"
+                            :key="a.id"
+                            :value="String(a.id)"
+                            >{{ a.name }}</SelectItem
+                        >
+                    </SelectContent>
+                </Select>
+                <p v-else class="text-sm font-semibold">Escanear</p>
+            </div>
+
+            <button
+                v-if="hasFlash"
+                type="button"
+                class="scan-btn"
+                :aria-pressed="flashOn"
+                :aria-label="flashOn ? 'Apagar linterna' : 'Encender linterna'"
+                @click="toggleFlash"
+            >
+                <FlashlightOff v-if="flashOn" class="size-6" />
+                <Flashlight v-else class="size-6" />
+            </button>
+            <span v-else class="size-11 md:hidden" aria-hidden="true" />
         </div>
 
-        <div
-            class="relative overflow-hidden rounded-2xl border border-border bg-black"
-        >
-            <video
-                ref="video"
-                class="aspect-square w-full object-cover"
-            ></video>
+        <!-- Visor -->
+        <div class="relative z-0 flex flex-1 items-center justify-center">
             <div
-                v-if="!scanning && !cameraError"
-                class="absolute inset-0 flex items-center justify-center bg-black/50 text-white"
+                v-if="!cameraError"
+                class="frame"
+                :class="{ 'is-live': scanning }"
+                aria-hidden="true"
             >
-                <Camera class="size-8 animate-pulse" />
+                <span class="corner tl" />
+                <span class="corner tr" />
+                <span class="corner bl" />
+                <span class="corner br" />
+            </div>
+
+            <div
+                v-else
+                class="relative z-10 mx-6 flex max-w-xs flex-col items-center gap-3 text-center"
+                role="alert"
+            >
+                <span
+                    class="grid size-14 place-items-center rounded-2xl bg-white/10"
+                >
+                    <CameraOff class="size-7" />
+                </span>
+                <p class="text-lg font-semibold">Cámara bloqueada</p>
+                <p class="text-sm text-white/75">{{ cameraError }}</p>
+                <Button
+                    class="mt-2 h-12 rounded-2xl px-6"
+                    @click="startScanning"
+                >
+                    Reintentar
+                </Button>
             </div>
         </div>
 
-        <Alert v-if="cameraError" variant="destructive">
-            <AlertTriangle class="size-4" />
-            <AlertTitle>Cámara no disponible</AlertTitle>
-            <AlertDescription>{{ cameraError }}</AlertDescription>
-        </Alert>
-
+        <!-- Indicación / resultado -->
         <div
-            v-if="notFoundCode"
-            class="rounded-xl border border-destructive/30 bg-destructive/5 p-4"
+            class="relative z-10 px-3 pb-[calc(1rem+env(safe-area-inset-bottom))] md:pb-4"
         >
-            <p class="text-sm font-medium text-destructive">
-                No se encontró ningún activo con ese código.
+            <p
+                v-if="scanning && !cameraError"
+                class="mx-auto mb-4 w-fit rounded-full bg-black/45 px-4 py-2 text-sm backdrop-blur"
+            >
+                Apunta al código QR
             </p>
-            <Button class="mt-3" variant="outline" @click="resumeScanning"
-                >Escanear otro</Button
-            >
-        </div>
 
-        <div
-            v-if="foundAsset"
-            class="space-y-3 rounded-xl border border-border bg-card p-4"
-        >
-            <div class="flex items-center gap-2">
-                <CheckCircle2 class="size-5 text-emerald-600" />
-                <div>
-                    <p class="font-mono text-sm font-medium">
-                        {{ foundAsset.internal_code }}
-                    </p>
-                    <p class="text-sm text-muted-foreground">
-                        {{ foundAsset.name }}
-                    </p>
-                </div>
-            </div>
-            <div class="grid gap-1 text-xs text-muted-foreground">
-                <p>
-                    Ubicación esperada: {{ foundAsset.branch
-                    }}<span v-if="foundAsset.department">
-                        · {{ foundAsset.department }}</span
+            <Transition name="sheet">
+                <div
+                    v-if="notFoundCode"
+                    class="result"
+                    role="status"
+                    aria-live="polite"
+                >
+                    <div class="flex items-center gap-3">
+                        <span
+                            class="grid size-11 shrink-0 place-items-center rounded-2xl bg-coral-soft text-coral"
+                        >
+                            <CircleAlert class="size-6" />
+                        </span>
+                        <div class="min-w-0">
+                            <p class="font-semibold">Código no registrado</p>
+                            <p class="text-sm text-muted-foreground">
+                                No hay un activo con esta etiqueta.
+                            </p>
+                        </div>
+                    </div>
+                    <Button
+                        class="mt-4 h-12 w-full rounded-2xl text-base"
+                        @click="resumeScanning"
                     >
-                </p>
-                <p>
-                    Responsable esperado:
-                    {{ foundAsset.responsible ?? 'sin asignar' }}
-                </p>
-            </div>
+                        Escanear otro
+                    </Button>
+                </div>
 
-            <template v-if="audit">
-                <div v-if="!showIssueForm" class="flex gap-2">
-                    <Button
-                        class="flex-1"
-                        :disabled="marking"
-                        @click="markFound('encontrado', '')"
-                        >Todo correcto</Button
-                    >
-                    <Button
-                        variant="outline"
-                        class="flex-1"
-                        @click="showIssueForm = true"
-                        >Reportar diferencia</Button
-                    >
-                </div>
-                <div v-else class="space-y-3">
-                    <Select v-model="issueStatus">
-                        <SelectTrigger class="w-full"
-                            ><SelectValue
-                        /></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="ubicacion_incorrecta"
-                                >Ubicación incorrecta</SelectItem
-                            >
-                            <SelectItem value="responsable_incorrecto"
-                                >Responsable incorrecto</SelectItem
-                            >
-                            <SelectItem value="requiere_revision"
-                                >Requiere revisión</SelectItem
-                            >
-                            <SelectItem value="danado">Dañado</SelectItem>
-                            <SelectItem value="no_encontrado"
-                                >No encontrado</SelectItem
-                            >
-                        </SelectContent>
-                    </Select>
-                    <Textarea
-                        v-model="issueComment"
-                        placeholder="Comentario (opcional)"
-                        rows="2"
-                    />
-                    <div class="flex gap-2">
-                        <Button
-                            variant="outline"
-                            class="flex-1"
-                            @click="showIssueForm = false"
-                            >Cancelar</Button
+                <div
+                    v-else-if="foundAsset"
+                    class="result"
+                    role="status"
+                    aria-live="polite"
+                >
+                    <div class="flex items-start gap-3">
+                        <span
+                            class="grid size-11 shrink-0 place-items-center rounded-2xl bg-success-soft text-success"
                         >
+                            <CircleCheck class="size-6" />
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <p
+                                class="truncate text-lg leading-tight font-semibold tracking-[-0.02em]"
+                            >
+                                {{ foundAsset.name }}
+                            </p>
+                            <p
+                                class="mt-0.5 text-sm text-muted-foreground tabular-nums"
+                            >
+                                {{ foundAsset.internal_code }}
+                                <template v-if="foundAsset.type">
+                                    &nbsp;&middot;&nbsp;{{ foundAsset.type }}
+                                </template>
+                            </p>
+                        </div>
+                    </div>
+
+                    <dl class="mt-3 grid gap-1.5 text-sm">
+                        <div class="flex items-center gap-2">
+                            <dt class="sr-only">Ubicación</dt>
+                            <MapPin class="size-4 shrink-0 text-ink-3" />
+                            <dd class="truncate">
+                                {{ foundAsset.branch ?? 'Sin sucursal'
+                                }}<template v-if="foundAsset.department">
+                                    / {{ foundAsset.department }}</template
+                                >
+                            </dd>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <dt class="sr-only">Responsable</dt>
+                            <UserRound class="size-4 shrink-0 text-ink-3" />
+                            <dd class="truncate">
+                                {{
+                                    foundAsset.responsible ?? 'Sin responsable'
+                                }}
+                            </dd>
+                        </div>
+                    </dl>
+
+                    <template v-if="audit">
+                        <div v-if="!showIssueForm" class="mt-4 grid gap-2">
+                            <Button
+                                class="h-12 rounded-2xl text-base"
+                                :disabled="marking"
+                                @click="markFound('encontrado', '')"
+                            >
+                                Todo correcto
+                            </Button>
+                            <Button
+                                variant="ghost"
+                                class="h-11 rounded-2xl"
+                                @click="showIssueForm = true"
+                            >
+                                Reportar diferencia
+                            </Button>
+                        </div>
+                        <div v-else class="mt-4 space-y-3">
+                            <Select v-model="issueStatus">
+                                <SelectTrigger
+                                    class="h-12 w-full rounded-xl"
+                                    aria-label="Tipo de diferencia"
+                                    ><SelectValue
+                                /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="ubicacion_incorrecta"
+                                        >Ubicación incorrecta</SelectItem
+                                    >
+                                    <SelectItem value="responsable_incorrecto"
+                                        >Responsable incorrecto</SelectItem
+                                    >
+                                    <SelectItem value="requiere_revision"
+                                        >Requiere revisión</SelectItem
+                                    >
+                                    <SelectItem value="danado"
+                                        >Dañado</SelectItem
+                                    >
+                                    <SelectItem value="no_encontrado"
+                                        >No encontrado</SelectItem
+                                    >
+                                </SelectContent>
+                            </Select>
+                            <Textarea
+                                v-model="issueComment"
+                                placeholder="Comentario (opcional)"
+                                aria-label="Comentario"
+                                rows="2"
+                                class="rounded-xl"
+                            />
+                            <div class="grid grid-cols-2 gap-2">
+                                <Button
+                                    variant="ghost"
+                                    class="h-12 rounded-2xl"
+                                    @click="showIssueForm = false"
+                                >
+                                    Cancelar
+                                </Button>
+                                <Button
+                                    class="h-12 rounded-2xl"
+                                    :disabled="marking"
+                                    @click="
+                                        markFound(issueStatus, issueComment)
+                                    "
+                                >
+                                    Guardar
+                                </Button>
+                            </div>
+                        </div>
+                    </template>
+
+                    <div v-else class="mt-4 grid grid-cols-[1fr_auto] gap-2">
+                        <Button as-child class="h-12 rounded-2xl text-base">
+                            <Link :href="`/activos/${foundAsset.public_id}`">
+                                Ver ficha
+                            </Link>
+                        </Button>
                         <Button
-                            class="flex-1"
-                            :disabled="marking"
-                            @click="markFound(issueStatus, issueComment)"
-                            >Guardar</Button
+                            variant="ghost"
+                            class="h-12 rounded-2xl px-4"
+                            @click="resumeScanning"
                         >
+                            Escanear otro
+                        </Button>
                     </div>
                 </div>
-            </template>
-            <template v-else>
-                <div class="flex gap-2">
-                    <Link
-                        :href="`/activos/${foundAsset.public_id}`"
-                        class="flex-1"
-                    >
-                        <Button class="w-full">Ver ficha</Button>
-                    </Link>
-                    <Button
-                        variant="outline"
-                        class="flex-1"
-                        @click="resumeScanning"
-                        >Escanear otro</Button
-                    >
-                </div>
-            </template>
+            </Transition>
         </div>
-
-        <p
-            v-if="scanning && !foundAsset && !notFoundCode"
-            class="flex items-center justify-center gap-2 text-sm text-muted-foreground"
-        >
-            <QrCode class="size-4" />
-            Apunta la cámara al código QR del activo
-        </p>
-    </div>
+    </section>
 </template>
+
+<style scoped>
+.scan {
+    --frame: min(68vw, 46vh, 300px);
+}
+.scan::before {
+    /* Degradados para que los controles se lean sobre la imagen. */
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+        linear-gradient(to bottom, rgb(0 0 0 / 0.55), transparent 22%),
+        linear-gradient(to top, rgb(0 0 0 / 0.55), transparent 28%);
+}
+
+.scan-btn {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.4);
+    color: #fff;
+    backdrop-filter: blur(8px);
+}
+@media (min-width: 768px) {
+    .scan-close {
+        display: none;
+    }
+}
+.scan-btn:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+.scan-btn[aria-pressed='true'] {
+    background: #fff;
+    color: #0f1b33;
+}
+
+/* Marco de enfoque: oscurece alrededor y deja una ventana con esquinas. */
+.frame {
+    position: relative;
+    width: var(--frame);
+    height: var(--frame);
+    border-radius: 28px;
+    box-shadow: 0 0 0 100vmax rgb(4 10 24 / 0.45);
+}
+.corner {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    border: 4px solid #fff;
+    opacity: 0.6;
+    transition:
+        opacity 300ms var(--ease-out),
+        border-color 300ms var(--ease-out);
+}
+.frame.is-live .corner {
+    opacity: 1;
+    border-color: var(--brand-sky);
+}
+.tl {
+    top: 0;
+    left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    border-top-left-radius: 28px;
+}
+.tr {
+    top: 0;
+    right: 0;
+    border-left: 0;
+    border-bottom: 0;
+    border-top-right-radius: 28px;
+}
+.bl {
+    bottom: 0;
+    left: 0;
+    border-right: 0;
+    border-top: 0;
+    border-bottom-left-radius: 28px;
+}
+.br {
+    bottom: 0;
+    right: 0;
+    border-left: 0;
+    border-top: 0;
+    border-bottom-right-radius: 28px;
+}
+
+.result {
+    border-radius: 24px;
+    background: var(--card);
+    color: var(--card-foreground);
+    padding: 18px;
+    box-shadow: 0 -10px 40px -12px rgb(0 0 0 / 0.5);
+}
+
+.sheet-enter-active {
+    transition:
+        transform 300ms var(--ease-out),
+        opacity 200ms var(--ease-out);
+}
+.sheet-leave-active {
+    transition:
+        transform 160ms ease-in,
+        opacity 160ms ease-in;
+}
+.sheet-enter-from,
+.sheet-leave-to {
+    transform: translateY(24px);
+    opacity: 0;
+}
+
+.scan :deep(.code-outline-highlight) {
+    stroke: var(--brand-sky) !important;
+}
+</style>

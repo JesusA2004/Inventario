@@ -5,11 +5,14 @@ namespace App\Http\Controllers;
 use App\Enums\AssetStatus;
 use App\Enums\LoanStatus;
 use App\Enums\PartStatus;
+use App\Enums\RondaEstado;
+use App\Http\Resources\AssetMovementResource;
 use App\Models\Asset;
-use App\Models\Branch;
-use App\Models\Company;
+use App\Models\AssetMovement;
 use App\Models\Loan;
 use App\Models\Part;
+use App\Models\Ronda;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -19,21 +22,52 @@ use Inertia\Response;
 
 class DashboardController extends Controller
 {
+    /**
+     * Inicio: pocos números grandes y la actividad reciente. Las gráficas
+     * detalladas viven en Reportes (y en el endpoint de datos).
+     */
     public function index(Request $request): Response
     {
-        [$companyId, $branchId, $months] = $this->parseFilters($request);
+        [$companyId, $branchId] = $this->parseFilters($request);
+
+        /** @var User $user */
+        $user = $request->user();
+
+        $inventory = Asset::query()
+            ->where('in_inventory', true)
+            ->when($companyId, fn ($query) => $query->where('company_id', $companyId))
+            ->when($branchId, fn ($query) => $query->where('branch_id', $branchId));
+
+        $canSeeRondas = $user->can('ver-rondas');
 
         return Inertia::render('Dashboard', [
-            ...$this->buildData($companyId, $branchId, $months),
-            'filters' => [
-                'company_id' => $companyId,
-                'branch_id' => $branchId,
-                'months' => $months,
+            'stats' => $this->stats($companyId, $branchId),
+            'overview' => [
+                'assets' => (clone $inventory)->count(),
+                'unassigned' => (clone $inventory)->whereNull('current_responsible_id')->count(),
+                'inReview' => (clone $inventory)->where('status', AssetStatus::EnRevision)->count(),
+                'pendingRondas' => $canSeeRondas
+                    ? Ronda::query()->visiblesPara($user)->abiertas()->count()
+                    : null,
+                'myRondasToday' => $canSeeRondas
+                    ? Ronda::query()
+                        ->where('responsable_id', $user->id)
+                        ->abiertas()
+                        ->where(fn ($query) => $query
+                            ->whereDate('programada_para', today()->toDateString())
+                            ->orWhere('estado', RondaEstado::EnCurso->value))
+                        ->count()
+                    : null,
             ],
-            'filterOptions' => [
-                'companies' => Company::query()->orderBy('name')->get(['id', 'name']),
-                'branches' => Branch::query()->orderBy('name')->get(['id', 'name', 'company_id']),
-            ],
+            'recent' => $user->can('ver-activos')
+                ? AssetMovement::query()
+                    ->with(['asset:id,public_id,internal_code,name', 'user:id,name'])
+                    ->latest()
+                    ->limit(6)
+                    ->get()
+                    ->map(fn (AssetMovement $movement) => (new AssetMovementResource($movement))->resolve())
+                    ->values()
+                : [],
         ]);
     }
 
@@ -69,30 +103,7 @@ class DashboardController extends Controller
             ->when($companyId, fn ($query) => $query->where('assets.company_id', $companyId))
             ->when($branchId, fn ($query) => $query->where('assets.branch_id', $branchId));
 
-        $stats = [
-            'total' => (clone $baseQuery)->count(),
-            'inInventory' => (clone $baseQuery)->where('in_inventory', true)->count(),
-            'decommissioned' => (clone $baseQuery)->where('in_inventory', false)->count(),
-            'damaged' => (clone $baseQuery)->where('status', AssetStatus::Danado)->count(),
-            'inReview' => (clone $baseQuery)->where('status', AssetStatus::EnRevision)->count(),
-            'activeLoans' => Loan::query()
-                ->where('status', LoanStatus::Prestado)
-                ->when($companyId, fn ($query) => $query->where('company_id', $companyId))
-                ->when($branchId, fn ($query) => $query->whereHas('asset', fn ($asset) => $asset->where('branch_id', $branchId)))
-                ->count(),
-            'overdueLoans' => Loan::query()
-                ->where('status', LoanStatus::Prestado)
-                ->where('expected_return_date', '<', now())
-                ->when($companyId, fn ($query) => $query->where('company_id', $companyId))
-                ->when($branchId, fn ($query) => $query->whereHas('asset', fn ($asset) => $asset->where('branch_id', $branchId)))
-                ->count(),
-            'availableParts' => Part::query()
-                ->where('in_inventory', true)
-                ->where('status', PartStatus::Funcional)
-                ->when($companyId, fn ($query) => $query->where('company_id', $companyId))
-                ->when($branchId, fn ($query) => $query->where('branch_id', $branchId))
-                ->count(),
-        ];
+        $stats = $this->stats($companyId, $branchId);
 
         // ->toBase() antes de un ->select() con columnas agregadas (COUNT):
         // sin esto, Eloquent sigue intentando hidratar cada fila como un
@@ -198,6 +209,41 @@ class DashboardController extends Controller
                 'byResponsible' => $byResponsible,
                 'monthly' => $this->monthlySeries($companyId, $branchId, $months),
             ],
+        ];
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function stats(?int $companyId, ?int $branchId): array
+    {
+        $baseQuery = Asset::query()
+            ->when($companyId, fn ($query) => $query->where('assets.company_id', $companyId))
+            ->when($branchId, fn ($query) => $query->where('assets.branch_id', $branchId));
+
+        return [
+            'total' => (clone $baseQuery)->count(),
+            'inInventory' => (clone $baseQuery)->where('in_inventory', true)->count(),
+            'decommissioned' => (clone $baseQuery)->where('in_inventory', false)->count(),
+            'damaged' => (clone $baseQuery)->where('status', AssetStatus::Danado)->count(),
+            'inReview' => (clone $baseQuery)->where('status', AssetStatus::EnRevision)->count(),
+            'activeLoans' => Loan::query()
+                ->where('status', LoanStatus::Prestado)
+                ->when($companyId, fn ($query) => $query->where('company_id', $companyId))
+                ->when($branchId, fn ($query) => $query->whereHas('asset', fn ($asset) => $asset->where('branch_id', $branchId)))
+                ->count(),
+            'overdueLoans' => Loan::query()
+                ->where('status', LoanStatus::Prestado)
+                ->where('expected_return_date', '<', now())
+                ->when($companyId, fn ($query) => $query->where('company_id', $companyId))
+                ->when($branchId, fn ($query) => $query->whereHas('asset', fn ($asset) => $asset->where('branch_id', $branchId)))
+                ->count(),
+            'availableParts' => Part::query()
+                ->where('in_inventory', true)
+                ->where('status', PartStatus::Funcional)
+                ->when($companyId, fn ($query) => $query->where('company_id', $companyId))
+                ->when($branchId, fn ($query) => $query->where('branch_id', $branchId))
+                ->count(),
         ];
     }
 

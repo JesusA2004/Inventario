@@ -16,6 +16,8 @@
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
+    --radius-xl: calc(var(--radius) + 4px);
+    --radius-2xl: calc(var(--radius) + 6px);
 
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -50,6 +52,16 @@
     --color-chart-3: var(--chart-3);
     --color-chart-4: var(--chart-4);
     --color-chart-5: var(--chart-5);
+
+    --color-ink-3: var(--ink-3);
+    --color-brand-navy: var(--brand-navy);
+    --color-brand-sky: var(--brand-sky);
+    --color-warning: var(--warning);
+    --color-warning-soft: var(--warning-soft);
+    --color-coral: var(--coral);
+    --color-coral-soft: var(--coral-soft);
+    --color-success: var(--success);
+    --color-success-soft: var(--success-soft);
 
     --color-sidebar: var(--sidebar-background);
     --color-sidebar-foreground: var(--sidebar-foreground);
@@ -90,76 +102,100 @@
 }
 
 :root {
-    --background: hsl(220 20% 97%);
-    --foreground: hsl(222 25% 13%);
-    --card: hsl(0 0% 100%);
-    --card-foreground: hsl(222 25% 13%);
-    --popover: hsl(0 0% 100%);
-    --popover-foreground: hsl(222 25% 13%);
-    --primary: hsl(217 68% 33%);
-    --primary-foreground: hsl(210 40% 98%);
-    --secondary: hsl(220 16% 93%);
-    --secondary-foreground: hsl(222 22% 20%);
-    --muted: hsl(220 16% 95%);
-    --muted-foreground: hsl(220 10% 41%);
-    --accent: hsl(217 70% 95%);
-    --accent-foreground: hsl(217 68% 27%);
-    --destructive: hsl(0 70% 50%);
-    --destructive-foreground: hsl(0 0% 98%);
-    --border: hsl(220 15% 88%);
-    --input: hsl(220 15% 85%);
-    --ring: hsl(217 68% 45%);
-    --chart-1: hsl(217 68% 45%);
-    --chart-2: hsl(199 70% 45%);
-    --chart-3: hsl(172 45% 38%);
-    --chart-4: hsl(217 15% 55%);
-    --chart-5: hsl(32 80% 55%);
-    --radius: 0.625rem;
-    --sidebar-background: hsl(222 38% 11%);
-    --sidebar-foreground: hsl(215 18% 80%);
-    --sidebar-primary: hsl(210 78% 56%);
-    --sidebar-primary-foreground: hsl(222 38% 10%);
-    --sidebar-accent: hsl(222 32% 17%);
-    --sidebar-accent-foreground: hsl(210 30% 95%);
-    --sidebar-border: hsl(222 30% 19%);
-    --sidebar-ring: hsl(210 78% 56%);
-    --sidebar: hsl(222 38% 11%);
+    /* Paleta de docs/DISENO.md: fondo azul muy claro, superficies blancas,
+       acento azul para la acción principal y marino/cielo de marca. */
+    --background: #f3f7fd;
+    --foreground: #0f1b33;
+    --card: #ffffff;
+    --card-foreground: #0f1b33;
+    --popover: #ffffff;
+    --popover-foreground: #0f1b33;
+    --primary: #2563eb;
+    --primary-foreground: #ffffff;
+    --secondary: #e9eff8;
+    --secondary-foreground: #0f1b33;
+    --muted: #eef3fa;
+    --muted-foreground: #46536a;
+    --accent: #e8f0fe;
+    --accent-foreground: #132a45;
+    --destructive: #c8325a;
+    --destructive-foreground: #ffffff;
+    --border: #dfe6f0;
+    --input: #d3dce9;
+    --ring: #2563eb;
+    --chart-1: #2563eb;
+    --chart-2: #7ec3f0;
+    --chart-3: #132a45;
+    --chart-4: #c98306;
+    --chart-5: #db3f67;
+    --radius: 0.875rem;
+
+    /* Tokens propios del rediseño */
+    --ink-3: #7a879c;
+    --brand-navy: #132a45;
+    --brand-sky: #7ec3f0;
+    --warning: #c98306;
+    --warning-soft: #fdf3e1;
+    --coral: #db3f67;
+    --coral-soft: #fdecf0;
+    --success: #1f8a5b;
+    --success-soft: #e5f5ec;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+    --sidebar-background: #ffffff;
+    --sidebar-foreground: #46536a;
+    --sidebar-primary: #2563eb;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #edf3fd;
+    --sidebar-accent-foreground: #0f1b33;
+    --sidebar-border: #dfe6f0;
+    --sidebar-ring: #2563eb;
+    --sidebar: #ffffff;
 }
 
 .dark {
-    --background: hsl(224 9% 8%);
-    --foreground: hsl(210 15% 92%);
-    --card: hsl(224 9% 11%);
-    --card-foreground: hsl(210 15% 92%);
-    --popover: hsl(224 9% 11%);
-    --popover-foreground: hsl(210 15% 92%);
-    --primary: hsl(210 68% 56%);
-    --primary-foreground: hsl(224 15% 9%);
-    --secondary: hsl(224 8% 17%);
-    --secondary-foreground: hsl(210 15% 90%);
-    --muted: hsl(224 8% 15%);
-    --muted-foreground: hsl(216 9% 65%);
-    --accent: hsl(224 9% 19%);
-    --accent-foreground: hsl(210 20% 95%);
-    --destructive: hsl(0 62% 55%);
-    --destructive-foreground: hsl(0 0% 98%);
-    --border: hsl(224 8% 18%);
-    --input: hsl(224 8% 18%);
-    --ring: hsl(210 68% 56%);
-    --chart-1: hsl(210 68% 56%);
-    --chart-2: hsl(172 45% 45%);
-    --chart-3: hsl(220 8% 60%);
-    --chart-4: hsl(32 70% 55%);
-    --chart-5: hsl(258 38% 62%);
-    --sidebar-background: hsl(224 11% 6%);
-    --sidebar-foreground: hsl(215 14% 78%);
-    --sidebar-primary: hsl(210 68% 56%);
-    --sidebar-primary-foreground: hsl(224 15% 8%);
-    --sidebar-accent: hsl(224 9% 14%);
-    --sidebar-accent-foreground: hsl(210 20% 92%);
-    --sidebar-border: hsl(224 8% 14%);
-    --sidebar-ring: hsl(210 68% 56%);
-    --sidebar: hsl(224 11% 6%);
+    --background: #0b1428;
+    --foreground: #ecf2ff;
+    --card: #13203b;
+    --card-foreground: #ecf2ff;
+    --popover: #13203b;
+    --popover-foreground: #ecf2ff;
+    --primary: #2f6df2;
+    --primary-foreground: #ffffff;
+    --secondary: #1b2a48;
+    --secondary-foreground: #ecf2ff;
+    --muted: #172440;
+    --muted-foreground: #b3c2de;
+    --accent: #1c2d50;
+    --accent-foreground: #ecf2ff;
+    --destructive: #f0567e;
+    --destructive-foreground: #ffffff;
+    --border: #22324f;
+    --input: #2a3b5c;
+    --ring: #5b8eff;
+    --chart-1: #5b8eff;
+    --chart-2: #7ec3f0;
+    --chart-3: #b3c2de;
+    --chart-4: #e0a23a;
+    --chart-5: #f0567e;
+
+    --ink-3: #8a9bbb;
+    --warning: #e0a23a;
+    --warning-soft: rgba(201, 131, 6, 0.18);
+    --coral: #f0567e;
+    --coral-soft: rgba(219, 63, 103, 0.18);
+    --success: #4cc38a;
+    --success-soft: rgba(31, 138, 91, 0.2);
+
+    --sidebar-background: #0e1930;
+    --sidebar-foreground: #b3c2de;
+    --sidebar-primary: #5b8eff;
+    --sidebar-primary-foreground: #0b1428;
+    --sidebar-accent: #1a2a4a;
+    --sidebar-accent-foreground: #ecf2ff;
+    --sidebar-border: #1d2c48;
+    --sidebar-ring: #5b8eff;
+    --sidebar: #0e1930;
 }
 
 @layer base {
@@ -169,10 +205,16 @@
     body {
         @apply bg-background text-foreground;
     }
+    h1,
+    h2 {
+        letter-spacing: -0.03em;
+    }
+    :focus-visible {
+        outline-offset: 2px;
+    }
 }
 
-/* Scrollbar moderno y sutil, alineado al tema activo (sidebar oscuro
-   incluso en modo claro, superficies normales en el resto de la app). */
+/* Scrollbar sutil, alineado al tema activo. */
 @layer base {
     * {
         scrollbar-width: thin;
@@ -225,8 +267,8 @@
         transition-property:
             color, background-color, border-color, box-shadow, transform,
             opacity;
-        transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-        transition-duration: 150ms;
+        transition-timing-function: var(--ease-out);
+        transition-duration: 180ms;
     }
 }
 

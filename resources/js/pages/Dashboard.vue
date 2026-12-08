@@ -1,76 +1,56 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import {
+    ArrowLeftRight,
     Boxes,
-    ClipboardCheck,
-    PackageCheck,
+    ChevronRight,
+    FileSignature,
+    History,
+    MapPin,
+    PackagePlus,
+    PackageX,
+    Pencil,
     Plus,
-    QrCode,
+    Route,
+    RotateCcw,
+    ScanLine,
     Search,
-    ShieldAlert,
-    Trash2,
+    SearchCheck,
+    UserRoundCheck,
     UserRoundX,
-    Wrench,
 } from '@lucide/vue';
-import { computed, ref, watch } from 'vue';
-import DonutChart from '@/components/charts/DonutChart.vue';
-import HorizontalBarList from '@/components/charts/HorizontalBarList.vue';
-import MonthlyTrendChart from '@/components/charts/MonthlyTrendChart.vue';
-import Combobox from '@/components/Combobox.vue';
-import PageHeader from '@/components/PageHeader.vue';
-import StatCard from '@/components/StatCard.vue';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
-import { getJson } from '@/lib/http';
+import type { LucideIcon } from '@lucide/vue';
+import { computed } from 'vue';
+import { Button } from '@/components/ui/button';
+import { useCan } from '@/composables/useCan';
 import { dashboard } from '@/routes';
 
-type Stats = {
-    total: number;
-    inInventory: number;
-    decommissioned: number;
-    damaged: number;
+type Overview = {
+    assets: number;
+    unassigned: number;
     inReview: number;
-    activeLoans: number;
-    overdueLoans: number;
-    availableParts: number;
+    pendingRondas: number | null;
+    myRondasToday: number | null;
 };
 
-type NamedTotal = { name: string; total: number };
-type StatusTotal = { label: string; color: string; total: number };
-
-type ChartData = {
-    byCompany: NamedTotal[];
-    byType: NamedTotal[];
-    byStatus: StatusTotal[];
-    byBranch: NamedTotal[];
-    byDepartment: NamedTotal[];
-    byLoanStatus: StatusTotal[];
-    byPartStatus: StatusTotal[];
-    byResponsible: { full_name: string; total: number }[];
-    monthly: { month: string; altas: number; bajas: number }[];
+type Movement = {
+    id: number;
+    type: { value: string; label: string };
+    created_at: string | null;
+    user?: string | null;
+    asset?: {
+        public_id: string;
+        internal_code: string;
+        name: string;
+    };
 };
 
-type DashboardData = { stats: Stats; charts: ChartData };
-
-const props = defineProps<
-    DashboardData & {
-        filters: {
-            company_id: number | null;
-            branch_id: number | null;
-            months: number;
-        };
-        filterOptions: {
-            companies: { id: number; name: string }[];
-            branches: { id: number; name: string; company_id: number }[];
-        };
-    }
->();
+const props = defineProps<{
+    /** Totales heredados; se conservan para Reportes y el endpoint de datos. */
+    stats?: Record<string, number>;
+    overview: Overview;
+    recent: Movement[];
+}>();
 
 defineOptions({
     layout: {
@@ -78,386 +58,501 @@ defineOptions({
     },
 });
 
-const companyFilter = ref(
-    props.filters.company_id ? String(props.filters.company_id) : 'all',
-);
-const branchFilter = ref(
-    props.filters.branch_id ? String(props.filters.branch_id) : 'all',
-);
-const monthsFilter = ref(String(props.filters.months));
+const { can } = useCan();
+const page = usePage();
 
-const companyComboOptions = computed(() => [
-    { value: 'all', label: 'Todas las empresas' },
-    ...props.filterOptions.companies.map((c) => ({
-        value: String(c.id),
-        label: c.name,
-    })),
-]);
-const branchComboOptions = computed(() => {
-    const branches =
-        companyFilter.value === 'all'
-            ? props.filterOptions.branches
-            : props.filterOptions.branches.filter(
-                  (b) => String(b.company_id) === companyFilter.value,
-              );
+const firstName = computed(
+    () => page.props.auth.user?.name?.trim().split(/\s+/)[0] ?? '',
+);
 
-    return [
-        { value: 'all', label: 'Todas las sucursales' },
-        ...branches.map((b) => ({ value: String(b.id), label: b.name })),
-    ];
+const today = new Intl.DateTimeFormat('es-MX', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+}).format(new Date());
+
+const number = new Intl.NumberFormat('es-MX');
+
+/* ── Números grandes (escritorio) ───────────────────── */
+type Figure = {
+    key: string;
+    label: string;
+    value: number;
+    icon: LucideIcon;
+    tone: 'blue' | 'slate' | 'amber' | 'sky';
+    href?: string;
+};
+
+const figures = computed<Figure[]>(() => {
+    const list: Figure[] = [];
+
+    if (can('ver-activos')) {
+        list.push(
+            {
+                key: 'assets',
+                label: 'Activos',
+                value: props.overview.assets,
+                icon: Boxes,
+                tone: 'blue',
+                href: '/activos',
+            },
+            {
+                key: 'unassigned',
+                label: 'Sin responsable',
+                value: props.overview.unassigned,
+                icon: UserRoundX,
+                tone: 'slate',
+            },
+            {
+                key: 'review',
+                label: 'En revisión',
+                value: props.overview.inReview,
+                icon: SearchCheck,
+                tone: 'amber',
+                href: '/activos?status=en_revision',
+            },
+        );
+    }
+
+    if (props.overview.pendingRondas !== null) {
+        list.push({
+            key: 'rondas',
+            label: 'Rondas pendientes',
+            value: props.overview.pendingRondas,
+            icon: Route,
+            tone: 'sky',
+            href: '/rondas',
+        });
+    }
+
+    return list;
 });
 
-// Encadenamiento en ambos sentidos: elegir empresa filtra las sucursales
-// disponibles; elegir una sucursal directamente autoselecciona su empresa.
-function onCompanyChange(value: string | number | null) {
-    companyFilter.value = String(value ?? 'all');
-    branchFilter.value = 'all';
+/* ── Accesos de campo (celular) ─────────────────────── */
+const canScan = computed(() => can('ver-activos'));
+const canCreate = computed(() => can('crear-activos'));
+const canRondas = computed(() => props.overview.myRondasToday !== null);
+
+function openSearch() {
+    // GlobalSearch escucha Ctrl/⌘ + K; así se abre el mismo buscador.
+    window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }),
+    );
 }
 
-function onBranchChange(value: string | number | null) {
-    branchFilter.value = String(value ?? 'all');
+/* ── Actividad reciente ─────────────────────────────── */
+const movementIcons: Record<string, LucideIcon> = {
+    alta: PackagePlus,
+    asignacion: UserRoundCheck,
+    cambio_responsable: UserRoundCheck,
+    cambio_sucursal: MapPin,
+    cambio_area: MapPin,
+    cambio_estado: SearchCheck,
+    revision: SearchCheck,
+    prestamo: ArrowLeftRight,
+    devolucion: ArrowLeftRight,
+    baja: PackageX,
+    reactivacion: RotateCcw,
+    edicion: Pencil,
+    responsiva: FileSignature,
+};
 
-    if (branchFilter.value !== 'all') {
-        const branch = props.filterOptions.branches.find(
-            (b) => String(b.id) === branchFilter.value,
-        );
+const relative = new Intl.RelativeTimeFormat('es-MX', { numeric: 'auto' });
 
-        if (branch) {
-            companyFilter.value = String(branch.company_id);
+function timeAgo(iso: string | null): string {
+    if (!iso) {
+        return '';
+    }
+
+    const seconds = (new Date(iso).getTime() - Date.now()) / 1000;
+    const steps: [Intl.RelativeTimeFormatUnit, number][] = [
+        ['year', 31536000],
+        ['month', 2592000],
+        ['week', 604800],
+        ['day', 86400],
+        ['hour', 3600],
+        ['minute', 60],
+    ];
+
+    for (const [unit, size] of steps) {
+        if (Math.abs(seconds) >= size) {
+            return relative.format(Math.round(seconds / size), unit);
         }
     }
+
+    return 'hace un momento';
 }
-
-// Panel en tiempo real: cada cambio de filtro vuelve a consultar el mismo
-// endpoint que alimenta la carga inicial, sin recargar la página.
-const stats = ref<Stats>(props.stats);
-const charts = ref<ChartData>(props.charts);
-const loading = ref(false);
-let debounceTimer: ReturnType<typeof setTimeout>;
-
-async function loadData() {
-    loading.value = true;
-
-    try {
-        const data = await getJson<DashboardData>('/dashboard/datos', {
-            company_id:
-                companyFilter.value !== 'all' ? companyFilter.value : undefined,
-            branch_id:
-                branchFilter.value !== 'all' ? branchFilter.value : undefined,
-            months: monthsFilter.value,
-        });
-        stats.value = data.stats;
-        charts.value = data.charts;
-    } finally {
-        loading.value = false;
-    }
-}
-
-watch([companyFilter, branchFilter, monthsFilter], () => {
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(loadData, 300);
-});
-
-const statusColorMap: Record<string, string> = {
-    green: '--chart-1',
-    blue: '--chart-2',
-    red: '--chart-5',
-    amber: '--chart-4',
-    slate: '--chart-3',
-    gray: '--chart-3',
-};
 </script>
 
 <template>
     <Head title="Inicio" />
 
-    <div class="flex flex-col gap-6">
-        <PageHeader title="Inicio" description="Resumen del inventario de TI">
-            <template #actions>
-                <Combobox
-                    :model-value="companyFilter"
-                    :options="companyComboOptions"
-                    placeholder="Empresa"
-                    search-placeholder="Buscar empresa..."
-                    class="w-40"
-                    @update:model-value="onCompanyChange"
-                />
-                <Combobox
-                    :model-value="branchFilter"
-                    :options="branchComboOptions"
-                    placeholder="Sucursal"
-                    search-placeholder="Buscar sucursal..."
-                    class="w-40"
-                    @update:model-value="onBranchChange"
-                />
-                <Select v-model="monthsFilter">
-                    <SelectTrigger class="w-36"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="3">Últimos 3 meses</SelectItem>
-                        <SelectItem value="6">Últimos 6 meses</SelectItem>
-                        <SelectItem value="12">Últimos 12 meses</SelectItem>
-                    </SelectContent>
-                </Select>
-            </template>
-        </PageHeader>
+    <div class="home mx-auto flex w-full max-w-6xl flex-col gap-6 md:gap-8">
+        <!-- Saludo + acción principal -->
+        <header class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+                <p class="text-sm text-muted-foreground first-letter:uppercase">
+                    {{ today }}
+                </p>
+                <h1
+                    class="mt-1 text-[1.75rem] leading-tight font-semibold md:text-[2.25rem]"
+                >
+                    Hola{{ firstName ? `, ${firstName}` : '' }}
+                </h1>
+            </div>
+            <div class="hidden items-center gap-2 md:flex">
+                <Button
+                    v-if="canScan"
+                    as-child
+                    variant="ghost"
+                    class="h-11 rounded-xl px-4"
+                >
+                    <Link href="/escanear">
+                        <ScanLine class="size-[18px]" />
+                        Escanear
+                    </Link>
+                </Button>
+                <Button v-if="canCreate" as-child class="h-11 rounded-xl px-5">
+                    <Link href="/activos/crear">
+                        <Plus class="size-[18px]" />
+                        Nuevo activo
+                    </Link>
+                </Button>
+            </div>
+        </header>
 
-        <!-- Mobile quick actions -->
-        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:hidden">
-            <Link
-                href="/escanear"
-                class="flex flex-col items-center gap-2 rounded-xl border border-border bg-card p-4 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98]"
+        <!-- Celular: accesos grandes para el trabajo de campo -->
+        <section class="grid gap-3 md:hidden" aria-label="Accesos rápidos">
+            <button
+                v-if="canScan"
+                type="button"
+                class="search-bar"
+                @click="openSearch"
             >
-                <QrCode class="size-6 text-primary" />
-                <span class="text-xs font-medium">Escanear QR</span>
-            </Link>
-            <Link
-                href="/activos/crear"
-                class="flex flex-col items-center gap-2 rounded-xl border border-border bg-card p-4 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98]"
-            >
-                <Plus class="size-6 text-primary" />
-                <span class="text-xs font-medium">Nuevo activo</span>
-            </Link>
-            <Link
-                href="/activos"
-                class="flex flex-col items-center gap-2 rounded-xl border border-border bg-card p-4 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98]"
-            >
-                <Search class="size-6 text-primary" />
-                <span class="text-xs font-medium">Buscar activo</span>
-            </Link>
-            <Link
-                href="/auditorias/crear"
-                class="flex flex-col items-center gap-2 rounded-xl border border-border bg-card p-4 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98]"
-            >
-                <ClipboardCheck class="size-6 text-primary" />
-                <span class="text-xs font-medium">Nueva auditoría</span>
-            </Link>
-        </div>
+                <Search class="size-5 text-ink-3" />
+                Buscar activo
+            </button>
 
-        <div class="flex items-center gap-2">
-            <span class="relative flex size-2.5">
-                <span
-                    class="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-75"
-                    :class="{ 'opacity-0': !loading }"
-                />
-                <span
-                    class="relative inline-flex size-2.5 rounded-full bg-primary"
-                />
-            </span>
-            <p class="text-xs text-muted-foreground">
-                {{ loading ? 'Actualizando...' : 'Datos en tiempo real' }}
-            </p>
-        </div>
+            <Link v-if="canScan" href="/escanear" class="tile tile-hero">
+                <span class="tile-icon">
+                    <ScanLine class="size-8" />
+                </span>
+                <span class="text-xl font-semibold tracking-[-0.02em]">
+                    Escanear QR
+                </span>
+            </Link>
 
-        <div
-            class="grid grid-cols-2 gap-3 transition-opacity duration-200 sm:grid-cols-4"
-            :class="{ 'opacity-60': loading }"
+            <div
+                v-if="canCreate || canRondas"
+                class="grid gap-3"
+                :class="canCreate && canRondas ? 'grid-cols-2' : 'grid-cols-1'"
+            >
+                <Link v-if="canCreate" href="/activos/crear" class="tile">
+                    <span class="tile-icon">
+                        <PackagePlus class="size-6" />
+                    </span>
+                    <span class="font-semibold">Nuevo activo</span>
+                </Link>
+                <Link v-if="canRondas" href="/rondas" class="tile">
+                    <span class="tile-icon">
+                        <Route class="size-6" />
+                    </span>
+                    <span class="font-semibold">Mi ronda de hoy</span>
+                    <span
+                        v-if="overview.myRondasToday"
+                        class="tile-badge tabular-nums"
+                        :aria-label="`${overview.myRondasToday} pendientes`"
+                        >{{ overview.myRondasToday }}</span
+                    >
+                </Link>
+            </div>
+        </section>
+
+        <!-- Números grandes -->
+        <section
+            v-if="figures.length"
+            class="figures"
+            :style="{ '--cols': figures.length }"
+            aria-label="Resumen"
         >
-            <StatCard
-                title="Total de activos"
-                :value="stats.total"
-                :icon="Boxes"
-            />
-            <StatCard
-                title="En inventario"
-                :value="stats.inInventory"
-                :icon="PackageCheck"
-                tone="positive"
-            />
-            <StatCard
-                title="Dados de baja"
-                :value="stats.decommissioned"
-                :icon="Trash2"
-            />
-            <StatCard
-                title="Dañados"
-                :value="stats.damaged"
-                :icon="Wrench"
-                tone="warning"
-            />
-            <StatCard
-                title="En revisión"
-                :value="stats.inReview"
-                :icon="ShieldAlert"
-                tone="warning"
-            />
-            <StatCard
-                title="Préstamos activos"
-                :value="stats.activeLoans"
-                :icon="UserRoundX"
-            />
-            <StatCard
-                title="Préstamos vencidos"
-                :value="stats.overdueLoans"
-                :icon="UserRoundX"
-                tone="destructive"
-            />
-            <StatCard
-                title="Piezas disponibles"
-                :value="stats.availableParts"
-                :icon="Wrench"
-                tone="positive"
-            />
-        </div>
+            <component
+                :is="figure.href ? Link : 'div'"
+                v-for="figure in figures"
+                :key="figure.key"
+                :href="figure.href"
+                class="figure"
+                :class="[`tone-${figure.tone}`, { 'is-link': figure.href }]"
+            >
+                <span class="figure-icon">
+                    <component :is="figure.icon" class="size-[18px]" />
+                </span>
+                <span class="figure-value tabular-nums">
+                    {{ number.format(figure.value) }}
+                </span>
+                <span class="figure-label">{{ figure.label }}</span>
+            </component>
+        </section>
 
-        <div
-            class="grid gap-4 transition-opacity duration-200 lg:grid-cols-2"
-            :class="{ 'opacity-60': loading }"
+        <!-- Actividad reciente (escritorio) -->
+        <section
+            v-if="can('ver-activos')"
+            class="hidden md:block"
+            aria-labelledby="actividad"
         >
-            <Card class="transition-shadow hover:shadow-md">
-                <CardHeader
-                    ><CardTitle class="text-base"
-                        >Activos por empresa</CardTitle
-                    ></CardHeader
+            <div class="mb-3 flex items-center justify-between">
+                <h2 id="actividad" class="text-lg font-semibold">
+                    Actividad reciente
+                </h2>
+                <Link
+                    href="/movimientos"
+                    class="rounded-lg px-2 py-1 text-sm font-medium text-primary hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none dark:text-ring"
                 >
-                <CardContent>
-                    <HorizontalBarList
-                        :data="
-                            charts.byCompany.map((c) => ({
-                                label: c.name,
-                                value: c.total,
-                            }))
+                    Ver todo
+                </Link>
+            </div>
+
+            <ul
+                v-if="recent.length"
+                class="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card"
+            >
+                <li v-for="item in recent" :key="item.id">
+                    <component
+                        :is="item.asset ? Link : 'div'"
+                        :href="
+                            item.asset
+                                ? `/activos/${item.asset.public_id}`
+                                : undefined
                         "
-                    />
-                </CardContent>
-            </Card>
-            <Card class="transition-shadow hover:shadow-md">
-                <CardHeader
-                    ><CardTitle class="text-base"
-                        >Activos por tipo</CardTitle
-                    ></CardHeader
-                >
-                <CardContent>
-                    <DonutChart
-                        :data="
-                            charts.byType.map((t) => ({
-                                label: t.name,
-                                value: t.total,
-                            }))
-                        "
-                    />
-                </CardContent>
-            </Card>
-            <Card class="transition-shadow hover:shadow-md">
-                <CardHeader
-                    ><CardTitle class="text-base"
-                        >Estado del inventario</CardTitle
-                    ></CardHeader
-                >
-                <CardContent>
-                    <DonutChart
-                        :data="
-                            charts.byStatus.map((s) => ({
-                                label: s.label,
-                                value: s.total,
-                                colorVar:
-                                    statusColorMap[s.color] ?? '--chart-3',
-                            }))
-                        "
-                    />
-                </CardContent>
-            </Card>
-            <Card class="transition-shadow hover:shadow-md">
-                <CardHeader
-                    ><CardTitle class="text-base"
-                        >Activos por sucursal</CardTitle
-                    ></CardHeader
-                >
-                <CardContent>
-                    <HorizontalBarList
-                        :data="
-                            charts.byBranch.map((b) => ({
-                                label: b.name,
-                                value: b.total,
-                            }))
-                        "
-                        color-var="--chart-2"
-                    />
-                </CardContent>
-            </Card>
-            <Card class="transition-shadow hover:shadow-md">
-                <CardHeader
-                    ><CardTitle class="text-base"
-                        >Activos por área</CardTitle
-                    ></CardHeader
-                >
-                <CardContent>
-                    <HorizontalBarList
-                        :data="
-                            charts.byDepartment.map((d) => ({
-                                label: d.name,
-                                value: d.total,
-                            }))
-                        "
-                        color-var="--chart-3"
-                    />
-                </CardContent>
-            </Card>
-            <Card class="transition-shadow hover:shadow-md">
-                <CardHeader
-                    ><CardTitle class="text-base"
-                        >Altas / bajas por mes</CardTitle
-                    ></CardHeader
-                >
-                <CardContent>
-                    <MonthlyTrendChart :data="charts.monthly" />
-                </CardContent>
-            </Card>
-            <Card class="transition-shadow hover:shadow-md">
-                <CardHeader
-                    ><CardTitle class="text-base"
-                        >Préstamos por estado</CardTitle
-                    ></CardHeader
-                >
-                <CardContent>
-                    <DonutChart
-                        :data="
-                            charts.byLoanStatus.map((s) => ({
-                                label: s.label,
-                                value: s.total,
-                                colorVar:
-                                    statusColorMap[s.color] ?? '--chart-3',
-                            }))
-                        "
-                    />
-                </CardContent>
-            </Card>
-            <Card class="transition-shadow hover:shadow-md">
-                <CardHeader
-                    ><CardTitle class="text-base"
-                        >Piezas por estado</CardTitle
-                    ></CardHeader
-                >
-                <CardContent>
-                    <DonutChart
-                        :data="
-                            charts.byPartStatus.map((s) => ({
-                                label: s.label,
-                                value: s.total,
-                                colorVar:
-                                    statusColorMap[s.color] ?? '--chart-3',
-                            }))
-                        "
-                    />
-                </CardContent>
-            </Card>
-            <Card class="transition-shadow hover:shadow-md lg:col-span-2">
-                <CardHeader
-                    ><CardTitle class="text-base"
-                        >Responsables con más activos asignados</CardTitle
-                    ></CardHeader
-                >
-                <CardContent>
-                    <HorizontalBarList
-                        :data="
-                            charts.byResponsible.map((r) => ({
-                                label: r.full_name,
-                                value: r.total,
-                            }))
-                        "
-                        color-var="--chart-4"
-                    />
-                </CardContent>
-            </Card>
-        </div>
+                        class="activity"
+                    >
+                        <span class="activity-icon">
+                            <component
+                                :is="movementIcons[item.type.value] ?? History"
+                                class="size-[18px]"
+                            />
+                        </span>
+                        <span class="min-w-0 flex-1">
+                            <span class="block truncate font-medium">
+                                {{ item.asset?.name ?? item.type.label }}
+                            </span>
+                            <span
+                                class="block truncate text-sm text-muted-foreground"
+                            >
+                                {{ item.type.label
+                                }}<template v-if="item.user">
+                                    por {{ item.user }}</template
+                                >
+                            </span>
+                        </span>
+                        <span
+                            class="shrink-0 text-sm text-ink-3 tabular-nums"
+                            :title="item.created_at ?? undefined"
+                        >
+                            {{ timeAgo(item.created_at) }}
+                        </span>
+                        <ChevronRight
+                            v-if="item.asset"
+                            class="size-4 shrink-0 text-ink-3"
+                        />
+                    </component>
+                </li>
+            </ul>
+
+            <div
+                v-else
+                class="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center"
+            >
+                <History class="size-6 text-ink-3" />
+                <p class="text-sm text-muted-foreground">
+                    Aquí verás altas, asignaciones y cambios.
+                </p>
+            </div>
+        </section>
     </div>
 </template>
+
+<style scoped>
+/* ── Celular ─────────────────────────────── */
+.search-bar {
+    display: flex;
+    height: 52px;
+    align-items: center;
+    gap: 10px;
+    padding: 0 16px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--card);
+    color: var(--muted-foreground);
+    font-size: 1rem;
+    text-align: left;
+}
+
+.tile {
+    position: relative;
+    display: flex;
+    min-height: 116px;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--card);
+    color: var(--foreground);
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 200ms var(--ease-out);
+}
+.tile:active {
+    transform: scale(0.98);
+}
+.tile:focus-visible,
+.search-bar:focus-visible,
+.figure.is-link:focus-visible,
+.activity:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+.tile-icon {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border-radius: 14px;
+    background: var(--accent);
+    color: var(--primary);
+}
+.dark .tile-icon {
+    color: var(--ring);
+}
+.tile-badge {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 28px;
+    text-align: center;
+}
+
+/* La acción de campo principal: un solo bloque azul. */
+.tile-hero {
+    min-height: 168px;
+    border: 0;
+    background:
+        radial-gradient(
+            120% 90% at 100% 0%,
+            rgb(126 195 240 / 0.45),
+            transparent 60%
+        ),
+        var(--primary);
+    color: #fff;
+}
+.tile-hero .tile-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 18px;
+    background: rgb(255 255 255 / 0.16);
+    color: #fff;
+}
+
+/* ── Números ─────────────────────────────── */
+.figures {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--card);
+}
+@media (min-width: 768px) {
+    .figures {
+        grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    }
+}
+.figure {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px;
+    border-color: var(--border);
+    box-shadow:
+        inset -1px 0 0 var(--border),
+        inset 0 -1px 0 var(--border);
+}
+@media (min-width: 768px) {
+    .figure {
+        padding: 24px 28px 26px;
+    }
+}
+.figure.is-link:hover {
+    background: color-mix(in oklab, var(--accent) 60%, transparent);
+}
+.figure-icon {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    margin-bottom: 8px;
+    place-items: center;
+    border-radius: 10px;
+}
+.figure-value {
+    font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.75rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.04em;
+}
+.figure-label {
+    color: var(--muted-foreground);
+    font-size: 0.9rem;
+}
+.tone-blue .figure-icon {
+    background: var(--accent);
+    color: var(--primary);
+}
+.tone-slate .figure-icon {
+    background: var(--muted);
+    color: var(--muted-foreground);
+}
+.tone-amber .figure-icon {
+    background: var(--warning-soft);
+    color: var(--warning);
+}
+.tone-sky .figure-icon {
+    background: color-mix(in oklab, var(--brand-sky) 28%, transparent);
+    color: var(--brand-navy);
+}
+.dark .tone-blue .figure-icon {
+    color: var(--ring);
+}
+.dark .tone-sky .figure-icon {
+    color: var(--brand-sky);
+}
+
+/* ── Actividad ───────────────────────────── */
+.activity {
+    display: flex;
+    min-height: 64px;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 18px;
+}
+a.activity:hover {
+    background: color-mix(in oklab, var(--accent) 55%, transparent);
+}
+.activity-icon {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 12px;
+    background: var(--muted);
+    color: var(--muted-foreground);
+}
+</style>
