@@ -11,6 +11,7 @@
         <meta name="theme-color" content="#132a45" media="(prefers-color-scheme: light)">
         <meta name="theme-color" content="#0b1a2c" media="(prefers-color-scheme: dark)">
         <meta name="color-scheme" content="light dark">
+        <link rel="manifest" href="/manifest.webmanifest">
         <meta name="application-name" content="{{ config('app.name') }}">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">

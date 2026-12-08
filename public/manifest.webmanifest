@@ -1,0 +1,22 @@
+{
+    "name": "Inventario · Control patrimonial MR. LANA",
+    "short_name": "Inventario",
+    "description": "Activos, etiquetas QR, rondas de escaneo y control patrimonial.",
+    "lang": "es-MX",
+    "start_url": "/dashboard?origen=pwa",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "any",
+    "background_color": "#f5f7fa",
+    "theme_color": "#132a45",
+    "icons": [
+        { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+        { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+        { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+        { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    ],
+    "shortcuts": [
+        { "name": "Escanear QR", "url": "/escanear", "icons": [{ "src": "/apple-touch-icon.png", "sizes": "180x180" }] },
+        { "name": "Mis rondas", "url": "/rondas", "icons": [{ "src": "/apple-touch-icon.png", "sizes": "180x180" }] }
+    ]
+}
