@@ -32,9 +32,11 @@ export type AppNavGroup = {
  * Menú principal (docs/DISENO.md, "Navegación"). Responsivas, Préstamos y
  * Consumibles quedan fuera del menú a propósito: sus rutas siguen vivas.
  */
-const groups: AppNavGroup[] = [
+export const groups: AppNavGroup[] = [
     {
-        items: [{ title: 'Inicio', href: dashboard(), icon: House }],
+        items: [
+            { title: 'Inicio', href: dashboard(), icon: House, tone: 'sky' },
+        ],
     },
     {
         title: 'Activos',
@@ -42,18 +44,21 @@ const groups: AppNavGroup[] = [
             {
                 title: 'Activos',
                 href: '/activos',
+                tone: 'sky',
                 icon: Boxes,
                 permission: 'ver-activos',
             },
             {
                 title: 'Piezas',
                 href: '/piezas',
+                tone: 'lilac',
                 icon: Package,
                 permission: 'ver-piezas',
             },
             {
                 title: 'Mantenimiento',
                 href: '/mantenimientos',
+                tone: 'peach',
                 icon: Wrench,
                 permission: 'ver-mantenimientos',
             },
@@ -65,36 +70,42 @@ const groups: AppNavGroup[] = [
             {
                 title: 'Escanear',
                 href: '/escanear',
+                tone: 'mint',
                 icon: ScanLine,
                 permission: 'ver-activos',
             },
             {
                 title: 'Rondas',
                 href: '/rondas',
+                tone: 'lemon',
                 icon: Route,
                 permission: 'ver-rondas',
             },
             {
                 title: 'Etiquetas',
                 href: '/etiquetas',
+                tone: 'rose',
                 icon: Printer,
                 permission: 'ver-activos',
             },
             {
                 title: 'Auditorías',
                 href: '/auditorias',
+                tone: 'aqua',
                 icon: ClipboardCheck,
                 permission: 'ver-auditorias',
             },
             {
                 title: 'Movimientos',
                 href: '/movimientos',
+                tone: 'lilac',
                 icon: ArrowLeftRight,
                 permission: 'ver-activos',
             },
             {
                 title: 'Reportes',
                 href: '/reportes',
+                tone: 'mint',
                 icon: FileBarChart,
                 permission: 'ver-reportes',
             },
@@ -105,6 +116,7 @@ const groups: AppNavGroup[] = [
             {
                 title: 'Organización',
                 href: '/organizacion',
+                tone: 'peach',
                 icon: Building2,
                 permission: 'ver-catalogos',
             },
@@ -116,12 +128,14 @@ const groups: AppNavGroup[] = [
             {
                 title: 'Tipos de activo',
                 href: '/tipos-activo',
+                tone: 'lilac',
                 icon: Shapes,
                 permission: 'ver-catalogos',
             },
             {
                 title: 'Marcas',
                 href: '/marcas',
+                tone: 'rose',
                 icon: Tag,
                 permission: 'ver-catalogos',
             },
@@ -133,24 +147,28 @@ const groups: AppNavGroup[] = [
             {
                 title: 'People',
                 href: '/integraciones/people',
+                tone: 'aqua',
                 icon: Cable,
                 permission: 'ver-integraciones',
             },
             {
                 title: 'Usuarios',
                 href: '/usuarios',
+                tone: 'sky',
                 icon: ShieldCheck,
                 permission: 'gestionar-usuarios',
             },
             {
                 title: 'Roles y permisos',
                 href: '/roles',
+                tone: 'lilac',
                 icon: UserCog,
                 permission: 'gestionar-usuarios',
             },
             {
                 title: 'Configuración',
                 href: '/configuracion',
+                tone: 'slate',
                 icon: Settings,
                 permission: 'gestionar-configuracion',
             },

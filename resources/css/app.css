@@ -63,6 +63,23 @@
     --color-success: var(--success);
     --color-success-soft: var(--success-soft);
 
+    --color-p-sky: var(--p-sky);
+    --color-p-sky-ink: var(--p-sky-ink);
+    --color-p-mint: var(--p-mint);
+    --color-p-mint-ink: var(--p-mint-ink);
+    --color-p-lilac: var(--p-lilac);
+    --color-p-lilac-ink: var(--p-lilac-ink);
+    --color-p-peach: var(--p-peach);
+    --color-p-peach-ink: var(--p-peach-ink);
+    --color-p-lemon: var(--p-lemon);
+    --color-p-lemon-ink: var(--p-lemon-ink);
+    --color-p-rose: var(--p-rose);
+    --color-p-rose-ink: var(--p-rose-ink);
+    --color-p-aqua: var(--p-aqua);
+    --color-p-aqua-ink: var(--p-aqua-ink);
+    --color-p-slate: var(--p-slate);
+    --color-p-slate-ink: var(--p-slate-ink);
+
     --color-sidebar: var(--sidebar-background);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar-primary: var(--sidebar-primary);
@@ -104,7 +121,7 @@
 :root {
     /* Paleta de docs/DISENO.md: fondo azul muy claro, superficies blancas,
        acento azul para la acción principal y marino/cielo de marca. */
-    --background: #f3f7fd;
+    --background: #f5f8fd;
     --foreground: #0f1b33;
     --card: #ffffff;
     --card-foreground: #0f1b33;
@@ -120,7 +137,7 @@
     --accent-foreground: #132a45;
     --destructive: #c8325a;
     --destructive-foreground: #ffffff;
-    --border: #dfe6f0;
+    --border: #e3e9f2;
     --input: #d3dce9;
     --ring: #2563eb;
     --chart-1: #2563eb;
@@ -129,6 +146,10 @@
     --chart-4: #c98306;
     --chart-5: #db3f67;
     --radius: 0.875rem;
+    --shadow-soft:
+        0 1px 2px rgb(16 32 64 / 0.04), 0 6px 20px -8px rgb(16 32 64 / 0.08);
+    --shadow-lift:
+        0 2px 4px rgb(16 32 64 / 0.05), 0 16px 32px -12px rgb(30 70 160 / 0.18);
 
     /* Tokens propios del rediseño */
     --ink-3: #7a879c;
@@ -141,6 +162,24 @@
     --success: #1f8a5b;
     --success-soft: #e5f5ec;
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+    /* Pastel por módulo (lib/tones.ts): fondo suave + tinta legible. */
+    --p-sky: #e3f0fd;
+    --p-sky-ink: #1d69b6;
+    --p-mint: #dcf4e7;
+    --p-mint-ink: #137a54;
+    --p-lilac: #ece7fe;
+    --p-lilac-ink: #5d43c9;
+    --p-peach: #ffe9dd;
+    --p-peach-ink: #b94f25;
+    --p-lemon: #fbf1cb;
+    --p-lemon-ink: #876400;
+    --p-rose: #fde5ee;
+    --p-rose-ink: #b83262;
+    --p-aqua: #d9f3f3;
+    --p-aqua-ink: #0c7880;
+    --p-slate: #e9eef6;
+    --p-slate-ink: #475670;
 
     --sidebar-background: #ffffff;
     --sidebar-foreground: #46536a;
@@ -187,6 +226,23 @@
     --success: #4cc38a;
     --success-soft: rgba(31, 138, 91, 0.2);
 
+    --p-sky: rgb(96 165 250 / 0.16);
+    --p-sky-ink: #93c8fb;
+    --p-mint: rgb(52 211 153 / 0.15);
+    --p-mint-ink: #74e1b4;
+    --p-lilac: rgb(167 139 250 / 0.18);
+    --p-lilac-ink: #beadff;
+    --p-peach: rgb(251 146 96 / 0.17);
+    --p-peach-ink: #ffb38f;
+    --p-lemon: rgb(250 204 21 / 0.14);
+    --p-lemon-ink: #f2d36d;
+    --p-rose: rgb(244 114 182 / 0.16);
+    --p-rose-ink: #f8a5c8;
+    --p-aqua: rgb(45 212 191 / 0.15);
+    --p-aqua-ink: #71ddd4;
+    --p-slate: rgb(148 163 184 / 0.15);
+    --p-slate-ink: #b8c5dd;
+
     --sidebar-background: #0e1930;
     --sidebar-foreground: #b3c2de;
     --sidebar-primary: #5b8eff;
@@ -196,6 +252,10 @@
     --sidebar-border: #1d2c48;
     --sidebar-ring: #5b8eff;
     --sidebar: #0e1930;
+    --shadow-soft:
+        0 1px 2px rgb(0 0 0 / 0.25), 0 8px 24px -12px rgb(0 0 0 / 0.5);
+    --shadow-lift:
+        0 2px 6px rgb(0 0 0 / 0.3), 0 18px 36px -14px rgb(0 0 0 / 0.6);
 }
 
 @layer base {
@@ -281,4 +341,141 @@
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
     }
+}
+
+/* ── Kit visual del rediseño ─────────────────────────────── */
+
+/* Halo pastel muy tenue arriba del contenido: da profundidad sin ruido. */
+.app-aurora {
+    background:
+        radial-gradient(
+            60rem 22rem at 12% -6rem,
+            rgb(126 195 240 / 0.22),
+            transparent 70%
+        ),
+        radial-gradient(
+            46rem 20rem at 88% -8rem,
+            rgb(190 173 255 / 0.18),
+            transparent 70%
+        ),
+        radial-gradient(
+            40rem 16rem at 50% -10rem,
+            rgb(116 225 180 / 0.12),
+            transparent 70%
+        );
+    background-repeat: no-repeat;
+}
+.dark .app-aurora {
+    background:
+        radial-gradient(
+            60rem 22rem at 12% -6rem,
+            rgb(91 142 255 / 0.14),
+            transparent 70%
+        ),
+        radial-gradient(
+            46rem 20rem at 88% -8rem,
+            rgb(167 139 250 / 0.1),
+            transparent 70%
+        );
+    background-repeat: no-repeat;
+}
+
+/* Entrada de cada pantalla: un solo movimiento corto al navegar. */
+@keyframes page-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+.page-enter {
+    animation: page-in 380ms var(--ease-out) both;
+}
+
+/* Tarjetas que llevan a algún lado: se levantan al pasar el cursor. */
+@layer components {
+    .lift {
+        transition:
+            transform 220ms var(--ease-out),
+            box-shadow 220ms var(--ease-out),
+            border-color 220ms var(--ease-out),
+            background-color 220ms var(--ease-out);
+    }
+    @media (hover: hover) {
+        .lift:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lift);
+            border-color: color-mix(
+                in oklab,
+                var(--primary) 22%,
+                var(--border)
+            );
+        }
+        .lift:hover .icon-tile {
+            transform: scale(1.06) rotate(-3deg);
+        }
+    }
+    .lift:active {
+        transform: translateY(0) scale(0.99);
+    }
+    .icon-tile {
+        transition: transform 260ms var(--ease-out);
+    }
+
+    /* Ícono que "respira" una vez al cargar el encabezado. */
+    @keyframes tile-pop {
+        0% {
+            transform: scale(0.6) rotate(-8deg);
+            opacity: 0;
+        }
+        70% {
+            transform: scale(1.06) rotate(2deg);
+            opacity: 1;
+        }
+        100% {
+            transform: none;
+        }
+    }
+    .tile-pop {
+        animation: tile-pop 520ms var(--ease-out) both;
+    }
+
+    /* Flotación lenta para ilustraciones de estados vacíos. */
+    @keyframes float-y {
+        0%,
+        100% {
+            transform: translateY(0);
+        }
+        50% {
+            transform: translateY(-6px);
+        }
+    }
+    .float-y {
+        animation: float-y 4.5s ease-in-out infinite;
+    }
+}
+
+/* Superficies base: tarjetas y tablas con la sombra suave del sistema. */
+[data-slot='card'] {
+    box-shadow: var(--shadow-soft);
+}
+[data-slot='table-container'] thead th {
+    color: var(--ink-3);
+    font-weight: 500;
+}
+[data-slot='table-container'] tbody tr {
+    transition: background-color 160ms var(--ease-out);
+}
+@media (hover: hover) {
+    [data-slot='table-container'] tbody tr:hover {
+        background: color-mix(in oklab, var(--p-sky) 55%, transparent);
+    }
+}
+
+/* Botones: respuesta táctil al presionar. */
+[data-slot='button']:not(:disabled):active {
+    transform: scale(0.97);
 }

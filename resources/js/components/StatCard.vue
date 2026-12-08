@@ -1,54 +1,55 @@
 <script setup lang="ts">
 import type { LucideIcon } from '@lucide/vue';
+import { computed } from 'vue';
+import IconTile from '@/components/IconTile.vue';
+import { legacyTone, toneBg, toneInk } from '@/lib/tones';
+import type { Tone } from '@/lib/tones';
 
-withDefaults(
+const props = withDefaults(
     defineProps<{
         title: string;
         value: string | number;
         icon?: LucideIcon;
         hint?: string;
-        tone?: 'default' | 'positive' | 'warning' | 'destructive';
+        /** Un tono pastel o los nombres anteriores (default, positive…). */
+        tone?: Tone | 'default' | 'positive' | 'warning' | 'destructive';
     }>(),
     {
         tone: 'default',
     },
 );
 
-const toneClasses: Record<string, string> = {
-    default: 'bg-primary/10 text-primary',
-    positive: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-    warning: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-    destructive: 'bg-red-500/10 text-red-600 dark:text-red-400',
-};
+const pastel = computed<Tone>(
+    () => legacyTone[props.tone] ?? (props.tone as Tone),
+);
 </script>
 
 <template>
     <div
-        class="rounded-xl border border-border bg-card p-4 shadow-sm transition-shadow hover:shadow-md"
+        class="lift group relative overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5"
     >
-        <div class="flex items-start justify-between gap-3">
-            <div class="space-y-1">
-                <p class="text-xs font-medium text-muted-foreground">
+        <!-- Mancha de color en la esquina: el tono del dato, sin texto extra. -->
+        <span
+            aria-hidden="true"
+            class="pointer-events-none absolute -top-10 -right-10 size-28 rounded-full opacity-70 blur-2xl transition-opacity duration-300 group-hover:opacity-100"
+            :class="toneBg[pastel]"
+        />
+        <div class="relative flex items-start justify-between gap-3">
+            <div class="min-w-0 space-y-1">
+                <p class="truncate text-sm text-muted-foreground">
                     {{ title }}
                 </p>
                 <p
-                    class="text-2xl font-semibold tracking-tight text-card-foreground"
+                    class="text-[1.85rem] leading-none font-semibold tracking-tight tabular-nums"
+                    :class="toneInk[pastel]"
                 >
                     {{ value }}
                 </p>
-                <p v-if="hint" class="text-xs text-muted-foreground">
+                <p v-if="hint" class="truncate text-xs text-ink-3">
                     {{ hint }}
                 </p>
             </div>
-            <div
-                v-if="icon"
-                :class="[
-                    'flex size-9 shrink-0 items-center justify-center rounded-lg',
-                    toneClasses[tone],
-                ]"
-            >
-                <component :is="icon" class="size-5" />
-            </div>
+            <IconTile v-if="icon" :icon="icon" :tone="pastel" />
         </div>
     </div>
 </template>

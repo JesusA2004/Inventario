@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/sheet';
 import UserInfo from '@/components/UserInfo.vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
+import { toneClasses } from '@/lib/tones';
 import { toUrl } from '@/lib/utils';
 import { dashboard, logout } from '@/routes';
 import { edit } from '@/routes/profile';
@@ -162,7 +163,12 @@ function handleLogout() {
                         }"
                         @click="moreOpen = false"
                     >
-                        <component :is="item.icon" class="size-6" />
+                        <span
+                            class="grid size-11 place-items-center rounded-2xl"
+                            :class="toneClasses[item.tone ?? 'sky']"
+                        >
+                            <component :is="item.icon" class="size-[22px]" />
+                        </span>
                         <span>{{ item.title }}</span>
                     </Link>
                 </li>
@@ -259,7 +265,7 @@ function handleLogout() {
 
 .more-tile {
     display: flex;
-    min-height: 76px;
+    min-height: 92px;
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -273,12 +279,6 @@ function handleLogout() {
     font-weight: 500;
     text-align: center;
     line-height: 1.2;
-}
-.more-tile svg {
-    color: var(--primary);
-}
-.dark .more-tile svg {
-    color: var(--ring);
 }
 .more-tile:active {
     transform: scale(0.97);

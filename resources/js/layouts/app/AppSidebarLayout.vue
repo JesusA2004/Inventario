@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePage } from '@inertiajs/vue3';
 import AppContent from '@/components/AppContent.vue';
 import AppShell from '@/components/AppShell.vue';
 import AppSidebar from '@/components/AppSidebar.vue';
@@ -14,16 +15,23 @@ type Props = {
 withDefaults(defineProps<Props>(), {
     breadcrumbs: () => [],
 });
+
+// La animación de entrada se repite al cambiar de pantalla, no al filtrar.
+const page = usePage();
 </script>
 
 <template>
     <AppShell variant="sidebar">
         <AppSidebar />
-        <AppContent variant="sidebar" class="min-w-0 overflow-x-hidden">
+        <AppContent
+            variant="sidebar"
+            class="app-aurora min-w-0 overflow-x-hidden"
+        >
             <AppSidebarHeader :breadcrumbs="breadcrumbs" />
             <!-- En el celular deja libre el alto de la barra inferior. -->
             <div
-                class="flex-1 p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:p-6 sm:pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-8 lg:px-8"
+                :key="page.component"
+                class="page-enter flex-1 p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:p-6 sm:pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-8 lg:px-8"
             >
                 <slot />
             </div>

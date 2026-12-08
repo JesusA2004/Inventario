@@ -21,8 +21,13 @@ import {
 } from '@lucide/vue';
 import type { LucideIcon } from '@lucide/vue';
 import { computed } from 'vue';
+import { useAppNavigation } from '@/components/appNavigation';
+import IconTile from '@/components/IconTile.vue';
+import StatCard from '@/components/StatCard.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
+import type { Tone } from '@/lib/tones';
+import { toUrl } from '@/lib/utils';
 import { dashboard } from '@/routes';
 
 type Overview = {
@@ -59,6 +64,15 @@ defineOptions({
 });
 
 const { can } = useCan();
+const { navGroups } = useAppNavigation();
+
+/* Accesos visuales a cada módulo (escritorio). */
+const shortcuts = computed(() =>
+    navGroups.value
+        .flatMap((group) => group.items)
+        .filter((item) => toUrl(item.href) !== toUrl(dashboard()))
+        .slice(0, 8),
+);
 const page = usePage();
 
 const firstName = computed(
@@ -79,7 +93,7 @@ type Figure = {
     label: string;
     value: number;
     icon: LucideIcon;
-    tone: 'blue' | 'slate' | 'amber' | 'sky';
+    tone: Tone;
     href?: string;
 };
 
@@ -93,7 +107,7 @@ const figures = computed<Figure[]>(() => {
                 label: 'Activos',
                 value: props.overview.assets,
                 icon: Boxes,
-                tone: 'blue',
+                tone: 'sky',
                 href: '/activos',
             },
             {
@@ -101,14 +115,14 @@ const figures = computed<Figure[]>(() => {
                 label: 'Sin responsable',
                 value: props.overview.unassigned,
                 icon: UserRoundX,
-                tone: 'slate',
+                tone: 'peach',
             },
             {
                 key: 'review',
                 label: 'En revisión',
                 value: props.overview.inReview,
                 icon: SearchCheck,
-                tone: 'amber',
+                tone: 'lemon',
                 href: '/activos?status=en_revision',
             },
         );
@@ -120,7 +134,7 @@ const figures = computed<Figure[]>(() => {
             label: 'Rondas pendientes',
             value: props.overview.pendingRondas,
             icon: Route,
-            tone: 'sky',
+            tone: 'mint',
             href: '/rondas',
         });
     }
@@ -187,7 +201,7 @@ function timeAgo(iso: string | null): string {
 <template>
     <Head title="Inicio" />
 
-    <div class="home mx-auto flex w-full max-w-6xl flex-col gap-6 md:gap-8">
+    <div class="home flex w-full flex-col gap-6 md:gap-8">
         <!-- Saludo + acción principal -->
         <header class="flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -271,8 +285,7 @@ function timeAgo(iso: string | null): string {
         <!-- Números grandes -->
         <section
             v-if="figures.length"
-            class="figures"
-            :style="{ '--cols': figures.length }"
+            class="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4"
             aria-label="Resumen"
         >
             <component
@@ -280,94 +293,127 @@ function timeAgo(iso: string | null): string {
                 v-for="figure in figures"
                 :key="figure.key"
                 :href="figure.href"
-                class="figure"
-                :class="[`tone-${figure.tone}`, { 'is-link': figure.href }]"
+                class="rounded-2xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
-                <span class="figure-icon">
-                    <component :is="figure.icon" class="size-[18px]" />
-                </span>
-                <span class="figure-value tabular-nums">
-                    {{ number.format(figure.value) }}
-                </span>
-                <span class="figure-label">{{ figure.label }}</span>
+                <StatCard
+                    :title="figure.label"
+                    :value="number.format(figure.value)"
+                    :icon="figure.icon"
+                    :tone="figure.tone"
+                    class="h-full"
+                />
             </component>
         </section>
 
-        <!-- Actividad reciente (escritorio) -->
-        <section
-            v-if="can('ver-activos')"
-            class="hidden md:block"
-            aria-labelledby="actividad"
-        >
-            <div class="mb-3 flex items-center justify-between">
-                <h2 id="actividad" class="text-lg font-semibold">
-                    Actividad reciente
-                </h2>
-                <Link
-                    href="/movimientos"
-                    class="rounded-lg px-2 py-1 text-sm font-medium text-primary hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none dark:text-ring"
-                >
-                    Ver todo
-                </Link>
-            </div>
-
-            <ul
-                v-if="recent.length"
-                class="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card"
+        <div class="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+            <!-- Accesos a módulos (escritorio) -->
+            <section
+                v-if="shortcuts.length"
+                class="hidden md:block"
+                aria-labelledby="modulos"
             >
-                <li v-for="item in recent" :key="item.id">
-                    <component
-                        :is="item.asset ? Link : 'div'"
-                        :href="
-                            item.asset
-                                ? `/activos/${item.asset.public_id}`
-                                : undefined
-                        "
-                        class="activity"
-                    >
-                        <span class="activity-icon">
-                            <component
-                                :is="movementIcons[item.type.value] ?? History"
-                                class="size-[18px]"
+                <h2 id="modulos" class="mb-3 text-lg font-semibold">Módulos</h2>
+                <ul
+                    class="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3"
+                >
+                    <li v-for="item in shortcuts" :key="toUrl(item.href)">
+                        <Link
+                            :href="item.href"
+                            class="lift flex h-full flex-col items-start gap-4 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                        >
+                            <IconTile
+                                v-if="item.icon"
+                                :icon="item.icon"
+                                :tone="item.tone"
+                                size="lg"
                             />
-                        </span>
-                        <span class="min-w-0 flex-1">
-                            <span class="block truncate font-medium">
-                                {{ item.asset?.name ?? item.type.label }}
+                            <span class="w-full truncate font-medium">{{
+                                item.title
+                            }}</span>
+                        </Link>
+                    </li>
+                </ul>
+            </section>
+
+            <!-- Actividad reciente (escritorio) -->
+            <section
+                v-if="can('ver-activos')"
+                class="hidden md:block"
+                aria-labelledby="actividad"
+            >
+                <div class="mb-3 flex items-center justify-between">
+                    <h2 id="actividad" class="text-lg font-semibold">
+                        Actividad reciente
+                    </h2>
+                    <Link
+                        href="/movimientos"
+                        class="rounded-lg px-2 py-1 text-sm font-medium text-primary hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none dark:text-ring"
+                    >
+                        Ver todo
+                    </Link>
+                </div>
+
+                <ul
+                    v-if="recent.length"
+                    class="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
+                >
+                    <li v-for="item in recent" :key="item.id">
+                        <component
+                            :is="item.asset ? Link : 'div'"
+                            :href="
+                                item.asset
+                                    ? `/activos/${item.asset.public_id}`
+                                    : undefined
+                            "
+                            class="activity"
+                        >
+                            <span class="activity-icon">
+                                <component
+                                    :is="
+                                        movementIcons[item.type.value] ??
+                                        History
+                                    "
+                                    class="size-[18px]"
+                                />
+                            </span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block truncate font-medium">
+                                    {{ item.asset?.name ?? item.type.label }}
+                                </span>
+                                <span
+                                    class="block truncate text-sm text-muted-foreground"
+                                >
+                                    {{ item.type.label
+                                    }}<template v-if="item.user">
+                                        por {{ item.user }}</template
+                                    >
+                                </span>
                             </span>
                             <span
-                                class="block truncate text-sm text-muted-foreground"
+                                class="shrink-0 text-sm text-ink-3 tabular-nums"
+                                :title="item.created_at ?? undefined"
                             >
-                                {{ item.type.label
-                                }}<template v-if="item.user">
-                                    por {{ item.user }}</template
-                                >
+                                {{ timeAgo(item.created_at) }}
                             </span>
-                        </span>
-                        <span
-                            class="shrink-0 text-sm text-ink-3 tabular-nums"
-                            :title="item.created_at ?? undefined"
-                        >
-                            {{ timeAgo(item.created_at) }}
-                        </span>
-                        <ChevronRight
-                            v-if="item.asset"
-                            class="size-4 shrink-0 text-ink-3"
-                        />
-                    </component>
-                </li>
-            </ul>
+                            <ChevronRight
+                                v-if="item.asset"
+                                class="size-4 shrink-0 text-ink-3"
+                            />
+                        </component>
+                    </li>
+                </ul>
 
-            <div
-                v-else
-                class="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center"
-            >
-                <History class="size-6 text-ink-3" />
-                <p class="text-sm text-muted-foreground">
-                    Aquí verás altas, asignaciones y cambios.
-                </p>
-            </div>
-        </section>
+                <div
+                    v-else
+                    class="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center"
+                >
+                    <History class="size-6 text-ink-3" />
+                    <p class="text-sm text-muted-foreground">
+                        Aquí verás altas, asignaciones y cambios.
+                    </p>
+                </div>
+            </section>
+        </div>
     </div>
 </template>
 
@@ -407,7 +453,6 @@ function timeAgo(iso: string | null): string {
 }
 .tile:focus-visible,
 .search-bar:focus-visible,
-.figure.is-link:focus-visible,
 .activity:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
@@ -461,79 +506,6 @@ function timeAgo(iso: string | null): string {
     color: #fff;
 }
 
-/* ── Números ─────────────────────────────── */
-.figures {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    background: var(--card);
-}
-@media (min-width: 768px) {
-    .figures {
-        grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-    }
-}
-.figure {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 16px;
-    border-color: var(--border);
-    box-shadow:
-        inset -1px 0 0 var(--border),
-        inset 0 -1px 0 var(--border);
-}
-@media (min-width: 768px) {
-    .figure {
-        padding: 24px 28px 26px;
-    }
-}
-.figure.is-link:hover {
-    background: color-mix(in oklab, var(--accent) 60%, transparent);
-}
-.figure-icon {
-    display: grid;
-    width: 32px;
-    height: 32px;
-    margin-bottom: 8px;
-    place-items: center;
-    border-radius: 10px;
-}
-.figure-value {
-    font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.75rem);
-    font-weight: 600;
-    line-height: 1;
-    letter-spacing: -0.04em;
-}
-.figure-label {
-    color: var(--muted-foreground);
-    font-size: 0.9rem;
-}
-.tone-blue .figure-icon {
-    background: var(--accent);
-    color: var(--primary);
-}
-.tone-slate .figure-icon {
-    background: var(--muted);
-    color: var(--muted-foreground);
-}
-.tone-amber .figure-icon {
-    background: var(--warning-soft);
-    color: var(--warning);
-}
-.tone-sky .figure-icon {
-    background: color-mix(in oklab, var(--brand-sky) 28%, transparent);
-    color: var(--brand-navy);
-}
-.dark .tone-blue .figure-icon {
-    color: var(--ring);
-}
-.dark .tone-sky .figure-icon {
-    color: var(--brand-sky);
-}
-
 /* ── Actividad ───────────────────────────── */
 .activity {
     display: flex;
@@ -552,7 +524,11 @@ a.activity:hover {
     flex-shrink: 0;
     place-items: center;
     border-radius: 12px;
-    background: var(--muted);
-    color: var(--muted-foreground);
+    background: var(--p-sky);
+    color: var(--p-sky-ink);
+    transition: transform 220ms var(--ease-out);
+}
+a.activity:hover .activity-icon {
+    transform: scale(1.08) rotate(-4deg);
 }
 </style>

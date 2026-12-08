@@ -18,8 +18,18 @@ withDefaults(
 <template>
     <Badge
         variant="outline"
-        :class="cn('border font-medium', statusColorClass(color), $props.class)"
+        :class="
+            cn(
+                'gap-1.5 rounded-full border px-2.5 font-medium',
+                statusColorClass(color),
+                $props.class,
+            )
+        "
     >
+        <span
+            aria-hidden="true"
+            class="size-1.5 shrink-0 rounded-full bg-current opacity-80"
+        />
         {{ label }}
     </Badge>
 </template>
