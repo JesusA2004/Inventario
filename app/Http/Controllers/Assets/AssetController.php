@@ -225,7 +225,9 @@ class AssetController extends Controller implements HasMiddleware
     {
         $assets = $this->resolveBulkSelection($request);
 
-        set_time_limit(120);
+        if (! app()->runningUnitTests()) {
+            set_time_limit(120);
+        }
 
         $tempPath = tempnam(sys_get_temp_dir(), 'qr-zip-');
         $zip = new ZipArchive;

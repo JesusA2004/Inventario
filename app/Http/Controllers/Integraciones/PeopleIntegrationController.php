@@ -146,7 +146,9 @@ class PeopleIntegrationController extends Controller implements HasMiddleware
 
     public function sincronizar(Request $request, PeopleSyncService $sync): RedirectResponse
     {
-        @set_time_limit(300);
+        if (! app()->runningUnitTests()) {
+            set_time_limit(300);
+        }
         $registro = $sync->sincronizar($request->boolean('completa') ? 'completa' : 'incremental', 'manual', $request->user()?->id);
 
         Inertia::flash('toast', match ($registro->estado) {

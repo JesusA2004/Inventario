@@ -69,16 +69,16 @@ class ResponsiblePerson extends Model
         return $this->hasMany(Asset::class, 'current_responsible_id');
     }
 
-    /**
-     * @param  Builder<ResponsiblePerson>  $query
-     * @return Builder<ResponsiblePerson>
-     */
     /** Proviene del directorio de People (no se edita a mano). */
     public function isFromPeople(): bool
     {
         return $this->people_colaborador_id !== null;
     }
 
+    /**
+     * @param  Builder<ResponsiblePerson>  $query
+     * @return Builder<ResponsiblePerson>
+     */
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('active', true);
