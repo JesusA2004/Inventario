@@ -19,12 +19,21 @@ class ResponsiblePerson extends Model
         'phone',
         'notes',
         'active',
+        'people_colaborador_id',
+        'numero_empleado',
+        'people_estatus',
+        'fecha_baja',
+        'people_actualizado_en',
+        'people_sincronizado_en',
     ];
 
     protected function casts(): array
     {
         return [
             'active' => 'boolean',
+            'fecha_baja' => 'date',
+            'people_actualizado_en' => 'datetime',
+            'people_sincronizado_en' => 'datetime',
         ];
     }
 
@@ -64,6 +73,12 @@ class ResponsiblePerson extends Model
      * @param  Builder<ResponsiblePerson>  $query
      * @return Builder<ResponsiblePerson>
      */
+    /** Proviene del directorio de People (no se edita a mano). */
+    public function isFromPeople(): bool
+    {
+        return $this->people_colaborador_id !== null;
+    }
+
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('active', true);

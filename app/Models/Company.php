@@ -15,12 +15,15 @@ class Company extends Model
         'logo_path',
         'color',
         'active',
+        'people_empresa_id',
+        'people_sincronizado_en',
     ];
 
     protected function casts(): array
     {
         return [
             'active' => 'boolean',
+            'people_sincronizado_en' => 'datetime',
         ];
     }
 

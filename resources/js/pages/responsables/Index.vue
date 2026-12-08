@@ -60,6 +60,8 @@ type Responsible = {
     phone: string | null;
     active: boolean;
     assets_in_charge_count: number;
+    people_colaborador_id: number | null;
+    numero_empleado: string | null;
 };
 
 const props = defineProps<{
@@ -124,6 +126,10 @@ const departmentsForCompany = computed(() =>
             !department.company_id ||
             String(department.company_id) === String(form.company_id),
     ),
+);
+
+const fromPeople = computed(() =>
+    Boolean(editing.value?.people_colaborador_id),
 );
 
 function openCreate() {
@@ -282,11 +288,19 @@ function destroy() {
                             >
                                 {{ responsible.full_name }}
                             </Link>
-                            <p
-                                v-if="responsible.position"
-                                class="text-xs text-muted-foreground"
-                            >
-                                {{ responsible.position }}
+                            <p class="text-xs text-muted-foreground">
+                                <span
+                                    v-if="responsible.people_colaborador_id"
+                                    class="mr-1.5 rounded border px-1 py-px text-[10px] font-medium text-foreground"
+                                    title="Sincronizado desde Mr. Lana People"
+                                    >People<template
+                                        v-if="responsible.numero_empleado"
+                                    >
+                                        {{
+                                            responsible.numero_empleado
+                                        }}</template
+                                    ></span
+                                >{{ responsible.position }}
                             </p>
                         </TableCell>
                         <TableCell>{{ responsible.company.name }}</TableCell>
@@ -358,77 +372,96 @@ function destroy() {
                 <DialogTitle>{{
                     editing ? 'Editar responsable' : 'Nuevo responsable'
                 }}</DialogTitle>
-                <DialogDescription
+                <DialogDescription v-if="fromPeople"
+                    >Sincronizado desde Mr. Lana People: nombre, empresa,
+                    sucursal, área, puesto y estatus se actualizan allá. Aquí
+                    sólo puedes completar teléfono y correo.</DialogDescription
+                >
+                <DialogDescription v-else
                     >Un responsable no necesita ser un usuario del
                     sistema.</DialogDescription
                 >
             </DialogHeader>
 
             <form class="space-y-4" @submit.prevent="submit">
-                <div class="grid gap-2">
-                    <Label for="resp-name">Nombre completo</Label>
-                    <Input id="resp-name" v-model="form.full_name" autofocus />
-                    <InputError :message="form.errors.full_name" />
-                </div>
-                <div class="grid gap-2">
-                    <Label for="resp-company">Empresa</Label>
-                    <Select v-model="form.company_id">
-                        <SelectTrigger id="resp-company" class="w-full">
-                            <SelectValue placeholder="Selecciona una empresa" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem
-                                v-for="company in companies"
-                                :key="company.id"
-                                :value="String(company.id)"
-                            >
-                                {{ company.name }}
-                            </SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <InputError :message="form.errors.company_id" />
-                </div>
-                <div class="grid grid-cols-2 gap-3">
+                <fieldset
+                    :disabled="fromPeople"
+                    class="space-y-4 disabled:opacity-60"
+                >
                     <div class="grid gap-2">
-                        <Label for="resp-branch">Sucursal (opcional)</Label>
-                        <Select v-model="form.branch_id">
-                            <SelectTrigger id="resp-branch" class="w-full">
-                                <SelectValue />
+                        <Label for="resp-name">Nombre completo</Label>
+                        <Input
+                            id="resp-name"
+                            v-model="form.full_name"
+                            autofocus
+                        />
+                        <InputError :message="form.errors.full_name" />
+                    </div>
+                    <div class="grid gap-2">
+                        <Label for="resp-company">Empresa</Label>
+                        <Select v-model="form.company_id">
+                            <SelectTrigger id="resp-company" class="w-full">
+                                <SelectValue
+                                    placeholder="Selecciona una empresa"
+                                />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="none"
-                                    >Sin sucursal</SelectItem
-                                >
                                 <SelectItem
-                                    v-for="branch in branchesForCompany"
-                                    :key="branch.id"
-                                    :value="String(branch.id)"
+                                    v-for="company in companies"
+                                    :key="company.id"
+                                    :value="String(company.id)"
                                 >
-                                    {{ branch.name }}
+                                    {{ company.name }}
                                 </SelectItem>
                             </SelectContent>
                         </Select>
+                        <InputError :message="form.errors.company_id" />
                     </div>
-                    <div class="grid gap-2">
-                        <Label for="resp-department">Área (opcional)</Label>
-                        <Select v-model="form.department_id">
-                            <SelectTrigger id="resp-department" class="w-full">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="none">Sin área</SelectItem>
-                                <SelectItem
-                                    v-for="department in departmentsForCompany"
-                                    :key="department.id"
-                                    :value="String(department.id)"
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="grid gap-2">
+                            <Label for="resp-branch">Sucursal (opcional)</Label>
+                            <Select v-model="form.branch_id">
+                                <SelectTrigger id="resp-branch" class="w-full">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="none"
+                                        >Sin sucursal</SelectItem
+                                    >
+                                    <SelectItem
+                                        v-for="branch in branchesForCompany"
+                                        :key="branch.id"
+                                        :value="String(branch.id)"
+                                    >
+                                        {{ branch.name }}
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div class="grid gap-2">
+                            <Label for="resp-department">Área (opcional)</Label>
+                            <Select v-model="form.department_id">
+                                <SelectTrigger
+                                    id="resp-department"
+                                    class="w-full"
                                 >
-                                    {{ department.name }}
-                                </SelectItem>
-                            </SelectContent>
-                        </Select>
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="none"
+                                        >Sin área</SelectItem
+                                    >
+                                    <SelectItem
+                                        v-for="department in departmentsForCompany"
+                                        :key="department.id"
+                                        :value="String(department.id)"
+                                    >
+                                        {{ department.name }}
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
                     </div>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
                     <div class="grid gap-2">
                         <Label for="resp-position">Puesto</Label>
                         <Input
@@ -437,6 +470,8 @@ function destroy() {
                             placeholder="Opcional"
                         />
                     </div>
+                </fieldset>
+                <div class="grid grid-cols-2 gap-3">
                     <div class="grid gap-2">
                         <Label for="resp-phone">Teléfono</Label>
                         <Input
@@ -457,6 +492,7 @@ function destroy() {
                     <InputError :message="form.errors.email" />
                 </div>
                 <div
+                    v-if="!fromPeople"
                     class="flex items-center justify-between rounded-lg border border-border p-3"
                 >
                     <div>

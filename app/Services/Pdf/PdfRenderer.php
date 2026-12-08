@@ -18,6 +18,7 @@ use Throwable;
 class PdfRenderer
 {
     /**
+     * @param  view-string  $view
      * @param  array<string, mixed>  $data
      * @param  array{format?:string, width_mm?:float, height_mm?:float, landscape?:bool, margins_mm?:array{0:float,1:float,2:float,3:float}, footer?:bool}  $options
      */

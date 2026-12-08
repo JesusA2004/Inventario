@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\Asset;
 use App\Models\User;
+use App\Observers\AssetPeopleObserver;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +31,8 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         Schema::defaultStringLength(191);
+
+        Asset::observe(AssetPeopleObserver::class);
 
         Gate::before(fn (User $user) => $user->hasRole('superadministrador') ? true : null);
 

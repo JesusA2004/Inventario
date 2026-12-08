@@ -19,12 +19,15 @@ class Branch extends Model
         'phone',
         'notes',
         'active',
+        'people_sucursal_id',
+        'people_sincronizado_en',
     ];
 
     protected function casts(): array
     {
         return [
             'active' => 'boolean',
+            'people_sincronizado_en' => 'datetime',
         ];
     }
 

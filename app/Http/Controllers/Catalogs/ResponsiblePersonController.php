@@ -77,7 +77,8 @@ class ResponsiblePersonController extends Controller implements HasMiddleware
             ->when($request->string('q')->toString(), function ($query, $search) {
                 $query->where(function ($inner) use ($search) {
                     $inner->where('full_name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%");
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhere('numero_empleado', 'like', "%{$search}%");
                 });
             })
             ->when($request->integer('company_id'), fn ($query, $companyId) => $query->where('company_id', $companyId))
@@ -114,6 +115,13 @@ class ResponsiblePersonController extends Controller implements HasMiddleware
     {
         $wasActive = $responsable->active;
         $data = $request->validated();
+
+        // Nombre, empresa, sucursal, área, puesto y estatus de un colaborador
+        // de People se administran en People; aquí sólo se completan datos de
+        // contacto. Su baja llega por la sincronización, no por esta pantalla.
+        if ($responsable->isFromPeople()) {
+            $data = array_intersect_key($data, array_flip(['email', 'phone', 'notes']));
+        }
 
         $responsable->update($data);
 
