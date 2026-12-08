@@ -7,6 +7,7 @@ use App\Models\Asset;
 use App\Models\Branch;
 use App\Models\Department;
 use App\Models\ResponsiblePerson;
+use App\Services\Depreciacion\DepreciacionService;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -14,6 +15,37 @@ use Illuminate\Validation\Rules\Enum;
 
 class AssetRequest extends FormRequest
 {
+    /** Monedas aceptadas para el valor de adquisición. */
+    public const array MONEDAS = ['MXN', 'USD', 'EUR'];
+
+    /**
+     * Moneda y método de depreciación tienen valor por omisión en la base
+     * de datos; si el formulario no los envía (o los envía vacíos) se
+     * normalizan aquí para no intentar guardar NULL.
+     */
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'moneda' => mb_strtoupper((string) ($this->input('moneda') ?: 'MXN')),
+            'metodo_depreciacion' => $this->input('metodo_depreciacion') ?: DepreciacionService::LINEA_RECTA,
+        ]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'valor_adquisicion' => 'valor de adquisición',
+            'proveedor_id' => 'proveedor',
+            'numero_factura' => 'número de factura',
+            'garantia_hasta' => 'garantía hasta',
+            'vida_util_meses' => 'vida útil (meses)',
+            'valor_residual' => 'valor residual',
+        ];
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -55,6 +87,16 @@ class AssetRequest extends FormRequest
             'purchase_date' => ['nullable', 'date'],
             'acquired_at' => ['required', 'date'],
             'last_reviewed_at' => ['nullable', 'date'],
+
+            // Datos financieros y de garantía (todos opcionales).
+            'valor_adquisicion' => ['nullable', 'numeric', 'min:0', 'max:999999999999.99', 'decimal:0,2'],
+            'moneda' => ['required', 'string', Rule::in(self::MONEDAS)],
+            'proveedor_id' => ['nullable', 'integer', 'exists:proveedores,id'],
+            'numero_factura' => ['nullable', 'string', 'max:100'],
+            'garantia_hasta' => ['nullable', 'date'],
+            'vida_util_meses' => ['nullable', 'integer', 'min:1', 'max:600'],
+            'valor_residual' => ['nullable', 'numeric', 'min:0', 'max:999999999999.99', 'decimal:0,2'],
+            'metodo_depreciacion' => ['required', Rule::in([DepreciacionService::LINEA_RECTA])],
         ];
     }
 
@@ -67,6 +109,23 @@ class AssetRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
+            $valor = $this->input('valor_adquisicion');
+            $residual = $this->input('valor_residual');
+
+            if (is_numeric($residual) && ! is_numeric($valor)) {
+                $validator->errors()->add('valor_residual', 'Captura el valor de adquisición antes del valor residual.');
+            } elseif (is_numeric($residual) && (float) $residual > (float) $valor) {
+                $validator->errors()->add('valor_residual', 'El valor residual no puede ser mayor al valor de adquisición.');
+            }
+
+            $compra = $this->input('purchase_date') ?: $this->input('acquired_at');
+            $garantia = $this->input('garantia_hasta');
+
+            if ($compra && $garantia && strtotime((string) $garantia) !== false && strtotime((string) $compra) !== false
+                && strtotime((string) $garantia) < strtotime((string) $compra)) {
+                $validator->errors()->add('garantia_hasta', 'La garantía no puede terminar antes de la fecha de compra.');
+            }
+
             $companyId = $this->integer('company_id') ?: null;
 
             if (! $companyId) {

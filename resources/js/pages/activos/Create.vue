@@ -4,10 +4,14 @@ import AssetForm from '@/components/assets/AssetForm.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import type { AssetFormData, AssetFormOptions } from '@/types/assets';
+import { financialDefaults } from '@/types/asset-financials';
+import type {
+    AssetFormDataWithFinancials,
+    AssetFormOptionsWithFinancials,
+} from '@/types/asset-financials';
 
 const props = defineProps<{
-    formOptions: AssetFormOptions;
+    formOptions: AssetFormOptionsWithFinancials;
     prefill: {
         company_id?: string;
         branch_id?: string;
@@ -27,7 +31,7 @@ defineOptions({
 
 const today = new Date().toISOString().slice(0, 10);
 
-const form = useForm<AssetFormData>({
+const form = useForm<AssetFormDataWithFinancials>({
     company_id: props.prefill.company_id ?? '',
     branch_id: props.prefill.branch_id ?? '',
     department_id: props.prefill.department_id ?? '',
@@ -50,6 +54,7 @@ const form = useForm<AssetFormData>({
     purchase_date: null,
     acquired_at: today,
     last_reviewed_at: null,
+    ...financialDefaults(),
     generate_responsibility: true,
     grantor_name: '',
     grantor_position: '',

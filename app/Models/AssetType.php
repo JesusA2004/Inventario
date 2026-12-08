@@ -15,6 +15,7 @@ class AssetType extends Model
         'icon',
         'active',
         'responsibility_profile',
+        'vida_util_meses',
     ];
 
     protected function casts(): array
@@ -22,6 +23,7 @@ class AssetType extends Model
         return [
             'active' => 'boolean',
             'responsibility_profile' => ResponsibilityProfile::class,
+            'vida_util_meses' => 'integer',
         ];
     }
 

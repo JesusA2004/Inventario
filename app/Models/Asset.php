@@ -44,6 +44,15 @@ class Asset extends Model
         'decommission_notes',
         'last_reviewed_at',
         'created_by',
+        // Datos financieros y de garantía.
+        'valor_adquisicion',
+        'moneda',
+        'proveedor_id',
+        'numero_factura',
+        'garantia_hasta',
+        'vida_util_meses',
+        'valor_residual',
+        'metodo_depreciacion',
     ];
 
     protected function casts(): array
@@ -55,6 +64,10 @@ class Asset extends Model
             'acquired_at' => 'date',
             'decommissioned_at' => 'date',
             'last_reviewed_at' => 'date',
+            'valor_adquisicion' => 'decimal:2',
+            'valor_residual' => 'decimal:2',
+            'garantia_hasta' => 'date',
+            'vida_util_meses' => 'integer',
         ];
     }
 
@@ -195,6 +208,37 @@ class Asset extends Model
     public function auditItems(): HasMany
     {
         return $this->hasMany(AuditItem::class);
+    }
+
+    /**
+     * @return BelongsTo<Proveedor, $this>
+     */
+    public function proveedor(): BelongsTo
+    {
+        return $this->belongsTo(Proveedor::class);
+    }
+
+    /**
+     * @return HasMany<Mantenimiento, $this>
+     */
+    public function mantenimientos(): HasMany
+    {
+        return $this->hasMany(Mantenimiento::class)->orderByDesc('programado_para');
+    }
+
+    /**
+     * Vida útil efectiva en meses: la capturada en el activo o, si no
+     * tiene, la predeterminada de su tipo de activo.
+     */
+    public function vidaUtilEfectiva(): ?int
+    {
+        if ($this->vida_util_meses) {
+            return (int) $this->vida_util_meses;
+        }
+
+        $porTipo = $this->assetType?->getAttribute('vida_util_meses');
+
+        return $porTipo ? (int) $porTipo : null;
     }
 
     public function activeLoan(): ?Loan

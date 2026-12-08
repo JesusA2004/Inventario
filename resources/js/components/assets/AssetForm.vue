@@ -6,6 +6,7 @@ import Combobox from '@/components/Combobox.vue';
 import DatePicker from '@/components/DatePicker.vue';
 import HelpTip from '@/components/HelpTip.vue';
 import InputError from '@/components/InputError.vue';
+import ProveedorSelect from '@/components/mantenimiento/ProveedorSelect.vue';
 import QuickCreateAssetTypeDialog from '@/components/QuickCreateAssetTypeDialog.vue';
 import QuickCreateBranchDialog from '@/components/QuickCreateBranchDialog.vue';
 import QuickCreateBrandDialog from '@/components/QuickCreateBrandDialog.vue';
@@ -31,11 +32,14 @@ import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { getJson, postJson } from '@/lib/http';
-import type { AssetFormData, AssetFormOptions } from '@/types/assets';
+import type {
+    AssetFormDataWithFinancials,
+    AssetFormOptionsWithFinancials,
+} from '@/types/asset-financials';
 
 const props = defineProps<{
-    form: InertiaForm<AssetFormData>;
-    formOptions: AssetFormOptions;
+    form: InertiaForm<AssetFormDataWithFinancials>;
+    formOptions: AssetFormOptionsWithFinancials;
     mode: 'create' | 'edit';
     assetId?: number;
     canOverrideGrantor?: boolean;
@@ -266,6 +270,43 @@ watch(
 );
 
 const additionalOpen = ref(props.mode === 'edit');
+
+// Datos financieros: se abre de entrada si el activo ya tiene alguno.
+const financialOpen = ref(
+    Boolean(
+        form.valor_adquisicion ||
+        form.proveedor_id ||
+        form.numero_factura ||
+        form.garantia_hasta ||
+        form.vida_util_meses,
+    ),
+);
+
+const vidaUtilTipo = computed(
+    () =>
+        options.value.assetTypes.find(
+            (t) => String(t.id) === String(form.asset_type_id),
+        )?.vida_util_meses ?? null,
+);
+
+const depreciacionMensual = computed(() => {
+    const valor = Number(form.valor_adquisicion);
+    const residual = Number(form.valor_residual) || 0;
+    const vida = Number(form.vida_util_meses) || vidaUtilTipo.value || 0;
+
+    if (!valor || !vida || residual > valor) {
+        return null;
+    }
+
+    return (valor - residual) / vida;
+});
+
+function formatMonto(value: number): string {
+    return new Intl.NumberFormat('es-MX', {
+        style: 'currency',
+        currency: form.moneda || 'MXN',
+    }).format(value);
+}
 
 const photoPreviewNames = computed(() =>
     form.photos?.map((f) => f.name).join(', '),
@@ -692,6 +733,146 @@ function onInvoiceFileChange(event: Event) {
                 </div>
             </div>
         </section>
+
+        <!-- Datos financieros y garantía -->
+        <Collapsible
+            v-model:open="financialOpen"
+            class="rounded-xl border border-border"
+        >
+            <CollapsibleTrigger
+                class="flex w-full items-center justify-between p-4 text-left"
+            >
+                <div>
+                    <p class="text-sm font-semibold text-foreground">
+                        Datos financieros y garantía
+                    </p>
+                    <p class="text-xs text-muted-foreground">
+                        Valor de compra, proveedor, factura, garantía y vida
+                        útil para calcular la depreciación
+                    </p>
+                </div>
+                <ChevronDown
+                    class="size-4 shrink-0 transition-transform motion-reduce:transition-none"
+                    :class="financialOpen && 'rotate-180'"
+                />
+            </CollapsibleTrigger>
+            <CollapsibleContent class="space-y-4 border-t border-border p-4">
+                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div class="grid gap-2">
+                        <Label for="asset-valor">Valor de adquisición</Label>
+                        <div class="flex gap-2">
+                            <Input
+                                id="asset-valor"
+                                v-model="form.valor_adquisicion"
+                                type="number"
+                                inputmode="decimal"
+                                min="0"
+                                step="0.01"
+                                placeholder="0.00"
+                                class="flex-1 tabular-nums"
+                            />
+                            <Select v-model="form.moneda">
+                                <SelectTrigger class="w-24" aria-label="Moneda">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem
+                                        v-for="moneda in formOptions.monedas"
+                                        :key="moneda"
+                                        :value="moneda"
+                                        >{{ moneda }}</SelectItem
+                                    >
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <InputError :message="form.errors.valor_adquisicion" />
+                        <InputError :message="form.errors.moneda" />
+                    </div>
+                    <div class="grid gap-2">
+                        <Label>Proveedor</Label>
+                        <ProveedorSelect
+                            v-model="form.proveedor_id"
+                            :proveedores="formOptions.proveedores"
+                        />
+                        <InputError :message="form.errors.proveedor_id" />
+                    </div>
+                    <div class="grid gap-2">
+                        <Label for="asset-numero-factura"
+                            >Número de factura</Label
+                        >
+                        <Input
+                            id="asset-numero-factura"
+                            v-model="form.numero_factura"
+                            placeholder="Opcional"
+                            maxlength="100"
+                        />
+                        <InputError :message="form.errors.numero_factura" />
+                    </div>
+                    <div class="grid gap-2">
+                        <Label>Garantía hasta</Label>
+                        <DatePicker
+                            v-model="form.garantia_hasta"
+                            placeholder="Sin garantía"
+                            from-today
+                        />
+                        <InputError :message="form.errors.garantia_hasta" />
+                    </div>
+                    <div class="grid gap-2">
+                        <Label for="asset-vida-util">
+                            Vida útil (meses)
+                            <HelpTip
+                                text="Meses en los que el equipo se deprecia por completo en línea recta, desde la fecha de compra (o de alta si no hay fecha de compra). Si lo dejas vacío se usa la vida útil del tipo de activo."
+                            />
+                        </Label>
+                        <Input
+                            id="asset-vida-util"
+                            v-model="form.vida_util_meses"
+                            type="number"
+                            inputmode="numeric"
+                            min="1"
+                            max="600"
+                            step="1"
+                            :placeholder="
+                                vidaUtilTipo
+                                    ? `${vidaUtilTipo} (del tipo de activo)`
+                                    : 'Ej. 36'
+                            "
+                            class="tabular-nums"
+                        />
+                        <InputError :message="form.errors.vida_util_meses" />
+                    </div>
+                    <div class="grid gap-2">
+                        <Label for="asset-valor-residual">
+                            Valor residual
+                            <HelpTip
+                                text="Lo que se estima que valdrá el equipo al terminar su vida útil. Déjalo vacío para depreciarlo a cero."
+                            />
+                        </Label>
+                        <Input
+                            id="asset-valor-residual"
+                            v-model="form.valor_residual"
+                            type="number"
+                            inputmode="decimal"
+                            min="0"
+                            step="0.01"
+                            placeholder="0.00"
+                            class="tabular-nums"
+                        />
+                        <InputError :message="form.errors.valor_residual" />
+                    </div>
+                </div>
+                <p class="text-xs text-muted-foreground">
+                    Método de depreciación: línea recta mensual.
+                    <span v-if="depreciacionMensual !== null">
+                        Se depreciará
+                        <span class="font-medium text-foreground">{{
+                            formatMonto(depreciacionMensual)
+                        }}</span>
+                        por mes.
+                    </span>
+                </p>
+            </CollapsibleContent>
+        </Collapsible>
 
         <!-- Información adicional -->
         <Collapsible

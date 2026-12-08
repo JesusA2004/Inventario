@@ -7,6 +7,7 @@ use App\Enums\DecommissionReason;
 use App\Enums\MovementType;
 use App\Exports\AssetsExport;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Mantenimiento\MantenimientoController;
 use App\Http\Requests\Assets\AssetRequest;
 use App\Http\Resources\AssetResource;
 use App\Models\Asset;
@@ -17,10 +18,14 @@ use App\Models\Brand;
 use App\Models\Company;
 use App\Models\CompanyDocumentSetting;
 use App\Models\Department;
+use App\Models\Mantenimiento;
+use App\Models\Proveedor;
 use App\Models\ResponsiblePerson;
 use App\Services\AssetCodeService;
 use App\Services\AssetFileService;
 use App\Services\AssetMovementService;
+use App\Services\Depreciacion\DepreciacionService;
+use App\Services\Depreciacion\EstadoGarantia;
 use App\Services\LabelSizeResolver;
 use App\Services\QrCodeService;
 use App\Services\Responsibilities\AssetResponsibilityService;
@@ -66,6 +71,7 @@ class AssetController extends Controller implements HasMiddleware
         private readonly QrCodeService $qrCodeService,
         private readonly AssetFileService $files,
         private readonly AssetResponsibilityService $responsibilities,
+        private readonly DepreciacionService $depreciacion,
     ) {}
 
     public static function middleware(): array
@@ -415,7 +421,37 @@ class AssetController extends Controller implements HasMiddleware
                 'canGenerateResponsibility' => $canGenerateResponsibility,
             ],
             'labelSizes' => LabelSizeResolver::sharedProps(),
+            'financiero' => $this->financiero($asset),
+            'mantenimientos' => $request->user()?->can('ver-mantenimientos')
+                ? $asset->mantenimientos()->with(['proveedor:id,nombre', 'creator:id,name', 'completer:id,name'])->get()
+                    ->map(fn (Mantenimiento $mantenimiento) => MantenimientoController::toArray($mantenimiento))
+                : null,
+            'mantenimientoOptions' => $request->user()?->can('gestionar-mantenimientos')
+                ? MantenimientoController::options()
+                : null,
         ]);
+    }
+
+    /**
+     * Datos financieros, depreciación al día de hoy y estado de la garantía
+     * del activo para el panel de la ficha.
+     *
+     * @return array<string, mixed>
+     */
+    private function financiero(Asset $asset): array
+    {
+        $asset->loadMissing(['proveedor:id,nombre,rfc,contacto,telefono,correo']);
+
+        return [
+            'valor_adquisicion' => $asset->valor_adquisicion !== null ? (float) $asset->valor_adquisicion : null,
+            'valor_residual' => $asset->valor_residual !== null ? (float) $asset->valor_residual : null,
+            'moneda' => $asset->moneda ?: 'MXN',
+            'numero_factura' => $asset->numero_factura,
+            'vida_util_meses' => $asset->vida_util_meses,
+            'proveedor' => $asset->proveedor?->only(['id', 'nombre', 'rfc', 'contacto', 'telefono', 'correo']),
+            'garantia' => EstadoGarantia::resumen($asset->garantia_hasta),
+            'depreciacion' => $this->depreciacion->calcular($asset),
+        ];
     }
 
     public function edit(Asset $asset): Response
@@ -491,11 +527,13 @@ class AssetController extends Controller implements HasMiddleware
             'companies' => Company::query()->active()->orderBy('name')->get(['id', 'name', 'code']),
             'branches' => Branch::query()->active()->orderBy('name')->get(['id', 'name', 'company_id']),
             'departments' => Department::query()->active()->orderBy('name')->get(['id', 'name', 'company_id']),
-            'assetTypes' => AssetType::query()->active()->orderBy('name')->get(['id', 'name', 'code']),
+            'assetTypes' => AssetType::query()->active()->orderBy('name')->get(['id', 'name', 'code', 'vida_util_meses']),
             'brands' => Brand::query()->active()->orderBy('name')->get(['id', 'name']),
             'responsiblePeople' => ResponsiblePerson::query()->active()->orderBy('full_name')->get(['id', 'full_name', 'company_id', 'branch_id', 'department_id']),
             'statuses' => AssetStatus::options(),
             'documentSettingsByCompany' => $this->documentSettingsByCompany(),
+            'proveedores' => Proveedor::query()->activo()->orderBy('nombre')->get(['id', 'nombre', 'rfc']),
+            'monedas' => AssetRequest::MONEDAS,
         ];
     }
 

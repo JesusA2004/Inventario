@@ -7,7 +7,12 @@ import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import type { AssetFormData, AssetFormOptions } from '@/types/assets';
+import { financialDefaults } from '@/types/asset-financials';
+import type {
+    AssetFinancialFields,
+    AssetFormDataWithFinancials,
+    AssetFormOptionsWithFinancials,
+} from '@/types/asset-financials';
 
 type AssetFile = {
     id: number;
@@ -41,11 +46,11 @@ type Asset = {
     acquired_at: string | null;
     last_reviewed_at: string | null;
     files: AssetFile[];
-};
+} & Partial<Record<keyof AssetFinancialFields, unknown>>;
 
 const props = defineProps<{
     asset: Asset;
-    formOptions: AssetFormOptions;
+    formOptions: AssetFormOptionsWithFinancials;
 }>();
 
 setLayoutProps({
@@ -62,7 +67,7 @@ setLayoutProps({
     ],
 });
 
-const form = useForm<AssetFormData>({
+const form = useForm<AssetFormDataWithFinancials>({
     company_id: props.asset.company_id,
     branch_id: props.asset.branch_id,
     department_id: props.asset.department_id ?? '',
@@ -85,6 +90,7 @@ const form = useForm<AssetFormData>({
     purchase_date: props.asset.purchase_date,
     acquired_at: props.asset.acquired_at,
     last_reviewed_at: props.asset.last_reviewed_at,
+    ...financialDefaults(props.asset),
 });
 
 function submit() {

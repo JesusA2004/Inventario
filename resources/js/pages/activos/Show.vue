@@ -16,6 +16,7 @@ import {
     Trash2,
     UserCog,
     UsersRound,
+    Wrench,
 } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import { toast } from 'vue-sonner';
@@ -26,6 +27,9 @@ import GenerateResponsibilityDialog from '@/components/assets/GenerateResponsibi
 import RegisterReviewDialog from '@/components/assets/RegisterReviewDialog.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import LabelSizeDialog from '@/components/labels/LabelSizeDialog.vue';
+import AssetFinancieroPanel from '@/components/mantenimiento/AssetFinancieroPanel.vue';
+import MantenimientoList from '@/components/mantenimiento/MantenimientoList.vue';
+import MantenimientoSheet from '@/components/mantenimiento/MantenimientoSheet.vue';
 import ResponsibilitiesTab from '@/components/responsibilities/ResponsibilitiesTab.vue';
 import type { ResponsibilitySummary } from '@/components/responsibilities/ResponsibilitiesTab.vue';
 import ResponsibilityCreatedDialog from '@/components/responsibilities/ResponsibilityCreatedDialog.vue';
@@ -42,6 +46,11 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { LabelSizeKey, LabelSizesConfig } from '@/lib/labelSizes';
+import type { FinancieroResumen } from '@/types/asset-financials';
+import type {
+    Mantenimiento,
+    MantenimientoOptions,
+} from '@/types/mantenimiento';
 
 type Person = { id: number; full_name: string } | null;
 
@@ -144,9 +153,27 @@ const props = defineProps<{
         canGenerateResponsibility: boolean;
     };
     labelSizes: LabelSizesConfig;
+    financiero: FinancieroResumen;
+    // null cuando el usuario no tiene permiso para ver / gestionar mantenimiento.
+    mantenimientos: Mantenimiento[] | null;
+    mantenimientoOptions: MantenimientoOptions | null;
 }>();
 
 const labelSizeDialogOpen = ref(false);
+const mantenimientoSheetOpen = ref(false);
+
+const mantenimientosAbiertos = computed(
+    () =>
+        (props.mantenimientos ?? []).filter(
+            (m) =>
+                m.estado.value === 'programado' ||
+                m.estado.value === 'en_proceso',
+        ).length,
+);
+
+const etiquetaCentroHref = computed(
+    () => `/etiquetas?activos=${encodeURIComponent(props.asset.public_id)}`,
+);
 
 // Sin responsable actual, la acción es un alta de asignación ("Asignar"); si
 // ya tiene uno, es un reemplazo ("Cambiar responsable"). Mismo diálogo en
@@ -355,6 +382,12 @@ function formatDateTime(value: string): string {
             </div>
 
             <div class="flex items-center gap-2">
+                <Link :href="etiquetaCentroHref">
+                    <Button variant="outline">
+                        <Printer class="mr-1 size-4" />
+                        Imprimir etiqueta
+                    </Button>
+                </Link>
                 <Link :href="`/activos/${asset.public_id}/editar`">
                     <Button variant="outline">
                         <Edit class="mr-1 size-4" />
@@ -374,7 +407,7 @@ function formatDateTime(value: string): string {
                             >
                         </DropdownMenuItem>
                         <DropdownMenuItem @click="labelSizeDialogOpen = true"
-                            >Imprimir etiqueta</DropdownMenuItem
+                            >Imprimir etiqueta rápida (PDF)</DropdownMenuItem
                         >
                         <DropdownMenuItem as-child>
                             <a
@@ -394,6 +427,13 @@ function formatDateTime(value: string): string {
                         <DropdownMenuItem @click="reviewDialogOpen = true">
                             <ClipboardCheck class="mr-2 size-4" />
                             Registrar revisión
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            v-if="mantenimientoOptions && asset.in_inventory"
+                            @click="mantenimientoSheetOpen = true"
+                        >
+                            <Wrench class="mr-2 size-4" />
+                            Programar mantenimiento
                         </DropdownMenuItem>
                         <DropdownMenuItem v-if="asset.in_inventory" as-child>
                             <Link
@@ -432,6 +472,18 @@ function formatDateTime(value: string): string {
                 <TabsTrigger value="historial">Historial</TabsTrigger>
                 <TabsTrigger value="prestamos">Préstamos</TabsTrigger>
                 <TabsTrigger value="revisiones">Revisiones</TabsTrigger>
+                <TabsTrigger
+                    v-if="mantenimientos !== null"
+                    value="mantenimiento"
+                >
+                    Mantenimiento
+                    <span
+                        v-if="mantenimientosAbiertos"
+                        class="ml-1 rounded-full bg-primary/10 px-1.5 text-[11px] font-medium text-primary tabular-nums"
+                        :aria-label="`${mantenimientosAbiertos} abiertos`"
+                        >{{ mantenimientosAbiertos }}</span
+                    >
+                </TabsTrigger>
                 <TabsTrigger value="piezas">Piezas</TabsTrigger>
                 <TabsTrigger value="archivos">Archivos</TabsTrigger>
                 <TabsTrigger value="qr">QR</TabsTrigger>
@@ -498,6 +550,11 @@ function formatDateTime(value: string): string {
                         </p>
                     </div>
                 </div>
+
+                <AssetFinancieroPanel
+                    :financiero="financiero"
+                    :edit-href="`/activos/${asset.public_id}/editar`"
+                />
 
                 <div
                     v-if="
@@ -748,6 +805,34 @@ function formatDateTime(value: string): string {
                         </p>
                     </div>
                 </div>
+            </TabsContent>
+
+            <TabsContent
+                v-if="mantenimientos !== null"
+                value="mantenimiento"
+                class="space-y-4"
+            >
+                <Button
+                    v-if="mantenimientoOptions && asset.in_inventory"
+                    variant="outline"
+                    @click="mantenimientoSheetOpen = true"
+                >
+                    <Wrench class="mr-1 size-4" />
+                    Programar mantenimiento
+                </Button>
+                <div
+                    v-if="mantenimientos.length === 0"
+                    class="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground"
+                >
+                    Este activo no tiene mantenimientos registrados. Al iniciar
+                    uno, el activo pasa a "En revisión" y al completarlo
+                    recupera su estatus anterior.
+                </div>
+                <MantenimientoList
+                    v-else
+                    :mantenimientos="mantenimientos"
+                    :options="mantenimientoOptions"
+                />
             </TabsContent>
 
             <TabsContent value="piezas" class="space-y-4">
@@ -1007,6 +1092,16 @@ function formatDateTime(value: string): string {
         :loading="reactivating"
         @update:open="(value) => (reactivateConfirmOpen = value)"
         @confirm="reactivate"
+    />
+    <MantenimientoSheet
+        v-if="mantenimientoOptions"
+        v-model:open="mantenimientoSheetOpen"
+        :options="mantenimientoOptions"
+        :asset="{
+            id: asset.id,
+            internal_code: asset.internal_code,
+            name: asset.name,
+        }"
     />
     <LabelSizeDialog
         v-model:open="labelSizeDialogOpen"
