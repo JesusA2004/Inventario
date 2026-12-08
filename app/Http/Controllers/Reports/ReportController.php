@@ -26,7 +26,8 @@ use App\Models\Department;
 use App\Models\Loan;
 use App\Models\Part;
 use App\Models\ResponsiblePerson;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Models\SystemSetting;
+use App\Services\Pdf\PdfRenderer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -35,6 +36,7 @@ use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 use Maatwebsite\Excel\Facades\Excel;
@@ -42,6 +44,8 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ReportController extends Controller implements HasMiddleware
 {
+    public function __construct(private readonly PdfRenderer $pdf) {}
+
     private const array TITLES = [
         'inventario' => 'Inventario general',
         'bajas' => 'Activos dados de baja',
@@ -126,8 +130,10 @@ class ReportController extends Controller implements HasMiddleware
         $records = array_values($data)[0];
         $content = view($view, $data)->render();
 
-        $pdf = Pdf::loadView('pdf.report-layout', [
+        $html = view('pdf.browsershot.report', [
             'title' => self::TITLES[$type],
+            'systemName' => SystemSetting::current()->system_name ?: config('app.name'),
+            'logo' => $this->logoDataUri(),
             'generatedAt' => now()->translatedFormat('d \d\e F \d\e Y, H:i'),
             'generatedBy' => Auth::user()->name,
             'filtersSummary' => $this->filtersSummary($request),
@@ -135,9 +141,27 @@ class ReportController extends Controller implements HasMiddleware
             'total' => $records->count(),
             'kpis' => $this->pdfKpis($type, $request),
             'breakdown' => $this->pdfBreakdown($type, $request),
-        ])->setPaper('letter', 'landscape');
+        ])->render();
 
-        return $pdf->stream("reporte-{$type}-".now()->format('Y-m-d').'.pdf');
+        return $this->pdf->download($html, "reporte-{$type}-".now()->format('Y-m-d').'.pdf', [
+            'format' => 'Letter',
+            'landscape' => true,
+            'margins_mm' => [12, 11, 14, 11],
+            'footer' => true,
+        ]);
+    }
+
+    private function logoDataUri(): ?string
+    {
+        $path = SystemSetting::current()->logo_path;
+
+        if (! $path || ! Storage::disk('public')->exists($path)) {
+            return null;
+        }
+
+        $mime = Storage::disk('public')->mimeType($path) ?: 'image/png';
+
+        return 'data:'.$mime.';base64,'.base64_encode((string) Storage::disk('public')->get($path));
     }
 
     /**
