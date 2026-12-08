@@ -1,15 +1,11 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
-import { ArrowRight } from '@lucide/vue';
+import { ArrowRight, LockKeyhole, Mail } from '@lucide/vue';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import AppLogoIcon from '@/components/AppLogoIcon.vue';
+import FloatField from '@/components/auth/FloatField.vue';
 import type { QrVoxelController } from '@/components/auth/qrVoxelScene';
 import InputError from '@/components/InputError.vue';
-import PasswordInput from '@/components/PasswordInput.vue';
-import TextLink from '@/components/TextLink.vue';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
@@ -153,108 +149,105 @@ const year = new Date().getFullYear();
 
         <!-- Acceso -->
         <main class="panel">
-            <div class="panel-brand rise" style="--d: 150ms">
-                <span class="brand-mark">
-                    <AppLogoIcon class="size-5" />
-                </span>
-                <span class="leading-tight">
-                    <span class="block font-semibold text-foreground"
-                        >Inventario</span
-                    >
-                    <span class="block text-xs text-muted-foreground"
-                        >Control patrimonial MR. LANA</span
-                    >
-                </span>
+            <div class="panel-bg" aria-hidden="true">
+                <span class="blob b1" />
+                <span class="blob b2" />
+                <span class="blob b3" />
             </div>
 
-            <div class="panel-body">
-                <div class="rise" style="--d: 300ms">
-                    <h1 class="panel-title">Inicia sesión</h1>
-                    <p class="mt-2 text-[0.95rem] text-muted-foreground">
-                        Entra con el correo que te dio el área de sistemas.
-                    </p>
-                </div>
+            <p class="wordmark rise" style="--d: 150ms">
+                Inventario <span>MR. LANA</span>
+            </p>
 
-                <div
-                    v-if="status"
-                    class="mt-6 rounded-lg border border-emerald-600/25 bg-emerald-600/10 px-3.5 py-2.5 text-sm font-medium text-emerald-700 dark:text-emerald-300"
-                >
-                    {{ status }}
-                </div>
-
-                <Form
-                    v-bind="store.form()"
-                    :reset-on-success="['password']"
-                    v-slot="{ errors, processing }"
-                    class="rise mt-8 grid gap-5"
-                    style="--d: 450ms"
-                >
-                    <div class="grid gap-2">
-                        <Label for="email">Correo electrónico</Label>
-                        <Input
-                            id="email"
-                            type="email"
-                            name="email"
-                            required
-                            autofocus
-                            :tabindex="1"
-                            autocomplete="email"
-                            placeholder="correo@empresa.com"
-                            class="h-11 text-[0.95rem]"
-                        />
-                        <InputError :message="errors.email" />
+            <div class="panel-center">
+                <div class="card">
+                    <div class="rise" style="--d: 250ms">
+                        <h1 class="panel-title">Hola de nuevo</h1>
+                        <p class="panel-sub">
+                            Entra con tu correo de trabajo para ver y
+                            administrar el inventario.
+                        </p>
                     </div>
 
-                    <div class="grid gap-2">
-                        <div class="flex items-center justify-between">
-                            <Label for="password">Contraseña</Label>
-                            <TextLink
-                                v-if="canResetPassword"
-                                :href="request()"
-                                class="text-sm"
-                                :tabindex="5"
-                            >
-                                ¿Olvidaste tu contraseña?
-                            </TextLink>
+                    <div v-if="status" class="notice rise" style="--d: 300ms">
+                        {{ status }}
+                    </div>
+
+                    <Form
+                        v-bind="store.form()"
+                        :reset-on-success="['password']"
+                        v-slot="{ errors, processing }"
+                        class="form rise"
+                        style="--d: 380ms"
+                    >
+                        <div class="field">
+                            <FloatField
+                                id="email"
+                                name="email"
+                                type="email"
+                                label="Correo electrónico"
+                                :icon="Mail"
+                                autocomplete="email"
+                                autofocus
+                                :tabindex="1"
+                                :invalid="!!errors.email"
+                            />
+                            <InputError :message="errors.email" />
                         </div>
-                        <PasswordInput
-                            id="password"
-                            name="password"
-                            required
-                            :tabindex="2"
-                            autocomplete="current-password"
-                            placeholder="Tu contraseña"
-                            class="h-11 text-[0.95rem]"
-                        />
-                        <InputError :message="errors.password" />
-                    </div>
 
-                    <Label
-                        for="remember"
-                        class="flex w-fit items-center gap-3 font-normal text-muted-foreground"
-                    >
-                        <Checkbox id="remember" name="remember" :tabindex="3" />
-                        Mantener la sesión abierta
-                    </Label>
+                        <div class="field">
+                            <FloatField
+                                id="password"
+                                name="password"
+                                type="password"
+                                label="Contraseña"
+                                :icon="LockKeyhole"
+                                autocomplete="current-password"
+                                :tabindex="2"
+                                :invalid="!!errors.password"
+                            />
+                            <InputError :message="errors.password" />
+                        </div>
 
-                    <button
-                        type="submit"
-                        class="submit"
-                        :tabindex="4"
-                        :disabled="processing"
-                        data-test="login-button"
-                    >
-                        <Spinner v-if="processing" />
-                        Iniciar sesión
-                        <span class="submit-orb">
-                            <ArrowRight class="size-4" />
-                        </span>
-                    </button>
-                </Form>
+                        <div class="row">
+                            <label for="remember" class="remember">
+                                <Checkbox
+                                    id="remember"
+                                    name="remember"
+                                    :tabindex="3"
+                                />
+                                Recordarme
+                            </label>
+                            <a
+                                v-if="canResetPassword"
+                                :href="request().url"
+                                class="link"
+                                :tabindex="5"
+                                >¿Olvidaste tu contraseña?</a
+                            >
+                        </div>
+
+                        <button
+                            type="submit"
+                            class="cta"
+                            :tabindex="4"
+                            :disabled="processing"
+                            :aria-busy="processing"
+                            data-test="login-button"
+                        >
+                            <Spinner v-if="processing" />
+                            <template v-else>
+                                Entrar
+                                <ArrowRight class="cta-arrow size-[18px]" />
+                            </template>
+                        </button>
+                    </Form>
+                </div>
             </div>
 
-            <p class="panel-foot rise" style="--d: 650ms">
-                © {{ year }} MR. LANA · Uso interno
+            <p class="panel-foot rise" style="--d: 600ms">
+                ¿No tienes acceso? Pídeselo al área de sistemas. ·
+                {{ year }}
             </p>
         </main>
     </div>
@@ -361,95 +354,230 @@ const year = new Date().getFullYear();
 
 /* ── Panel de acceso ────────────────────── */
 .panel {
+    --surface: #ffffff;
+    --line: #d6deea;
+    --ink-2: #46536a;
+    --ink-3: #7a879c;
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.14);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     padding: clamp(24px, 4vh, 40px) clamp(24px, 4vw, 56px);
     background: var(--paper);
 }
-.panel-brand {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
+.dark .panel {
+    --surface: #13203b;
+    --line: #2a3a5a;
+    --ink-2: #b3c2de;
+    --ink-3: #8a9bbb;
+    --accent: #5b8eff;
+    --accent-soft: rgba(91, 142, 255, 0.2);
 }
-.brand-mark {
+
+/* Fondo vivo: manchas de luz azul que se desplazan despacio */
+.panel-bg {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+}
+.blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(70px);
+    will-change: transform;
+    animation: drift 26s ease-in-out infinite alternate;
+}
+.b1 {
+    width: 32vmax;
+    height: 32vmax;
+    right: -12vmax;
+    top: -14vmax;
+    background: #2563eb;
+    opacity: 0.18;
+}
+.b2 {
+    width: 26vmax;
+    height: 26vmax;
+    left: -10vmax;
+    top: 30%;
+    background: #bfdbfe;
+    opacity: 0.7;
+    animation-duration: 32s;
+    animation-delay: -8s;
+}
+.b3 {
+    width: 22vmax;
+    height: 22vmax;
+    right: -4vmax;
+    bottom: -12vmax;
+    background: #7ec3f0;
+    opacity: 0.35;
+    animation-duration: 36s;
+    animation-delay: -4s;
+}
+.dark .b1 {
+    opacity: 0.3;
+}
+.dark .b2,
+.dark .b3 {
+    opacity: 0.18;
+}
+@keyframes drift {
+    0% {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    50% {
+        transform: translate3d(3vmax, 3vmax, 0) scale(1.08);
+    }
+    100% {
+        transform: translate3d(-3vmax, 4vmax, 0) scale(0.96);
+    }
+}
+
+.wordmark {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+}
+.wordmark span {
+    font-weight: 400;
+    color: var(--ink-3);
+}
+
+.panel-center {
+    flex: 1;
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 11px;
-    background: #132a45;
-    color: #7ec3f0;
+    padding-block: 32px;
 }
-.panel-body {
+.card {
     width: 100%;
-    max-width: 380px;
-    margin: auto;
-    padding-block: 40px;
+    max-width: 400px;
 }
 .panel-title {
     margin: 0;
-    font-size: 2rem;
+    font-size: clamp(1.9rem, 1.4rem + 1.4vw, 2.4rem);
     font-weight: 600;
+    line-height: 1.1;
     letter-spacing: -0.035em;
     color: var(--ink);
 }
-.panel-foot {
-    margin: 0;
-    font-size: 0.8rem;
-    color: var(--ink-soft);
+.panel-sub {
+    margin: 0.7rem 0 0;
+    font-size: 1rem;
+    line-height: 1.55;
+    color: var(--ink-2);
+}
+.notice {
+    margin-top: 1.5rem;
+    border-radius: 12px;
+    padding: 0.7rem 0.9rem;
+    font-size: 0.9rem;
+    color: #0e7a55;
+    background: rgba(14, 143, 100, 0.1);
+}
+.form {
+    margin-top: 2rem;
+    display: grid;
+    gap: 1rem;
+}
+.field {
+    display: grid;
+    gap: 0.4rem;
+}
+.row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 0.15rem;
+    font-size: 0.92rem;
+}
+.remember {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--ink-2);
+    cursor: pointer;
+}
+.link {
+    white-space: nowrap;
+    color: var(--accent);
+    font-weight: 500;
+    text-decoration: none;
+    border-radius: 4px;
+}
+.link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.link:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }
 
-.submit {
-    margin-top: 0.5rem;
+.cta {
+    margin-top: 0.6rem;
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.6rem;
-    height: 48px;
+    gap: 0.55rem;
+    height: 54px;
     width: 100%;
-    border-radius: 999px;
-    background: #132a45;
+    border-radius: 14px;
+    background: var(--accent);
     color: #fff;
     font-weight: 600;
-    font-size: 0.98rem;
-    padding-inline: 1.4rem 0.4rem;
+    font-size: 1rem;
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.25) inset,
+        0 10px 24px -10px rgba(37, 99, 235, 0.65);
     transition:
         background-color 0.2s ease,
-        transform 0.15s ease;
+        transform 0.15s ease,
+        box-shadow 0.2s ease;
 }
-.submit-orb {
-    margin-left: auto;
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 999px;
-    background: #7ec3f0;
-    color: #0b1a2c;
-    transition: transform 0.35s var(--ease-out);
+.cta-arrow {
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.submit:hover {
-    background: #1d4f9c;
+.cta:hover {
+    background: #1d4ed8;
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.25) inset,
+        0 14px 30px -12px rgba(37, 99, 235, 0.75);
 }
-.submit:hover .submit-orb {
-    transform: translateX(3px) rotate(-45deg);
+.cta:hover .cta-arrow {
+    transform: translateX(4px);
 }
-.submit:active {
+.cta:active {
     transform: scale(0.99);
 }
-.submit:focus-visible {
-    outline: 3px solid #7ec3f0;
+.cta:focus-visible {
+    outline: 3px solid var(--accent-soft);
     outline-offset: 3px;
 }
-.submit:disabled {
-    opacity: 0.7;
+.cta:disabled {
+    opacity: 0.75;
     cursor: progress;
 }
-.dark .submit {
+.dark .cta {
     background: #2f6df2;
 }
-.dark .submit:hover {
+.dark .cta:hover {
     background: #4a82f5;
+}
+
+.panel-foot {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--ink-3);
 }
 
 .rise {
@@ -497,14 +625,26 @@ const year = new Date().getFullYear();
     .stage-lead {
         display: none;
     }
-    .panel-body {
-        padding-block: 28px;
+    .panel-center {
+        padding-block: 8px 24px;
+    }
+    .card {
+        padding: 22px;
+        border-radius: 22px;
+        background: color-mix(in srgb, var(--surface) 80%, transparent);
+        backdrop-filter: blur(20px) saturate(1.4);
+        border: 1px solid var(--line);
+        box-shadow: 0 20px 40px -24px rgba(19, 42, 69, 0.35);
+    }
+    .panel-foot {
+        text-align: center;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .word > span,
-    .rise {
+    .rise,
+    .blob {
         animation: none;
     }
 }
