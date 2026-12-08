@@ -4,15 +4,17 @@ namespace App\Http\Controllers\Assets;
 
 use App\Enums\AssetFileType;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Assets\StoreAssetFileRequest;
 use App\Models\Asset;
 use App\Models\AssetFile;
 use App\Services\AssetFileService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rules\Enum;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -29,22 +31,43 @@ class AssetFileController extends Controller implements HasMiddleware
     }
 
     /**
-     * Sube una foto o factura directamente desde la ficha del activo (sin
-     * pasar por el formulario completo de edición). Pensado para capturar
-     * la foto con la cámara del teléfono en el momento.
+     * Sube fotos o una factura directamente desde la ficha del activo (sin
+     * pasar por el formulario completo de edición). Acepta `file` (un solo
+     * archivo) o `files[]` (varias fotos tomadas seguidas con la cámara del
+     * teléfono). Si la petición pide JSON (subida con barra de progreso),
+     * responde con los archivos creados en vez de redirigir.
      */
-    public function store(Request $request, Asset $asset): RedirectResponse
+    public function store(StoreAssetFileRequest $request, Asset $asset): RedirectResponse|JsonResponse
     {
-        $data = $request->validate([
-            'type' => ['required', new Enum(AssetFileType::class)],
-            'file' => $request->string('type')->toString() === AssetFileType::Foto->value
-                ? ['required', 'image', 'max:5120']
-                : ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
-        ]);
+        $type = $request->fileType();
+        $userId = $request->user()?->id;
 
-        $this->files->storeForType($asset, $request->file('file'), AssetFileType::from($data['type']), $request->user()?->id);
+        /** @var list<AssetFile> $stored */
+        $stored = DB::transaction(fn () => array_map(
+            fn (UploadedFile $file) => $this->files->storeForType($asset, $file, $type, $userId),
+            $request->uploadedFiles(),
+        ));
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Archivo subido correctamente.']);
+        if ($request->wantsJson()) {
+            return response()->json([
+                'files' => array_map(fn (AssetFile $file) => [
+                    'id' => $file->id,
+                    'type' => $file->type->value,
+                    'url' => $file->setRelation('asset', $asset)->url,
+                    'original_name' => $file->original_name,
+                    'created_at' => $file->created_at?->toISOString(),
+                ], $stored),
+            ], 201);
+        }
+
+        $count = count($stored);
+        $message = match (true) {
+            $type === AssetFileType::Foto && $count > 1 => "{$count} fotos subidas.",
+            $type === AssetFileType::Foto => 'Foto subida.',
+            default => 'Archivo subido correctamente.',
+        };
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
 
         return back();
     }

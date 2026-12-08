@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { Head, router, setLayoutProps, useForm } from '@inertiajs/vue3';
-import { FileText, Image as ImageIcon, Trash2 } from '@lucide/vue';
-import { ref } from 'vue';
+import { FileText, Trash2 } from '@lucide/vue';
+import { computed, ref } from 'vue';
 import AssetForm from '@/components/assets/AssetForm.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
-import PageHeader from '@/components/PageHeader.vue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { financialDefaults } from '@/types/asset-financials';
@@ -102,6 +101,13 @@ function submit() {
     );
 }
 
+const photoFiles = computed(() =>
+    props.asset.files.filter((file) => file.type === 'foto'),
+);
+const documentFiles = computed(() =>
+    props.asset.files.filter((file) => file.type !== 'foto'),
+);
+
 const confirmDeleteFile = ref<AssetFile | null>(null);
 const deletingFile = ref(false);
 
@@ -127,36 +133,61 @@ function destroyFile() {
 <template>
     <Head :title="`Editar ${asset.internal_code}`" />
 
-    <div class="flex w-full flex-col gap-6 pb-24">
-        <PageHeader
-            :title="`Editar ${asset.internal_code}`"
-            :description="asset.name"
-        />
-
-        <div
-            v-if="asset.files.length"
-            class="rounded-xl border border-border bg-card p-4"
-        >
-            <p class="mb-3 text-sm font-semibold text-foreground">
-                Archivos actuales
+    <div class="mx-auto flex w-full max-w-4xl flex-col gap-5 pb-20 md:pb-0">
+        <div class="min-w-0">
+            <h1
+                class="truncate text-2xl font-semibold tracking-[-0.03em] text-foreground sm:text-3xl"
+            >
+                {{ asset.name }}
+            </h1>
+            <p class="font-mono text-sm text-muted-foreground">
+                {{ asset.internal_code }}
             </p>
-            <ul class="space-y-2">
+        </div>
+
+        <section
+            v-if="asset.files.length"
+            class="space-y-3 rounded-[20px] border border-border bg-card p-4 sm:p-6"
+            aria-labelledby="archivos-actuales"
+        >
+            <h2
+                id="archivos-actuales"
+                class="text-base font-semibold tracking-[-0.02em] text-foreground"
+            >
+                Ya guardado
+            </h2>
+            <ul v-if="photoFiles.length" class="flex flex-wrap gap-2">
+                <li v-for="file in photoFiles" :key="file.id" class="relative">
+                    <a :href="file.url" target="_blank" class="block">
+                        <img
+                            :src="file.url"
+                            :alt="file.original_name"
+                            loading="lazy"
+                            class="size-20 rounded-2xl object-cover"
+                        />
+                    </a>
+                    <button
+                        type="button"
+                        class="absolute -top-1.5 -right-1.5 flex size-7 items-center justify-center rounded-full border-2 border-card bg-foreground text-background"
+                        :aria-label="`Eliminar ${file.original_name}`"
+                        @click="confirmDeleteFile = file"
+                    >
+                        <Trash2 class="size-3.5" />
+                    </button>
+                </li>
+            </ul>
+            <ul v-if="documentFiles.length" class="space-y-2">
                 <li
-                    v-for="file in asset.files"
+                    v-for="file in documentFiles"
                     :key="file.id"
-                    class="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm"
+                    class="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-border pr-1 pl-3 text-sm"
                 >
                     <a
                         :href="file.url"
                         target="_blank"
-                        class="flex items-center gap-2 truncate hover:underline"
+                        class="flex min-w-0 items-center gap-2 hover:underline"
                     >
-                        <ImageIcon
-                            v-if="file.type === 'foto'"
-                            class="size-4 shrink-0 text-muted-foreground"
-                        />
                         <FileText
-                            v-else
                             class="size-4 shrink-0 text-muted-foreground"
                         />
                         <span class="truncate">{{ file.original_name }}</span>
@@ -164,36 +195,47 @@ function destroyFile() {
                     <Button
                         variant="ghost"
                         size="icon"
-                        class="size-8 shrink-0"
+                        class="size-10 shrink-0 rounded-xl"
+                        :aria-label="`Eliminar ${file.original_name}`"
                         @click="confirmDeleteFile = file"
                     >
                         <Trash2 class="size-4 text-destructive" />
                     </Button>
                 </li>
             </ul>
-        </div>
+        </section>
 
         <AssetForm
             :form="form"
             :form-options="formOptions"
             mode="edit"
             :asset-id="asset.id"
+            :photo-max="6"
         />
-    </div>
 
-    <div
-        class="sticky bottom-0 -mx-4 flex flex-col gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:mx-0 sm:flex-row sm:justify-end sm:rounded-t-xl sm:border sm:px-6"
-    >
-        <Button type="button" :disabled="form.processing" @click="submit">
-            <Spinner v-if="form.processing" class="mr-1" />
-            Guardar cambios
-        </Button>
+        <div
+            class="fixed inset-x-3 bottom-[calc(88px+env(safe-area-inset-bottom))] z-30 flex items-center justify-end gap-2 rounded-2xl border border-border bg-card/95 p-2 shadow-[0_12px_40px_-12px_rgb(15_27_51/0.3)] backdrop-blur md:static md:inset-auto md:justify-end md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none"
+        >
+            <Button
+                type="button"
+                class="h-11 flex-1 rounded-xl text-[15px] sm:flex-none sm:px-8"
+                :disabled="form.processing"
+                @click="submit"
+            >
+                <Spinner v-if="form.processing" />
+                Guardar cambios
+            </Button>
+        </div>
     </div>
 
     <ConfirmDialog
         :open="!!confirmDeleteFile"
-        title="¿Eliminar este archivo?"
-        description="Esta acción no se puede deshacer."
+        :title="
+            confirmDeleteFile?.type === 'foto'
+                ? '¿Eliminar esta foto?'
+                : '¿Eliminar este archivo?'
+        "
+        description="No se puede deshacer."
         confirm-text="Eliminar"
         destructive
         :loading="deletingFile"

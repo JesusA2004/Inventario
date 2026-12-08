@@ -2,39 +2,46 @@
 import { Head, Link, router, setLayoutProps, useForm } from '@inertiajs/vue3';
 import {
     Ban,
+    Building2,
     Camera,
     ClipboardCheck,
+    Cpu,
     Download,
     Edit,
-    FileCheck2,
+    FileText,
     FileUp,
-    ImageOff,
+    History,
+    Images,
+    LayoutList,
     MapPinned,
     MoreHorizontal,
     Printer,
     RotateCcw,
-    Trash2,
     UserCog,
-    UsersRound,
+    UserRound,
     Wrench,
 } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import { toast } from 'vue-sonner';
+import AssetHistory from '@/components/assets/AssetHistory.vue';
 import ChangeLocationDialog from '@/components/assets/ChangeLocationDialog.vue';
 import ChangeResponsibleDialog from '@/components/assets/ChangeResponsibleDialog.vue';
 import DecommissionDialog from '@/components/assets/DecommissionDialog.vue';
-import GenerateResponsibilityDialog from '@/components/assets/GenerateResponsibilityDialog.vue';
+import AssetPhotoGallery from '@/components/assets/photos/AssetPhotoGallery.vue';
+import { takePendingPhotos } from '@/components/assets/photos/pendingPhotos';
+import PhotoCaptureInputs from '@/components/assets/photos/PhotoCaptureInputs.vue';
+import PhotoLightbox from '@/components/assets/photos/PhotoLightbox.vue';
+import type { LightboxPhoto } from '@/components/assets/photos/PhotoLightbox.vue';
+import PhotoUploadTray from '@/components/assets/photos/PhotoUploadTray.vue';
+import { usePhotoUploads } from '@/components/assets/photos/usePhotoUploads';
 import RegisterReviewDialog from '@/components/assets/RegisterReviewDialog.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import LabelSizeDialog from '@/components/labels/LabelSizeDialog.vue';
 import AssetFinancieroPanel from '@/components/mantenimiento/AssetFinancieroPanel.vue';
 import MantenimientoList from '@/components/mantenimiento/MantenimientoList.vue';
 import MantenimientoSheet from '@/components/mantenimiento/MantenimientoSheet.vue';
-import ResponsibilitiesTab from '@/components/responsibilities/ResponsibilitiesTab.vue';
 import type { ResponsibilitySummary } from '@/components/responsibilities/ResponsibilitiesTab.vue';
-import ResponsibilityCreatedDialog from '@/components/responsibilities/ResponsibilityCreatedDialog.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -43,8 +50,8 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useCan } from '@/composables/useCan';
 import type { LabelSizeKey, LabelSizesConfig } from '@/lib/labelSizes';
 import type { FinancieroResumen } from '@/types/asset-financials';
 import type {
@@ -131,6 +138,7 @@ type AssetDetail = {
         quantity: number;
         status: { value: string; label: string; color: string };
     }[];
+    // Se sigue recibiendo, pero las responsivas ahora se gestionan en People.
     responsibilities?: ResponsibilitySummary[];
 };
 
@@ -159,31 +167,125 @@ const props = defineProps<{
     mantenimientoOptions: MantenimientoOptions | null;
 }>();
 
+setLayoutProps({
+    breadcrumbs: [
+        { title: 'Activos', href: '/activos' },
+        {
+            title: props.asset.internal_code,
+            href: `/activos/${props.asset.public_id}`,
+        },
+    ],
+});
+
+const { can } = useCan();
+const canEditPhotos = computed(() => can('editar-activos'));
+
+const tab = ref('resumen');
+
+// ── Fotos ────────────────────────────────────────────────────────────────
+// La más reciente primero: es la misma que se usa como miniatura en el
+// listado (Asset::latestPhoto).
+const photos = computed<LightboxPhoto[]>(() =>
+    props.asset.files
+        .filter((file) => file.type === 'foto')
+        .sort(
+            (a, b) =>
+                new Date(b.created_at).getTime() -
+                    new Date(a.created_at).getTime() || b.id - a.id,
+        ),
+);
+const documents = computed(() =>
+    props.asset.files.filter((file) => file.type !== 'foto'),
+);
+
+const heroPhoto = computed(
+    () => photos.value[0]?.url ?? props.asset.photo_url ?? null,
+);
+const stripPhotos = computed(() => photos.value.slice(1, 5));
+const stripExtra = computed(() => Math.max(0, photos.value.length - 5));
+
+const capture = ref<InstanceType<typeof PhotoCaptureInputs> | null>(null);
+const uploads = usePhotoUploads(() => props.asset.public_id);
+
+function takePhotos() {
+    capture.value?.openCamera();
+}
+
+const lightboxIndex = ref<number | null>(null);
+const deletingPhoto = ref(false);
+
+function deletePhoto(photo: LightboxPhoto) {
+    deletingPhoto.value = true;
+    router.delete(`/activos/${props.asset.public_id}/archivos/${photo.id}`, {
+        preserveScroll: true,
+        only: ['asset'],
+        onFinish: () => (deletingPhoto.value = false),
+    });
+}
+
+// ── Acción principal ─────────────────────────────────────────────────────
+// Sin responsable (y todavía en inventario) lo urgente es asignarlo; si ya
+// tiene, lo más común en campo es documentarlo con fotos.
+const primaryIsAssign = computed(
+    () => !props.asset.currentResponsible && props.asset.in_inventory,
+);
+const assignLabel = computed(() =>
+    props.asset.currentResponsible ? 'Cambiar responsable' : 'Asignar',
+);
+
+const responsibleDialogOpen = ref(false);
+const locationDialogOpen = ref(false);
+const reviewDialogOpen = ref(false);
+const decommissionDialogOpen = ref(false);
+const reactivateConfirmOpen = ref(false);
+const reactivating = ref(false);
 const labelSizeDialogOpen = ref(false);
 const mantenimientoSheetOpen = ref(false);
 
-const mantenimientosAbiertos = computed(
-    () =>
-        (props.mantenimientos ?? []).filter(
-            (m) =>
-                m.estado.value === 'programado' ||
-                m.estado.value === 'en_proceso',
-        ).length,
-);
+function reactivate() {
+    reactivating.value = true;
+    router.post(
+        `/activos/${props.asset.public_id}/reactivar`,
+        {},
+        {
+            preserveScroll: true,
+            onFinish: () => {
+                reactivating.value = false;
+                reactivateConfirmOpen.value = false;
+            },
+        },
+    );
+}
 
-const etiquetaCentroHref = computed(
-    () => `/etiquetas?activos=${encodeURIComponent(props.asset.public_id)}`,
-);
+// Factura: se sigue pudiendo adjuntar desde la ficha sin entrar a Editar.
+const invoiceInput = ref<HTMLInputElement | null>(null);
+const invoiceForm = useForm<{ type: 'factura'; file: File | null }>({
+    type: 'factura',
+    file: null,
+});
 
-// Sin responsable actual, la acción es un alta de asignación ("Asignar"); si
-// ya tiene uno, es un reemplazo ("Cambiar responsable"). Mismo diálogo en
-// ambos casos.
-const assignResponsibleLabel = computed(() =>
-    props.asset.currentResponsible
-        ? 'Cambiar responsable'
-        : 'Asignar responsable',
-);
+function uploadInvoice(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
 
+    if (!file) {
+        return;
+    }
+
+    invoiceForm.file = file;
+    invoiceForm.post(`/activos/${props.asset.public_id}/archivos`, {
+        preserveScroll: true,
+        forceFormData: true,
+        onError: (errors) =>
+            toast.error(errors.file ?? 'No se pudo subir la factura.'),
+        onFinish: () => {
+            invoiceForm.reset();
+            input.value = '';
+        },
+    });
+}
+
+// ── Etiqueta ─────────────────────────────────────────────────────────────
 const labelPreviewAsset = computed(() => ({
     type_name: (props.asset.assetType?.name ?? '').toUpperCase(),
     name: props.asset.name,
@@ -211,103 +313,38 @@ function printLabel(payload: {
     );
 }
 
-const responsibleDialogOpen = ref(false);
-const locationDialogOpen = ref(false);
-const reviewDialogOpen = ref(false);
-const decommissionDialogOpen = ref(false);
-const reactivateConfirmOpen = ref(false);
-const reactivating = ref(false);
+// ── Datos para la vista ─────────────────────────────────────────────────
+const mantenimientosAbiertos = computed(
+    () =>
+        (props.mantenimientos ?? []).filter(
+            (m) =>
+                m.estado.value === 'programado' ||
+                m.estado.value === 'en_proceso',
+        ).length,
+);
 
-function reactivate() {
-    reactivating.value = true;
-    router.post(
-        `/activos/${props.asset.public_id}/reactivar`,
-        {},
-        {
-            preserveScroll: true,
-            onFinish: () => {
-                reactivating.value = false;
-                reactivateConfirmOpen.value = false;
-            },
-        },
-    );
-}
+const historyCount = computed(
+    () =>
+        props.asset.movements.length +
+        props.asset.reviews.length +
+        props.asset.loans.length,
+);
 
-// Subir foto (cámara del teléfono o archivo) o factura directamente desde
-// la ficha, sin tener que entrar a Editar.
-const photoInput = ref<HTMLInputElement | null>(null);
-const invoiceInput = ref<HTMLInputElement | null>(null);
-const uploadForm = useForm<{ type: 'foto' | 'factura'; file: File | null }>({
-    type: 'foto',
-    file: null,
-});
+const initials = computed(() =>
+    (props.asset.currentResponsible?.full_name ?? '')
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((word) => word[0]?.toUpperCase())
+        .join(''),
+);
 
-function uploadFile(
-    type: 'foto' | 'factura',
-    input: HTMLInputElement | null,
-    event: Event,
-) {
-    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
-
-    if (!file) {
-        return;
-    }
-
-    uploadForm.type = type;
-    uploadForm.file = file;
-    uploadForm.post(`/activos/${props.asset.public_id}/archivos`, {
-        preserveScroll: true,
-        forceFormData: true,
-        onSuccess: () => {
-            uploadForm.reset();
-
-            if (input) {
-                input.value = '';
-            }
-        },
-    });
-}
-
-function deleteFile(fileId: number) {
-    router.delete(`/activos/${props.asset.public_id}/archivos/${fileId}`, {
-        preserveScroll: true,
-    });
-}
-
-setLayoutProps({
-    breadcrumbs: [
-        { title: 'Activos', href: '/activos' },
-        {
-            title: props.asset.internal_code,
-            href: `/activos/${props.asset.public_id}`,
-        },
-    ],
-});
-
-const responsibilityCreatedOpen = ref(false);
-const responsibilityCreated = ref<{
-    public_id: string;
-    receiver_name: string;
-    has_email: boolean;
-} | null>(null);
-const generateResponsibilityDialogOpen = ref(false);
-
-onMounted(() => {
-    if (props.justCreated) {
-        toast.success('Activo registrado correctamente.');
-    }
-
-    router.on('flash', (event) => {
-        const flash = (event as CustomEvent).detail?.flash;
-        const created = flash?.responsibilityCreated as
-            typeof responsibilityCreated.value | undefined;
-
-        if (created) {
-            responsibilityCreated.value = created;
-            responsibilityCreatedOpen.value = true;
-        }
-    });
-});
+const decommissionReasonLabel = computed(
+    () =>
+        props.decommissionReasons.find(
+            (reason) => reason.value === props.asset.decommission_reason,
+        )?.label ?? props.asset.decommission_reason,
+);
 
 function formatDate(value: string | null): string {
     if (!value) {
@@ -315,738 +352,684 @@ function formatDate(value: string | null): string {
     }
 
     return new Intl.DateTimeFormat('es-MX', {
-        day: '2-digit',
+        day: 'numeric',
         month: 'short',
         year: 'numeric',
-    }).format(new Date(`${value}T00:00:00`));
+    }).format(new Date(`${value.slice(0, 10)}T00:00:00`));
 }
 
-function formatDateTime(value: string): string {
-    return new Intl.DateTimeFormat('es-MX', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    }).format(new Date(value));
-}
+const facts = computed(() =>
+    [
+        { label: 'Tipo', value: props.asset.assetType?.name },
+        { label: 'Marca', value: props.asset.brand?.name },
+        { label: 'Modelo', value: props.asset.model },
+        { label: 'Serie', value: props.asset.serial_number, mono: true },
+        { label: 'Área', value: props.asset.department?.name },
+        {
+            label: 'Entregó',
+            value: props.asset.deliveredByResponsible?.full_name,
+        },
+        { label: 'Alta', value: formatDate(props.asset.acquired_at) },
+        {
+            label: 'Última revisión',
+            value: props.asset.last_reviewed_at
+                ? formatDate(props.asset.last_reviewed_at)
+                : 'Nunca',
+        },
+    ].map((fact) => ({ ...fact, value: fact.value || '—' })),
+);
+
+const notes = computed(() =>
+    [
+        { label: 'Especificaciones', value: props.asset.specifications },
+        { label: 'Incluye', value: props.asset.components },
+        { label: 'Observaciones', value: props.asset.notes },
+    ].filter((note) => note.value),
+);
+
+onMounted(() => {
+    if (props.justCreated) {
+        toast.success('Activo registrado.');
+
+        // Fotos tomadas en el formulario de alta: se suben ahora que el
+        // activo ya existe.
+        const pending = takePendingPhotos();
+
+        if (pending.length) {
+            void uploads.add(pending);
+        }
+    }
+});
 </script>
 
 <template>
     <Head :title="`${asset.internal_code} · ${asset.name}`" />
 
     <div class="flex flex-col gap-6">
-        <div
-            class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
+        <!-- Encabezado con la foto como protagonista -->
+        <section
+            class="grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-8"
         >
-            <div class="flex items-start gap-4">
-                <img
-                    v-if="asset.photo_url"
-                    :src="asset.photo_url"
-                    :alt="asset.name"
-                    class="size-20 shrink-0 rounded-xl border border-border object-cover shadow-sm sm:size-24"
-                />
-                <div
-                    class="flex size-20 shrink-0 items-center justify-center rounded-xl border border-dashed border-border bg-muted text-muted-foreground/60 sm:size-24"
-                    v-else
+            <div class="flex min-w-0 flex-col gap-2">
+                <button
+                    v-if="heroPhoto"
+                    type="button"
+                    class="group relative block aspect-[4/3] w-full overflow-hidden rounded-[20px] bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none lg:aspect-[16/10]"
+                    :aria-label="`Ver fotos de ${asset.name}`"
+                    @click="photos.length ? (lightboxIndex = 0) : undefined"
                 >
-                    <ImageOff class="size-7" />
-                </div>
+                    <img
+                        :src="heroPhoto"
+                        :alt="asset.name"
+                        class="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02] motion-reduce:transition-none"
+                    />
+                    <span
+                        v-if="photos.length > 1"
+                        class="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-[#0F1B33]/70 px-3 py-1.5 text-xs font-medium text-white tabular-nums backdrop-blur"
+                    >
+                        <Images class="size-3.5" />
+                        {{ photos.length }}
+                    </span>
+                </button>
+                <button
+                    v-else
+                    type="button"
+                    class="hero-empty relative flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-[20px] border border-dashed border-border text-muted-foreground transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none enabled:hover:border-primary/50 enabled:hover:text-primary lg:aspect-[16/10]"
+                    :disabled="!canEditPhotos"
+                    @click="takePhotos"
+                >
+                    <span
+                        class="flex size-14 items-center justify-center rounded-2xl bg-card shadow-[0_1px_0_rgb(15_27_51/0.04)] ring-1 ring-border"
+                    >
+                        <Camera class="size-6" />
+                    </span>
+                    <span class="text-sm font-medium">
+                        {{ canEditPhotos ? 'Agregar fotos' : 'Sin fotos' }}
+                    </span>
+                </button>
 
-                <div class="space-y-2">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <h1
-                            class="text-2xl font-semibold tracking-tight text-foreground"
+                <ul
+                    v-if="stripPhotos.length"
+                    class="grid grid-cols-4 gap-2"
+                    aria-label="Más fotos"
+                >
+                    <li v-for="(photo, i) in stripPhotos" :key="photo.id">
+                        <button
+                            type="button"
+                            class="relative block aspect-square w-full overflow-hidden rounded-xl bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            :aria-label="`Ver foto ${i + 2}`"
+                            @click="lightboxIndex = i + 1"
                         >
-                            {{ asset.name }}
-                        </h1>
+                            <img
+                                :src="photo.url"
+                                alt=""
+                                loading="lazy"
+                                class="size-full object-cover"
+                            />
+                            <span
+                                v-if="
+                                    i === stripPhotos.length - 1 &&
+                                    stripExtra > 0
+                                "
+                                class="absolute inset-0 flex items-center justify-center bg-[#0F1B33]/55 text-lg font-semibold text-white tabular-nums"
+                            >
+                                +{{ stripExtra }}
+                            </span>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="flex min-w-0 flex-col gap-5 lg:justify-center">
+                <div class="space-y-3">
+                    <div class="flex flex-wrap items-center gap-2">
                         <StatusBadge
                             v-if="asset.status"
                             :label="asset.status.label"
                             :color="asset.status.color"
+                            class="rounded-full px-2.5 py-0.5"
                         />
-                        <Badge v-if="!asset.in_inventory" variant="secondary"
-                            >Fuera de inventario</Badge
+                        <span
+                            v-if="!asset.in_inventory"
+                            class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground"
                         >
+                            Fuera de inventario
+                        </span>
                     </div>
-                    <p class="font-mono text-sm text-muted-foreground">
+                    <h1
+                        class="text-3xl leading-[1.1] font-semibold tracking-[-0.03em] text-balance text-foreground sm:text-4xl"
+                    >
+                        {{ asset.name }}
+                    </h1>
+                    <p
+                        class="font-mono text-[15px] tracking-tight text-muted-foreground"
+                    >
                         {{ asset.internal_code }}
                     </p>
-                    <p class="text-sm text-muted-foreground">
-                        {{ asset.company?.name }} · {{ asset.branch?.name }}
-                        <span v-if="asset.department">
-                            · {{ asset.department.name }}</span
+                </div>
+
+                <dl class="grid gap-3">
+                    <div class="flex items-center gap-3">
+                        <dt class="sr-only">Responsable</dt>
+                        <span
+                            v-if="asset.currentResponsible"
+                            class="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
+                            aria-hidden="true"
+                            >{{ initials }}</span
                         >
-                    </p>
+                        <span
+                            v-else
+                            class="flex size-11 shrink-0 items-center justify-center rounded-full border border-dashed border-border text-muted-foreground"
+                            aria-hidden="true"
+                        >
+                            <UserRound class="size-5" />
+                        </span>
+                        <dd class="min-w-0">
+                            <p
+                                class="truncate font-medium"
+                                :class="
+                                    asset.currentResponsible
+                                        ? 'text-foreground'
+                                        : 'text-muted-foreground'
+                                "
+                            >
+                                {{
+                                    asset.currentResponsible?.full_name ??
+                                    'Sin responsable'
+                                }}
+                            </p>
+                            <p class="text-sm text-muted-foreground">
+                                {{
+                                    asset.currentResponsible
+                                        ? 'Responsable'
+                                        : 'En almacén'
+                                }}
+                            </p>
+                        </dd>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <dt class="sr-only">Ubicación</dt>
+                        <span
+                            class="flex size-11 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
+                            aria-hidden="true"
+                        >
+                            <Building2 class="size-5" />
+                        </span>
+                        <dd class="min-w-0">
+                            <p class="truncate font-medium text-foreground">
+                                {{ asset.branch?.name ?? '—' }}
+                            </p>
+                            <p class="truncate text-sm text-muted-foreground">
+                                {{ asset.company?.name }}
+                            </p>
+                        </dd>
+                    </div>
+                </dl>
+
+                <p
+                    v-if="!asset.in_inventory && asset.decommissioned_at"
+                    class="rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground"
+                >
+                    Dado de baja el {{ formatDate(asset.decommissioned_at) }}
+                    <template v-if="decommissionReasonLabel">
+                        por
+                        {{ decommissionReasonLabel.toLowerCase() }}</template
+                    >.
+                </p>
+
+                <div class="flex items-center gap-2 lg:pt-2">
+                    <Button
+                        v-if="primaryIsAssign"
+                        class="h-12 flex-1 rounded-[14px] text-[15px] sm:flex-none sm:px-7"
+                        @click="responsibleDialogOpen = true"
+                    >
+                        <UserCog class="size-[18px]" />
+                        Asignar
+                    </Button>
+                    <Button
+                        v-else-if="canEditPhotos"
+                        class="h-12 flex-1 rounded-[14px] text-[15px] sm:flex-none sm:px-7"
+                        @click="takePhotos"
+                    >
+                        <Camera class="size-[18px]" />
+                        Tomar fotos
+                    </Button>
+                    <Button
+                        v-else
+                        class="h-12 flex-1 rounded-[14px] text-[15px] sm:flex-none sm:px-7"
+                        @click="reviewDialogOpen = true"
+                    >
+                        <ClipboardCheck class="size-[18px]" />
+                        Registrar revisión
+                    </Button>
+
+                    <DropdownMenu>
+                        <DropdownMenuTrigger as-child>
+                            <Button
+                                variant="outline"
+                                class="size-12 rounded-[14px]"
+                                aria-label="Más acciones"
+                            >
+                                <MoreHorizontal class="size-5" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                            align="end"
+                            class="w-60 rounded-2xl p-1.5"
+                        >
+                            <DropdownMenuItem
+                                v-if="primaryIsAssign && canEditPhotos"
+                                class="menu-item"
+                                @click="takePhotos"
+                            >
+                                <Camera />
+                                Tomar fotos
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                v-if="!primaryIsAssign"
+                                class="menu-item"
+                                @click="responsibleDialogOpen = true"
+                            >
+                                <UserCog />
+                                {{ assignLabel }}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                class="menu-item"
+                                @click="locationDialogOpen = true"
+                            >
+                                <MapPinned />
+                                Cambiar ubicación
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                v-if="primaryIsAssign || canEditPhotos"
+                                class="menu-item"
+                                @click="reviewDialogOpen = true"
+                            >
+                                <ClipboardCheck />
+                                Registrar revisión
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                v-if="
+                                    mantenimientoOptions && asset.in_inventory
+                                "
+                                class="menu-item"
+                                @click="mantenimientoSheetOpen = true"
+                            >
+                                <Wrench />
+                                Programar mantenimiento
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem as-child class="menu-item">
+                                <Link
+                                    :href="`/activos/${asset.public_id}/editar`"
+                                >
+                                    <Edit />
+                                    Editar
+                                </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                class="menu-item"
+                                @click="labelSizeDialogOpen = true"
+                            >
+                                <Printer />
+                                Imprimir etiqueta
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                class="menu-item"
+                                :disabled="invoiceForm.processing"
+                                @click="invoiceInput?.click()"
+                            >
+                                <FileUp />
+                                Subir factura
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                                v-if="asset.in_inventory"
+                                variant="destructive"
+                                class="menu-item"
+                                @click="decommissionDialogOpen = true"
+                            >
+                                <Ban />
+                                Dar de baja
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                v-else
+                                class="menu-item"
+                                @click="reactivateConfirmOpen = true"
+                            >
+                                <RotateCcw />
+                                Reactivar
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
             </div>
+        </section>
 
-            <div class="flex items-center gap-2">
-                <Link :href="etiquetaCentroHref">
-                    <Button variant="outline">
-                        <Printer class="mr-1 size-4" />
-                        Imprimir etiqueta
-                    </Button>
-                </Link>
-                <Link :href="`/activos/${asset.public_id}/editar`">
-                    <Button variant="outline">
-                        <Edit class="mr-1 size-4" />
-                        Editar
-                    </Button>
-                </Link>
-                <DropdownMenu>
-                    <DropdownMenuTrigger as-child>
-                        <Button variant="outline" size="icon">
-                            <MoreHorizontal class="size-4" />
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                        <DropdownMenuItem as-child>
-                            <Link :href="`/activos/${asset.public_id}/editar`"
-                                >Editar</Link
-                            >
-                        </DropdownMenuItem>
-                        <DropdownMenuItem @click="labelSizeDialogOpen = true"
-                            >Imprimir etiqueta rápida (PDF)</DropdownMenuItem
-                        >
-                        <DropdownMenuItem as-child>
-                            <a
-                                :href="`/activos/${asset.public_id}/qr/descargar`"
-                                >Descargar QR</a
-                            >
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem @click="responsibleDialogOpen = true">
-                            <UserCog class="mr-2 size-4" />
-                            {{ assignResponsibleLabel }}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem @click="locationDialogOpen = true">
-                            <MapPinned class="mr-2 size-4" />
-                            Cambiar ubicación
-                        </DropdownMenuItem>
-                        <DropdownMenuItem @click="reviewDialogOpen = true">
-                            <ClipboardCheck class="mr-2 size-4" />
-                            Registrar revisión
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                            v-if="mantenimientoOptions && asset.in_inventory"
-                            @click="mantenimientoSheetOpen = true"
-                        >
-                            <Wrench class="mr-2 size-4" />
-                            Programar mantenimiento
-                        </DropdownMenuItem>
-                        <DropdownMenuItem v-if="asset.in_inventory" as-child>
-                            <Link
-                                :href="`/prestamos/crear?asset_id=${asset.public_id}`"
-                            >
-                                <UsersRound class="mr-2 size-4" />
-                                Prestar
-                            </Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                            v-if="asset.in_inventory"
-                            class="text-destructive focus:text-destructive"
-                            @click="decommissionDialogOpen = true"
-                        >
-                            <Ban class="mr-2 size-4" />
-                            Dar de baja
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                            v-else
-                            @click="reactivateConfirmOpen = true"
-                        >
-                            <RotateCcw class="mr-2 size-4" />
-                            Reactivar
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            </div>
-        </div>
-
-        <Tabs default-value="general" class="w-full">
-            <TabsList class="w-full justify-start overflow-x-auto">
-                <TabsTrigger value="general">General</TabsTrigger>
-                <TabsTrigger value="asignacion">Asignación</TabsTrigger>
-                <TabsTrigger value="responsivas">Responsivas</TabsTrigger>
-                <TabsTrigger value="historial">Historial</TabsTrigger>
-                <TabsTrigger value="prestamos">Préstamos</TabsTrigger>
-                <TabsTrigger value="revisiones">Revisiones</TabsTrigger>
+        <Tabs v-model="tab" class="w-full gap-5">
+            <TabsList
+                class="h-auto w-full justify-start gap-1 overflow-x-auto rounded-none border-b border-border bg-transparent p-0"
+            >
+                <TabsTrigger value="resumen" class="tab">
+                    <LayoutList />
+                    Resumen
+                </TabsTrigger>
+                <TabsTrigger value="fotos" class="tab">
+                    <Images />
+                    Fotos
+                    <span v-if="photos.length" class="tab-count">{{
+                        photos.length
+                    }}</span>
+                </TabsTrigger>
+                <TabsTrigger value="historial" class="tab">
+                    <History />
+                    Historial
+                    <span v-if="historyCount" class="tab-count">{{
+                        historyCount
+                    }}</span>
+                </TabsTrigger>
                 <TabsTrigger
                     v-if="mantenimientos !== null"
                     value="mantenimiento"
+                    class="tab"
                 >
+                    <Wrench />
                     Mantenimiento
                     <span
                         v-if="mantenimientosAbiertos"
-                        class="ml-1 rounded-full bg-primary/10 px-1.5 text-[11px] font-medium text-primary tabular-nums"
+                        class="tab-count bg-primary/10! text-primary!"
                         :aria-label="`${mantenimientosAbiertos} abiertos`"
                         >{{ mantenimientosAbiertos }}</span
                     >
                 </TabsTrigger>
-                <TabsTrigger value="piezas">Piezas</TabsTrigger>
-                <TabsTrigger value="archivos">Archivos</TabsTrigger>
-                <TabsTrigger value="qr">QR</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="general" class="space-y-4">
-                <div
-                    class="grid gap-4 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-3"
-                >
-                    <div>
-                        <p class="text-xs text-muted-foreground">Tipo</p>
-                        <p class="text-sm font-medium">
-                            {{ asset.assetType?.name ?? '—' }}
-                        </p>
-                    </div>
-                    <div>
-                        <p class="text-xs text-muted-foreground">Marca</p>
-                        <p class="text-sm font-medium">
-                            {{ asset.brand?.name ?? '—' }}
-                        </p>
-                    </div>
-                    <div>
-                        <p class="text-xs text-muted-foreground">Modelo</p>
-                        <p class="text-sm font-medium">
-                            {{ asset.model ?? '—' }}
-                        </p>
-                    </div>
-                    <div>
-                        <p class="text-xs text-muted-foreground">N° de serie</p>
-                        <p class="text-sm font-medium">
-                            {{ asset.serial_number ?? '—' }}
-                        </p>
-                    </div>
-                    <div>
-                        <p class="text-xs text-muted-foreground">
-                            Fecha de alta
-                        </p>
-                        <p class="text-sm font-medium">
-                            {{ formatDate(asset.acquired_at) }}
-                        </p>
-                    </div>
-                    <div>
-                        <p class="text-xs text-muted-foreground">
-                            Fecha de compra
-                        </p>
-                        <p class="text-sm font-medium">
-                            {{ formatDate(asset.purchase_date) }}
-                        </p>
-                    </div>
-                    <div>
-                        <p class="text-xs text-muted-foreground">
-                            Última revisión
-                        </p>
-                        <p class="text-sm font-medium">
-                            {{ formatDate(asset.last_reviewed_at) }}
-                        </p>
-                    </div>
-                    <div v-if="asset.decommissioned_at">
-                        <p class="text-xs text-muted-foreground">
-                            Fecha de baja
-                        </p>
-                        <p class="text-sm font-medium">
-                            {{ formatDate(asset.decommissioned_at) }}
-                        </p>
-                    </div>
-                </div>
-
-                <AssetFinancieroPanel
-                    :financiero="financiero"
-                    :edit-href="`/activos/${asset.public_id}/editar`"
-                />
-
-                <div
-                    v-if="
-                        asset.components || asset.specifications || asset.notes
-                    "
-                    class="grid gap-4 rounded-xl border border-border bg-card p-4"
-                >
-                    <div v-if="asset.components">
-                        <p class="text-xs text-muted-foreground">
-                            Componentes / incluye
-                        </p>
-                        <p class="text-sm whitespace-pre-line">
-                            {{ asset.components }}
-                        </p>
-                    </div>
-                    <Separator
-                        v-if="asset.components && asset.specifications"
-                    />
-                    <div v-if="asset.specifications">
-                        <p class="text-xs text-muted-foreground">
-                            Especificaciones
-                        </p>
-                        <p class="text-sm whitespace-pre-line">
-                            {{ asset.specifications }}
-                        </p>
-                    </div>
-                    <Separator v-if="asset.specifications && asset.notes" />
-                    <div v-if="asset.notes">
-                        <p class="text-xs text-muted-foreground">
-                            Observaciones
-                        </p>
-                        <p class="text-sm whitespace-pre-line">
-                            {{ asset.notes }}
-                        </p>
-                    </div>
-                </div>
-
-                <div
-                    v-if="asset.invoice_url"
-                    class="rounded-xl border border-border bg-card p-4"
-                >
-                    <p class="text-xs text-muted-foreground">Factura</p>
-                    <a
-                        :href="asset.invoice_url"
-                        target="_blank"
-                        class="text-sm font-medium text-primary hover:underline"
-                    >
-                        Ver documento de factura
-                    </a>
-                </div>
-            </TabsContent>
-
-            <TabsContent value="asignacion" class="space-y-4">
-                <div
-                    class="grid gap-4 rounded-xl border border-border bg-card p-4 sm:grid-cols-2"
-                >
-                    <div>
-                        <p class="text-xs text-muted-foreground">
-                            Responsable actual
-                        </p>
-                        <p class="text-sm font-medium">
-                            {{
-                                asset.currentResponsible?.full_name ??
-                                'Sin asignar'
-                            }}
-                        </p>
-                    </div>
-                    <div>
-                        <p class="text-xs text-muted-foreground">
-                            Entregó / responsable de revisión
-                        </p>
-                        <p class="text-sm font-medium">
-                            {{ asset.deliveredByResponsible?.full_name ?? '—' }}
-                        </p>
-                    </div>
-                </div>
-                <div class="flex flex-wrap gap-2">
-                    <Button
-                        variant="outline"
-                        @click="responsibleDialogOpen = true"
-                    >
-                        <UserCog class="mr-1 size-4" />
-                        {{ assignResponsibleLabel }}
-                    </Button>
-                    <Button
-                        v-if="actionOptions.canGenerateResponsibility"
-                        variant="outline"
-                        @click="generateResponsibilityDialogOpen = true"
-                    >
-                        <FileCheck2 class="mr-1 size-4" />
-                        {{
-                            actionOptions.needsResponsibilityForCurrentResponsible
-                                ? 'Generar responsiva'
-                                : 'Generar nueva responsiva'
-                        }}
-                    </Button>
-                </div>
-            </TabsContent>
-
-            <TabsContent value="responsivas" class="space-y-4">
-                <ResponsibilitiesTab
-                    :responsibilities="asset.responsibilities ?? []"
-                    context="asset"
-                />
-            </TabsContent>
-
-            <TabsContent value="historial">
-                <div
-                    v-if="asset.movements.length === 0"
-                    class="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground"
-                >
-                    Todavía no hay movimientos registrados para este activo.
-                </div>
-                <ol v-else class="space-y-0">
-                    <li
-                        v-for="movement in asset.movements"
-                        :key="movement.id"
-                        class="relative border-l border-border py-3 pl-6 last:border-transparent"
-                    >
-                        <span
-                            class="absolute top-4 -left-[5px] size-2.5 rounded-full bg-primary"
-                        />
-                        <p class="text-xs text-muted-foreground">
-                            {{ formatDateTime(movement.created_at) }}
-                        </p>
-                        <p class="text-sm font-medium text-foreground">
-                            {{ movement.type_label }}
-                        </p>
-                        <p
-                            v-if="movement.old_value || movement.new_value"
-                            class="text-sm text-muted-foreground"
+            <!-- Resumen -->
+            <TabsContent value="resumen">
+                <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+                    <div class="flex min-w-0 flex-col gap-4">
+                        <section
+                            class="rounded-[20px] border border-border bg-card p-4 sm:p-6"
+                            aria-label="Ficha"
                         >
-                            {{ movement.old_value ?? '—' }} →
-                            {{ movement.new_value ?? '—' }}
-                        </p>
-                        <p
-                            v-if="movement.comment"
-                            class="text-sm text-muted-foreground"
-                        >
-                            {{ movement.comment }}
-                        </p>
-                        <p
-                            v-if="movement.user"
-                            class="text-xs text-muted-foreground"
-                        >
-                            Realizado por {{ movement.user }}
-                        </p>
-                    </li>
-                </ol>
-            </TabsContent>
-
-            <TabsContent value="prestamos" class="space-y-4">
-                <Link
-                    v-if="asset.in_inventory"
-                    :href="`/prestamos/crear?asset_id=${asset.public_id}`"
-                >
-                    <Button variant="outline">
-                        <UsersRound class="mr-1 size-4" />
-                        Prestar
-                    </Button>
-                </Link>
-                <div
-                    v-if="asset.loans.length === 0"
-                    class="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground"
-                >
-                    Este activo no tiene préstamos registrados.
-                </div>
-                <div v-else class="space-y-3">
-                    <div
-                        v-for="loan in asset.loans"
-                        :key="loan.id"
-                        class="rounded-xl border border-border bg-card p-4"
-                    >
-                        <div class="flex items-center justify-between">
-                            <p class="text-sm font-medium">
-                                {{ loan.assigned_to ?? 'Sin asignar' }}
-                            </p>
-                            <StatusBadge
-                                :label="loan.status.label"
-                                :color="loan.status.color"
-                            />
-                        </div>
-                        <p class="text-xs text-muted-foreground">
-                            Prestado {{ formatDate(loan.loan_date) }}
-                            <span v-if="loan.expected_return_date">
-                                · Devolución esperada
-                                {{
-                                    formatDate(loan.expected_return_date)
-                                }}</span
+                            <dl
+                                class="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3 xl:grid-cols-4"
                             >
-                        </p>
-                        <p
-                            v-if="loan.reason"
-                            class="mt-1 text-sm text-muted-foreground"
+                                <div
+                                    v-for="fact in facts"
+                                    :key="fact.label"
+                                    class="min-w-0"
+                                >
+                                    <dt class="text-sm text-muted-foreground">
+                                        {{ fact.label }}
+                                    </dt>
+                                    <dd
+                                        class="truncate font-medium text-foreground"
+                                        :class="
+                                            fact.mono &&
+                                            'font-mono text-[15px] tracking-tight'
+                                        "
+                                        :title="fact.value"
+                                    >
+                                        {{ fact.value }}
+                                    </dd>
+                                </div>
+                            </dl>
+
+                            <div
+                                v-if="notes.length"
+                                class="mt-5 grid gap-4 border-t border-border pt-5"
+                            >
+                                <div v-for="note in notes" :key="note.label">
+                                    <p class="text-sm text-muted-foreground">
+                                        {{ note.label }}
+                                    </p>
+                                    <p
+                                        class="text-[15px] whitespace-pre-line text-foreground"
+                                    >
+                                        {{ note.value }}
+                                    </p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <AssetFinancieroPanel
+                            :financiero="financiero"
+                            :edit-href="`/activos/${asset.public_id}/editar`"
+                        />
+
+                        <section
+                            v-if="asset.parts.length"
+                            class="rounded-[20px] border border-border bg-card p-4 sm:p-6"
+                            aria-labelledby="titulo-piezas"
                         >
-                            {{ loan.reason }}
-                        </p>
+                            <h2
+                                id="titulo-piezas"
+                                class="mb-3 flex items-center gap-2 font-semibold text-foreground"
+                            >
+                                <Cpu class="size-4 text-muted-foreground" />
+                                Piezas
+                            </h2>
+                            <ul class="divide-y divide-border">
+                                <li v-for="part in asset.parts" :key="part.id">
+                                    <Link
+                                        :href="`/piezas?q=${part.internal_code}`"
+                                        class="flex min-h-12 items-center justify-between gap-3 py-2 hover:text-primary"
+                                    >
+                                        <span class="min-w-0">
+                                            <span
+                                                class="block truncate font-medium"
+                                                >{{ part.name }}</span
+                                            >
+                                            <span
+                                                class="block font-mono text-xs text-muted-foreground"
+                                                >{{ part.internal_code
+                                                }}<template
+                                                    v-if="part.quantity > 1"
+                                                >
+                                                    · ×{{
+                                                        part.quantity
+                                                    }}</template
+                                                ></span
+                                            >
+                                        </span>
+                                        <StatusBadge
+                                            :label="part.status.label"
+                                            :color="part.status.color"
+                                            class="shrink-0 rounded-full"
+                                        />
+                                    </Link>
+                                </li>
+                            </ul>
+                        </section>
                     </div>
+
+                    <aside class="flex min-w-0 flex-col gap-4">
+                        <section
+                            class="flex items-center gap-4 rounded-[20px] border border-border bg-card p-4 lg:flex-col lg:items-stretch lg:text-center"
+                            aria-label="Código QR"
+                        >
+                            <img
+                                :src="`/activos/${asset.public_id}/qr`"
+                                :alt="`QR de ${asset.internal_code}`"
+                                class="size-24 shrink-0 rounded-xl bg-white p-1.5 lg:mx-auto lg:size-40"
+                            />
+                            <div class="min-w-0 flex-1 space-y-2">
+                                <p
+                                    class="truncate font-mono text-sm text-muted-foreground"
+                                    :title="qrUrl"
+                                >
+                                    {{ asset.internal_code }}
+                                </p>
+                                <div
+                                    class="flex flex-wrap gap-1 lg:justify-center"
+                                >
+                                    <Button
+                                        variant="ghost"
+                                        class="h-10 rounded-xl px-3"
+                                        @click="labelSizeDialogOpen = true"
+                                    >
+                                        <Printer class="size-4" />
+                                        Etiqueta
+                                    </Button>
+                                    <Button
+                                        variant="ghost"
+                                        as-child
+                                        class="h-10 rounded-xl px-3"
+                                    >
+                                        <a
+                                            :href="`/activos/${asset.public_id}/qr/descargar`"
+                                        >
+                                            <Download class="size-4" />
+                                            QR
+                                        </a>
+                                    </Button>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section
+                            v-if="documents.length || asset.invoice_url"
+                            class="rounded-[20px] border border-border bg-card p-4"
+                            aria-labelledby="titulo-documentos"
+                        >
+                            <h2
+                                id="titulo-documentos"
+                                class="mb-2 font-semibold text-foreground"
+                            >
+                                Documentos
+                            </h2>
+                            <ul class="grid gap-1">
+                                <li v-for="file in documents" :key="file.id">
+                                    <a
+                                        :href="file.url"
+                                        target="_blank"
+                                        class="flex min-h-11 items-center gap-3 rounded-xl px-2 hover:bg-muted"
+                                    >
+                                        <FileText
+                                            class="size-4 shrink-0 text-muted-foreground"
+                                        />
+                                        <span class="min-w-0">
+                                            <span
+                                                class="block truncate text-sm font-medium"
+                                                >{{ file.type_label }}</span
+                                            >
+                                            <span
+                                                class="block truncate text-xs text-muted-foreground"
+                                                >{{ file.original_name }}</span
+                                            >
+                                        </span>
+                                    </a>
+                                </li>
+                                <li v-if="asset.invoice_url">
+                                    <a
+                                        :href="asset.invoice_url"
+                                        target="_blank"
+                                        rel="noopener"
+                                        class="flex min-h-11 items-center gap-3 rounded-xl px-2 text-sm font-medium hover:bg-muted"
+                                    >
+                                        <FileText
+                                            class="size-4 shrink-0 text-muted-foreground"
+                                        />
+                                        Factura en línea
+                                    </a>
+                                </li>
+                            </ul>
+                        </section>
+                    </aside>
                 </div>
             </TabsContent>
 
-            <TabsContent value="revisiones" class="space-y-4">
-                <Button variant="outline" @click="reviewDialogOpen = true">
-                    <ClipboardCheck class="mr-1 size-4" />
-                    Registrar revisión
-                </Button>
-                <div
-                    v-if="asset.reviews.length === 0"
-                    class="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground"
-                >
-                    Todavía no se ha registrado ninguna revisión.
-                </div>
-                <div v-else class="space-y-3">
-                    <div
-                        v-for="review in asset.reviews"
-                        :key="review.id"
-                        class="rounded-xl border border-border bg-card p-4"
-                    >
-                        <div class="flex items-center justify-between">
-                            <p class="text-sm font-medium">
-                                {{ formatDate(review.reviewed_at) }}
-                            </p>
-                            <Badge variant="outline">{{
-                                review.physical_status
-                            }}</Badge>
-                        </div>
-                        <p class="text-xs text-muted-foreground">
-                            Ubicación
-                            {{ review.location_ok ? 'correcta' : 'incorrecta' }}
-                            · Responsable
-                            {{
-                                review.responsible_ok
-                                    ? 'correcto'
-                                    : 'incorrecto'
-                            }}
-                        </p>
-                        <p
-                            v-if="review.notes"
-                            class="mt-1 text-sm text-muted-foreground"
-                        >
-                            {{ review.notes }}
-                        </p>
-                        <p
-                            v-if="review.user"
-                            class="text-xs text-muted-foreground"
-                        >
-                            Revisó {{ review.user }}
-                        </p>
-                    </div>
+            <!-- Fotos -->
+            <TabsContent value="fotos">
+                <AssetPhotoGallery
+                    :photos="photos"
+                    :can-upload="canEditPhotos"
+                    @camera="takePhotos"
+                    @gallery="capture?.openGallery()"
+                    @open="(i) => (lightboxIndex = i)"
+                />
+            </TabsContent>
+
+            <!-- Historial -->
+            <TabsContent value="historial">
+                <div class="max-w-2xl">
+                    <AssetHistory
+                        :movements="asset.movements"
+                        :reviews="asset.reviews"
+                        :loans="asset.loans"
+                    />
                 </div>
             </TabsContent>
 
+            <!-- Mantenimiento -->
             <TabsContent
                 v-if="mantenimientos !== null"
                 value="mantenimiento"
                 class="space-y-4"
             >
-                <Button
-                    v-if="mantenimientoOptions && asset.in_inventory"
-                    variant="outline"
-                    @click="mantenimientoSheetOpen = true"
-                >
-                    <Wrench class="mr-1 size-4" />
-                    Programar mantenimiento
-                </Button>
                 <div
                     v-if="mantenimientos.length === 0"
-                    class="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground"
+                    class="flex flex-col items-center gap-4 rounded-[20px] border border-dashed border-border px-6 py-12 text-center"
                 >
-                    Este activo no tiene mantenimientos registrados. Al iniciar
-                    uno, el activo pasa a "En revisión" y al completarlo
-                    recupera su estatus anterior.
-                </div>
-                <MantenimientoList
-                    v-else
-                    :mantenimientos="mantenimientos"
-                    :options="mantenimientoOptions"
-                />
-            </TabsContent>
-
-            <TabsContent value="piezas" class="space-y-4">
-                <div
-                    v-if="asset.parts.length === 0"
-                    class="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground"
-                >
-                    Este activo no tiene piezas o componentes vinculados.
-                    Vincúlalos desde
-                    <Link
-                        href="/piezas/crear"
-                        class="text-primary hover:underline"
-                        >Piezas y refacciones</Link
+                    <span
+                        class="flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground"
                     >
-                    marcando "Ensamblada" y eligiendo este activo como el equipo
-                    al que pertenecen.
-                </div>
-                <div v-else class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    <Link
-                        v-for="part in asset.parts"
-                        :key="part.id"
-                        :href="`/piezas?q=${part.internal_code}`"
-                        class="rounded-xl border border-border bg-card p-4 transition-all hover:-translate-y-0.5 hover:shadow-md"
-                    >
-                        <div class="flex items-start justify-between gap-2">
-                            <p
-                                class="truncate text-sm font-medium text-foreground"
-                            >
-                                {{ part.name }}
-                            </p>
-                            <StatusBadge
-                                :label="part.status.label"
-                                :color="part.status.color"
-                                class="shrink-0"
-                            />
-                        </div>
-                        <p class="font-mono text-xs text-muted-foreground">
-                            {{ part.internal_code }}
-                        </p>
-                        <dl
-                            class="mt-2 grid grid-cols-2 gap-x-2 gap-y-1 text-xs"
-                        >
-                            <div v-if="part.brand">
-                                <dt class="text-muted-foreground">Marca</dt>
-                                <dd
-                                    class="truncate font-medium text-foreground"
-                                >
-                                    {{ part.brand }}
-                                </dd>
-                            </div>
-                            <div v-if="part.part_number">
-                                <dt class="text-muted-foreground">
-                                    Número de parte
-                                </dt>
-                                <dd
-                                    class="truncate font-medium text-foreground"
-                                >
-                                    {{ part.part_number }}
-                                </dd>
-                            </div>
-                            <div v-if="part.serial_number">
-                                <dt class="text-muted-foreground">Serie</dt>
-                                <dd
-                                    class="truncate font-medium text-foreground"
-                                >
-                                    {{ part.serial_number }}
-                                </dd>
-                            </div>
-                            <div>
-                                <dt class="text-muted-foreground">Cantidad</dt>
-                                <dd class="font-medium text-foreground">
-                                    {{ part.quantity }}
-                                </dd>
-                            </div>
-                        </dl>
-                        <Badge
-                            :variant="part.assembled ? 'default' : 'outline'"
-                            class="mt-2"
-                        >
-                            {{
-                                part.assembled
-                                    ? 'Ensamblada en este equipo'
-                                    : 'No ensamblada'
-                            }}
-                        </Badge>
-                    </Link>
-                </div>
-                <p class="text-xs text-muted-foreground">
-                    Este equipo está armado con las piezas anteriores
-                    (procesador, memoria, etc.). Una pieza también puede existir
-                    suelta, sin estar asignada a ningún activo.
-                </p>
-            </TabsContent>
-
-            <TabsContent value="archivos" class="space-y-4">
-                <div class="flex flex-wrap gap-2">
-                    <input
-                        ref="photoInput"
-                        type="file"
-                        accept="image/*"
-                        capture="environment"
-                        class="hidden"
-                        @change="
-                            (event) => uploadFile('foto', photoInput, event)
-                        "
-                    />
+                        <Wrench class="size-6" />
+                    </span>
+                    <p class="text-sm text-muted-foreground">
+                        Sin mantenimientos.
+                    </p>
                     <Button
-                        type="button"
-                        variant="outline"
-                        :disabled="uploadForm.processing"
-                        @click="photoInput?.click()"
+                        v-if="mantenimientoOptions && asset.in_inventory"
+                        class="h-11 rounded-xl px-6"
+                        @click="mantenimientoSheetOpen = true"
                     >
-                        <Camera class="mr-1 size-4" />
-                        Tomar / subir foto
-                    </Button>
-                    <input
-                        ref="invoiceInput"
-                        type="file"
-                        accept=".pdf,image/*"
-                        class="hidden"
-                        @change="
-                            (event) =>
-                                uploadFile('factura', invoiceInput, event)
-                        "
-                    />
-                    <Button
-                        type="button"
-                        variant="outline"
-                        :disabled="uploadForm.processing"
-                        @click="invoiceInput?.click()"
-                    >
-                        <FileUp class="mr-1 size-4" />
-                        Subir factura
+                        Programar
                     </Button>
                 </div>
-
-                <div
-                    v-if="asset.files.length === 0"
-                    class="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground"
-                >
-                    No hay archivos adjuntos todavía. Usa los botones de arriba
-                    para tomar una foto con el teléfono o subir un archivo.
-                </div>
-                <div v-else class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <template v-else>
                     <div
-                        v-for="file in asset.files"
-                        :key="file.id"
-                        class="group relative rounded-xl border border-border bg-card p-4 transition-shadow hover:shadow-md"
+                        v-if="mantenimientoOptions && asset.in_inventory"
+                        class="flex justify-end"
                     >
-                        <button
-                            type="button"
-                            class="absolute top-2 right-2 rounded-md bg-card/80 p-1 text-muted-foreground opacity-0 backdrop-blur transition-opacity group-hover:opacity-100 hover:text-destructive"
-                            title="Eliminar archivo"
-                            @click="deleteFile(file.id)"
+                        <Button
+                            variant="ghost"
+                            class="h-11 rounded-xl"
+                            @click="mantenimientoSheetOpen = true"
                         >
-                            <Trash2 class="size-4" />
-                        </button>
-                        <a :href="file.url" target="_blank" class="block pr-6">
-                            <Badge variant="outline" class="mb-2">{{
-                                file.type_label
-                            }}</Badge>
-                            <p class="truncate text-sm font-medium">
-                                {{ file.original_name }}
-                            </p>
-                            <p class="text-xs text-muted-foreground">
-                                {{ formatDateTime(file.created_at) }}
-                            </p>
-                        </a>
-                    </div>
-                </div>
-            </TabsContent>
-
-            <TabsContent value="qr">
-                <div
-                    class="flex flex-col items-center gap-4 rounded-xl border border-border bg-card p-8 text-center"
-                >
-                    <img
-                        :src="`/activos/${asset.public_id}/qr`"
-                        alt="Código QR"
-                        class="size-56 rounded-lg border border-border p-2"
-                    />
-                    <div>
-                        <p
-                            class="font-mono text-sm font-medium text-foreground"
-                        >
-                            {{ asset.internal_code }}
-                        </p>
-                        <p class="text-xs break-all text-muted-foreground">
-                            {{ qrUrl }}
-                        </p>
-                    </div>
-                    <div
-                        class="flex flex-wrap items-center justify-center gap-2"
-                    >
-                        <a :href="`/activos/${asset.public_id}/qr/descargar`">
-                            <Button variant="outline">
-                                <Download class="mr-1 size-4" />
-                                Descargar QR PNG
-                            </Button>
-                        </a>
-                        <Button @click="labelSizeDialogOpen = true">
-                            <Printer class="mr-1 size-4" />
-                            Imprimir etiqueta
+                            <Wrench class="size-4" />
+                            Programar
                         </Button>
                     </div>
-                    <p class="max-w-sm text-xs text-muted-foreground">
-                        Este código es permanente: seguirá funcionando aunque
-                        cambies la clave, marca, sucursal o responsable del
-                        activo.
-                    </p>
-                </div>
+                    <MantenimientoList
+                        :mantenimientos="mantenimientos"
+                        :options="mantenimientoOptions"
+                    />
+                </template>
             </TabsContent>
         </Tabs>
     </div>
+
+    <PhotoCaptureInputs ref="capture" @files="uploads.add" />
+    <input
+        ref="invoiceInput"
+        type="file"
+        accept=".pdf,image/*"
+        class="sr-only"
+        tabindex="-1"
+        aria-hidden="true"
+        @change="uploadInvoice"
+    />
+
+    <PhotoUploadTray :uploads="uploads" @take-more="takePhotos" />
+    <PhotoLightbox
+        v-model:index="lightboxIndex"
+        :photos="photos"
+        :can-delete="canEditPhotos"
+        :deleting="deletingPhoto"
+        @delete="deletePhoto"
+    />
 
     <ChangeResponsibleDialog
         v-model:open="responsibleDialogOpen"
@@ -1055,17 +1038,6 @@ function formatDateTime(value: string): string {
         :responsible-people="actionOptions.responsiblePeople"
         :document-settings="actionOptions.documentSettings"
         :can-override-grantor="actionOptions.canOverrideGrantor"
-    />
-    <GenerateResponsibilityDialog
-        v-model:open="generateResponsibilityDialogOpen"
-        :asset-public-id="asset.public_id"
-        :already-has-one="
-            !actionOptions.needsResponsibilityForCurrentResponsible
-        "
-    />
-    <ResponsibilityCreatedDialog
-        v-model:open="responsibilityCreatedOpen"
-        :responsibility="responsibilityCreated"
     />
     <ChangeLocationDialog
         v-model:open="locationDialogOpen"
@@ -1087,7 +1059,7 @@ function formatDateTime(value: string): string {
     <ConfirmDialog
         :open="reactivateConfirmOpen"
         title="¿Reactivar este activo?"
-        description="Volverá a contarse como parte del inventario activo."
+        description="Vuelve a contar en el inventario."
         confirm-text="Reactivar"
         :loading="reactivating"
         @update:open="(value) => (reactivateConfirmOpen = value)"
@@ -1112,3 +1084,67 @@ function formatDateTime(value: string): string {
         @confirm="printLabel"
     />
 </template>
+
+<style scoped>
+.hero-empty {
+    background:
+        radial-gradient(
+                circle at 1px 1px,
+                color-mix(in oklab, var(--border) 90%, transparent) 1px,
+                transparent 0
+            )
+            0 0 / 18px 18px,
+        var(--muted);
+}
+
+:deep(.tab) {
+    position: relative;
+    flex: none;
+    height: auto;
+    min-height: 2.75rem;
+    gap: 0.5rem;
+    border: 0;
+    border-radius: 0;
+    padding: 0.5rem 0.75rem 0.75rem;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--muted-foreground);
+}
+:deep(.tab[data-state='active']) {
+    color: var(--foreground);
+}
+:deep(.tab)::after {
+    content: '';
+    position: absolute;
+    inset: auto 0.5rem -1px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--primary);
+    transform: scaleX(0);
+    transition: transform 250ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+:deep(.tab[data-state='active'])::after {
+    transform: scaleX(1);
+}
+.tab-count {
+    min-width: 1.25rem;
+    border-radius: 999px;
+    background: var(--muted);
+    padding: 0 0.375rem;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+}
+:deep(.menu-item) {
+    min-height: 2.75rem;
+    gap: 0.75rem;
+    border-radius: 0.75rem;
+    padding-inline: 0.75rem;
+}
+@media (prefers-reduced-motion: reduce) {
+    :deep(.tab)::after {
+        transition: none;
+    }
+}
+</style>

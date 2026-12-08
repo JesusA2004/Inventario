@@ -2,27 +2,32 @@
 import { Head, Link, router } from '@inertiajs/vue3';
 import {
     Boxes,
-    CheckSquare,
+    Camera,
     Download,
     FileArchive,
-    LayoutGrid,
-    List,
+    MoreHorizontal,
     Plus,
     QrCode,
-    Square,
+    Search,
+    SlidersHorizontal,
     X,
 } from '@lucide/vue';
+import { useDebounceFn, useMediaQuery } from '@vueuse/core';
 import { computed, ref } from 'vue';
 import AssetCard from '@/components/assets/AssetCard.vue';
 import Combobox from '@/components/Combobox.vue';
-import EmptyState from '@/components/EmptyState.vue';
-import FilterBar from '@/components/FilterBar.vue';
 import LabelSizeDialog from '@/components/labels/LabelSizeDialog.vue';
-import PageHeader from '@/components/PageHeader.vue';
 import Pager from '@/components/Pager.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
 import {
     Select,
     SelectContent,
@@ -30,6 +35,13 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetHeader,
+    SheetTitle,
+} from '@/components/ui/sheet';
 import {
     Table,
     TableBody,
@@ -188,8 +200,11 @@ function applyFilters() {
     router.get('/activos', params, { preserveState: true, replace: true });
 }
 
-function applySearch(value: string) {
-    search.value = value;
+// La búsqueda se aplica sola mientras se escribe (con una pausa corta).
+const applySearch = useDebounceFn(() => applyFilters(), 300);
+
+function clearSearch() {
+    search.value = '';
     applyFilters();
 }
 
@@ -225,7 +240,80 @@ const exportUrl = computed(() => {
     return `/activos-exportar?${params.toString()}`;
 });
 
-const viewMode = ref<'cards' | 'table'>('cards');
+const filtersOpen = ref(false);
+const isDesktop = useMediaQuery('(min-width: 768px)');
+
+// Filtros activos como chips quitables debajo de la búsqueda.
+const filterLabels: Record<
+    keyof typeof filterState.value,
+    () => { value: string; label: string }[]
+> = {
+    company_id: () =>
+        companyComboOptions.value.map((o) => ({
+            value: String(o.value),
+            label: o.label,
+        })),
+    branch_id: () =>
+        branchComboOptions.value.map((o) => ({
+            value: String(o.value),
+            label: o.label,
+        })),
+    department_id: () =>
+        departmentComboOptions.value.map((o) => ({
+            value: String(o.value),
+            label: o.label,
+        })),
+    asset_type_id: () =>
+        assetTypeComboOptions.value.map((o) => ({
+            value: String(o.value),
+            label: o.label,
+        })),
+    brand_id: () =>
+        brandComboOptions.value.map((o) => ({
+            value: String(o.value),
+            label: o.label,
+        })),
+    responsible_id: () =>
+        responsibleComboOptions.value.map((o) => ({
+            value: String(o.value),
+            label: o.label,
+        })),
+    status: () =>
+        statusComboOptions.value.map((o) => ({
+            value: String(o.value),
+            label: o.label,
+        })),
+    in_inventory: () => [
+        { value: '1', label: 'En inventario' },
+        { value: '0', label: 'Dados de baja' },
+    ],
+};
+
+const activeChips = computed(() =>
+    (Object.keys(filterState.value) as (keyof typeof filterState.value)[])
+        .filter((key) => filterState.value[key] !== 'all')
+        .map((key) => ({
+            key,
+            label:
+                filterLabels[key]().find(
+                    (o) => o.value === filterState.value[key],
+                )?.label ?? filterState.value[key],
+        })),
+);
+
+function removeFilter(key: keyof typeof filterState.value) {
+    filterState.value[key] = 'all';
+    applyFilters();
+}
+
+function initials(name: string): string {
+    return name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((word) => word[0]?.toUpperCase())
+        .join('');
+}
 
 // Selección para generar etiquetas QR en lote, directamente desde el listado.
 // 'ids': un conjunto explícito de activos marcados uno por uno (o "toda la
@@ -418,119 +506,180 @@ function downloadQrZip() {
 <template>
     <Head title="Activos" />
 
-    <div class="flex flex-col gap-6">
-        <PageHeader
-            title="Activos"
-            description="Inventario completo de equipos de TI"
-            help-text="Un activo es un equipo completo (laptop, monitor, impresora). Sus componentes internos o accesorios sueltos se registran como piezas y se vinculan aquí desde la pestaña Piezas."
-        >
-            <template #actions>
-                <div
-                    class="flex items-center rounded-lg border border-border p-0.5"
+    <div class="flex flex-col gap-5">
+        <header class="flex items-center justify-between gap-3">
+            <h1
+                class="flex items-baseline gap-2.5 text-2xl font-semibold tracking-[-0.03em] text-foreground sm:text-3xl"
+            >
+                Activos
+                <span
+                    class="text-base font-medium tracking-normal text-muted-foreground tabular-nums"
+                    >{{ assets.total }}</span
                 >
-                    <button
-                        type="button"
-                        class="rounded-md p-1.5 transition-colors"
-                        :class="
-                            viewMode === 'cards'
-                                ? 'bg-accent text-accent-foreground'
-                                : 'text-muted-foreground hover:text-foreground'
-                        "
-                        title="Vista de tarjetas"
-                        @click="viewMode = 'cards'"
+            </h1>
+            <div class="flex items-center gap-2">
+                <DropdownMenu>
+                    <DropdownMenuTrigger as-child>
+                        <Button
+                            variant="ghost"
+                            class="size-11 rounded-xl"
+                            aria-label="Más acciones"
+                        >
+                            <MoreHorizontal class="size-5" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                        align="end"
+                        class="w-56 rounded-2xl p-1.5"
                     >
-                        <LayoutGrid class="size-4" />
-                    </button>
-                    <button
-                        type="button"
-                        class="rounded-md p-1.5 transition-colors"
-                        :class="
-                            viewMode === 'table'
-                                ? 'bg-accent text-accent-foreground'
-                                : 'text-muted-foreground hover:text-foreground'
-                        "
-                        title="Vista de tabla"
-                        @click="viewMode = 'table'"
-                    >
-                        <List class="size-4" />
-                    </button>
-                </div>
-                <Button
-                    :variant="qrMode ? 'default' : 'outline'"
-                    @click="toggleQrMode"
-                >
-                    <component :is="qrMode ? X : QrCode" class="mr-1 size-4" />
-                    {{ qrMode ? 'Cancelar selección' : 'Generar etiquetas QR' }}
-                </Button>
-                <a :href="exportUrl">
-                    <Button variant="outline">
-                        <Download class="mr-1 size-4" />
-                        Exportar
-                    </Button>
-                </a>
-                <Link href="/activos/crear">
-                    <Button>
-                        <Plus class="mr-1 size-4" />
+                        <DropdownMenuItem
+                            class="min-h-11 gap-3 rounded-xl px-3"
+                            @click="toggleQrMode"
+                        >
+                            <QrCode />
+                            {{ qrMode ? 'Cancelar selección' : 'Etiquetas QR' }}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            as-child
+                            class="min-h-11 gap-3 rounded-xl px-3"
+                        >
+                            <a :href="exportUrl">
+                                <Download />
+                                Exportar a Excel
+                            </a>
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+                <Button as-child class="h-11 rounded-xl px-4 sm:px-5">
+                    <Link href="/activos/crear">
+                        <Plus class="size-[18px]" />
                         Nuevo activo
-                    </Button>
-                </Link>
-            </template>
-        </PageHeader>
+                    </Link>
+                </Button>
+            </div>
+        </header>
 
+        <!-- Búsqueda siempre visible + un solo botón de filtros -->
+        <div class="flex flex-col gap-3">
+            <div class="flex gap-2">
+                <label class="relative min-w-0 flex-1 md:max-w-md">
+                    <span class="sr-only">Buscar activos</span>
+                    <Search
+                        class="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-muted-foreground"
+                    />
+                    <Input
+                        v-model="search"
+                        type="search"
+                        placeholder="Nombre, clave, serie o modelo"
+                        class="h-11 rounded-xl bg-card pr-10 pl-10 text-[15px]"
+                        @update:model-value="applySearch"
+                    />
+                    <button
+                        v-if="search"
+                        type="button"
+                        class="absolute top-1/2 right-1.5 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                        aria-label="Borrar búsqueda"
+                        @click="clearSearch"
+                    >
+                        <X class="size-4" />
+                    </button>
+                </label>
+                <Button
+                    variant="outline"
+                    class="h-11 shrink-0 rounded-xl bg-card px-4"
+                    :aria-label="
+                        activeFiltersCount
+                            ? `Filtrar (${activeFiltersCount} activos)`
+                            : 'Filtrar'
+                    "
+                    @click="filtersOpen = true"
+                >
+                    <SlidersHorizontal class="size-4" />
+                    <span class="hidden sm:inline">Filtrar</span>
+                    <span
+                        v-if="activeFiltersCount"
+                        class="flex size-5 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground tabular-nums"
+                        >{{ activeFiltersCount }}</span
+                    >
+                </Button>
+            </div>
+
+            <ul v-if="activeChips.length" class="flex flex-wrap gap-2">
+                <li v-for="chip in activeChips" :key="chip.key">
+                    <button
+                        type="button"
+                        class="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary/10 pr-2.5 pl-3.5 text-sm font-medium text-primary hover:bg-primary/15"
+                        :aria-label="`Quitar filtro ${chip.label}`"
+                        @click="removeFilter(chip.key)"
+                    >
+                        {{ chip.label }}
+                        <X class="size-3.5" />
+                    </button>
+                </li>
+                <li>
+                    <button
+                        type="button"
+                        class="inline-flex h-9 items-center px-2 text-sm text-muted-foreground hover:text-foreground"
+                        @click="clearFilters"
+                    >
+                        Limpiar
+                    </button>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Barra de selección para etiquetas QR -->
         <div
             v-if="qrMode"
-            class="flex flex-col gap-3 rounded-xl border border-primary/30 bg-accent/40 p-3 sm:flex-row sm:items-center sm:justify-between"
+            class="flex flex-col gap-3 rounded-2xl border border-primary/30 bg-primary/[0.04] p-3 sm:flex-row sm:items-center sm:justify-between"
         >
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-x-1 gap-y-2 text-sm">
+                <span class="px-2 font-medium text-foreground tabular-nums">
+                    {{ selectedCount }} seleccionados
+                </span>
                 <Button
                     variant="ghost"
-                    size="sm"
+                    class="h-9 rounded-lg"
                     @click="
                         allOnPageSelected ? clearSelection() : selectAllOnPage()
                     "
                 >
-                    <component
-                        :is="allOnPageSelected ? CheckSquare : Square"
-                        class="mr-1 size-4"
-                    />
-                    Seleccionar página
-                </Button>
-                <Button variant="ghost" size="sm" @click="selectAllFiltered">
-                    <CheckSquare class="mr-1 size-4" />
-                    Seleccionar los {{ assets.total }} resultados
+                    {{ allOnPageSelected ? 'Quitar página' : 'Toda la página' }}
                 </Button>
                 <Button
+                    v-if="selectionMode !== 'all_filtered'"
                     variant="ghost"
-                    size="sm"
-                    :disabled="selectedCount === 0"
+                    class="h-9 rounded-lg"
+                    @click="selectAllFiltered"
+                >
+                    Los {{ assets.total }}
+                </Button>
+                <Button
+                    v-if="selectedCount"
+                    variant="ghost"
+                    class="h-9 rounded-lg text-muted-foreground"
                     @click="clearSelection"
                 >
-                    Limpiar selección
+                    Limpiar
                 </Button>
-                <span class="text-sm text-muted-foreground">
-                    {{ selectedCount }} seleccionados
-                    <template v-if="selectionMode === 'all_filtered'"
-                        >(todos los resultados filtrados)</template
-                    >
-                </span>
             </div>
-            <div class="flex flex-wrap gap-2">
+            <div class="flex gap-2">
                 <Button
-                    variant="outline"
-                    size="sm"
+                    variant="ghost"
+                    class="h-11 rounded-xl"
                     :disabled="selectedCount === 0"
                     @click="downloadQrZip"
                 >
-                    <FileArchive class="mr-1 size-4" />
-                    Descargar QR (.zip)
+                    <FileArchive class="size-4" />
+                    QR (.zip)
                 </Button>
                 <Button
-                    size="sm"
+                    class="h-11 flex-1 rounded-xl sm:flex-none"
                     :disabled="selectedCount === 0"
                     @click="sizeDialogOpen = true"
                 >
-                    <Download class="mr-1 size-4" />
-                    Generar etiquetas ({{ selectedCount }})
+                    <QrCode class="size-4" />
+                    Generar etiquetas
                 </Button>
             </div>
         </div>
@@ -543,127 +692,67 @@ function downloadQrZip() {
             @confirm="generateLabels"
         />
 
-        <FilterBar
-            :search="search"
-            search-placeholder="Buscar por clave, dispositivo, serie o modelo..."
-            :active-filters-count="activeFiltersCount"
-            @update:search="applySearch"
-            @clear="clearFilters"
-        >
-            <Combobox
-                v-model="filterState.company_id"
-                :options="companyComboOptions"
-                placeholder="Empresa"
-                search-placeholder="Buscar empresa..."
-                class="w-full lg:w-40"
-                @update:model-value="onCompanyFilterChange"
-            />
-            <Combobox
-                v-model="filterState.branch_id"
-                :options="branchComboOptions"
-                placeholder="Sucursal"
-                search-placeholder="Buscar sucursal..."
-                class="w-full lg:w-40"
-                @update:model-value="onBranchFilterChange"
-            />
-            <Combobox
-                v-model="filterState.department_id"
-                :options="departmentComboOptions"
-                placeholder="Área"
-                search-placeholder="Buscar área..."
-                class="w-full lg:w-40"
-                @update:model-value="applyFilters"
-            />
-            <Combobox
-                v-model="filterState.asset_type_id"
-                :options="assetTypeComboOptions"
-                placeholder="Tipo"
-                search-placeholder="Buscar tipo..."
-                class="w-full lg:w-40"
-                @update:model-value="applyFilters"
-            />
-            <Combobox
-                v-model="filterState.brand_id"
-                :options="brandComboOptions"
-                placeholder="Marca"
-                search-placeholder="Buscar marca..."
-                class="w-full lg:w-40"
-                @update:model-value="applyFilters"
-            />
-            <Combobox
-                v-model="filterState.responsible_id"
-                :options="responsibleComboOptions"
-                placeholder="Responsable"
-                search-placeholder="Buscar responsable..."
-                class="w-full lg:w-44"
-                @update:model-value="applyFilters"
-            />
-            <Combobox
-                v-model="filterState.status"
-                :options="statusComboOptions"
-                placeholder="Estatus"
-                search-placeholder="Buscar estatus..."
-                class="w-full lg:w-36"
-                @update:model-value="applyFilters"
-            />
-            <Select
-                v-model="filterState.in_inventory"
-                @update:model-value="applyFilters"
-            >
-                <SelectTrigger class="w-full lg:w-40"
-                    ><SelectValue placeholder="Inventario"
-                /></SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="all">Inventario: todos</SelectItem>
-                    <SelectItem value="1">En inventario</SelectItem>
-                    <SelectItem value="0">Dados de baja</SelectItem>
-                </SelectContent>
-            </Select>
-        </FilterBar>
-
-        <EmptyState
+        <!-- Vacío -->
+        <div
             v-if="assets.data.length === 0"
-            :icon="Boxes"
-            title="Todavía no hay activos registrados"
-            description="Empieza registrando el primer dispositivo del inventario."
+            class="flex flex-col items-center gap-4 rounded-[20px] border border-dashed border-border px-6 py-16 text-center"
         >
-            <template #action>
-                <Link href="/activos/crear">
-                    <Button>
-                        <Plus class="mr-1 size-4" />
-                        Registrar activo
-                    </Button>
-                </Link>
+            <span
+                class="flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground"
+            >
+                <Boxes class="size-6" />
+            </span>
+            <template v-if="search || activeFiltersCount">
+                <p class="text-muted-foreground">
+                    Nada coincide con la búsqueda.
+                </p>
+                <Button
+                    variant="ghost"
+                    class="h-11 rounded-xl"
+                    @click="clearFilters"
+                >
+                    Quitar filtros
+                </Button>
             </template>
-        </EmptyState>
+            <template v-else>
+                <p class="text-muted-foreground">Aún no hay activos.</p>
+                <Button as-child class="h-11 rounded-xl px-6">
+                    <Link href="/activos/crear">
+                        <Plus class="size-4" />
+                        Nuevo activo
+                    </Link>
+                </Button>
+            </template>
+        </div>
 
         <template v-else>
-            <!-- Galería de tarjetas con foto (vista por defecto) -->
-            <div
-                v-if="viewMode === 'cards'"
-                class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
-            >
-                <AssetCard
+            <!-- Celular: tarjetas -->
+            <ul class="flex flex-col gap-2 md:hidden">
+                <li
                     v-for="asset in assets.data"
                     :key="asset.id"
-                    :asset="asset"
-                    :selectable="qrMode"
-                    :selected="isSelected(asset.id)"
-                    @toggle-select="toggleSelect"
-                />
-            </div>
+                    class="min-w-0"
+                >
+                    <AssetCard
+                        :asset="asset"
+                        :selectable="qrMode"
+                        :selected="isSelected(asset.id)"
+                        @toggle-select="toggleSelect"
+                    />
+                </li>
+            </ul>
 
-            <!-- Tabla (vista opcional, más densa) -->
+            <!-- Escritorio: tabla limpia -->
             <div
-                v-else
-                class="overflow-x-auto rounded-xl border border-border bg-card"
+                class="hidden overflow-hidden rounded-[20px] border border-border bg-card md:block"
             >
                 <Table>
                     <TableHeader>
-                        <TableRow>
-                            <TableHead v-if="qrMode" class="w-10">
+                        <TableRow class="hover:bg-transparent">
+                            <TableHead v-if="qrMode" class="w-12 pl-5">
                                 <Checkbox
                                     :model-value="allOnPageSelected"
+                                    aria-label="Seleccionar página"
                                     @update:model-value="
                                         allOnPageSelected
                                             ? clearSelection()
@@ -671,16 +760,23 @@ function downloadQrZip() {
                                     "
                                 />
                             </TableHead>
-                            <TableHead>Clave</TableHead>
-                            <TableHead>Dispositivo</TableHead>
-                            <TableHead>Empresa</TableHead>
-                            <TableHead>Sucursal</TableHead>
-                            <TableHead>Área</TableHead>
-                            <TableHead>Marca</TableHead>
-                            <TableHead>Serie</TableHead>
-                            <TableHead>Responsable</TableHead>
-                            <TableHead>Estado</TableHead>
-                            <TableHead>Última revisión</TableHead>
+                            <TableHead
+                                class="h-11 font-normal text-muted-foreground"
+                                :class="!qrMode && 'pl-5'"
+                                >Activo</TableHead
+                            >
+                            <TableHead
+                                class="h-11 font-normal text-muted-foreground"
+                                >Clave</TableHead
+                            >
+                            <TableHead
+                                class="h-11 font-normal text-muted-foreground"
+                                >Estado</TableHead
+                            >
+                            <TableHead
+                                class="h-11 pr-5 font-normal text-muted-foreground"
+                                >Responsable</TableHead
+                            >
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -689,7 +785,9 @@ function downloadQrZip() {
                             :key="asset.id"
                             class="cursor-pointer"
                             :class="
-                                qrMode && isSelected(asset.id) && 'bg-accent/40'
+                                qrMode &&
+                                isSelected(asset.id) &&
+                                'bg-primary/[0.04]'
                             "
                             @click="
                                 qrMode
@@ -701,51 +799,235 @@ function downloadQrZip() {
                         >
                             <TableCell
                                 v-if="qrMode"
+                                class="pl-5"
                                 @click.stop="toggleSelect(asset.id)"
                             >
-                                <Checkbox :model-value="isSelected(asset.id)" />
+                                <Checkbox
+                                    :model-value="isSelected(asset.id)"
+                                    :aria-label="`Seleccionar ${asset.name}`"
+                                />
                             </TableCell>
-                            <TableCell class="font-mono text-sm">{{
-                                asset.internal_code
-                            }}</TableCell>
-                            <TableCell class="font-medium text-foreground">{{
-                                asset.name
-                            }}</TableCell>
-                            <TableCell>{{ asset.company?.name }}</TableCell>
-                            <TableCell>{{ asset.branch?.name }}</TableCell>
-                            <TableCell>{{
-                                asset.department?.name ?? '—'
-                            }}</TableCell>
-                            <TableCell>{{
-                                asset.brand?.name ?? '—'
-                            }}</TableCell>
-                            <TableCell class="text-sm text-muted-foreground">{{
-                                asset.serial_number ?? '—'
-                            }}</TableCell>
-                            <TableCell>{{
-                                asset.currentResponsible?.full_name ?? '—'
-                            }}</TableCell>
+                            <TableCell
+                                class="py-2.5"
+                                :class="!qrMode && 'pl-5'"
+                            >
+                                <div class="flex min-w-0 items-center gap-3">
+                                    <div
+                                        class="size-11 shrink-0 overflow-hidden rounded-xl bg-muted"
+                                    >
+                                        <img
+                                            v-if="asset.photo_url"
+                                            :src="asset.photo_url"
+                                            alt=""
+                                            loading="lazy"
+                                            class="size-full object-cover"
+                                        />
+                                        <div
+                                            v-else
+                                            class="flex size-full items-center justify-center text-muted-foreground/50"
+                                        >
+                                            <Camera class="size-4" />
+                                        </div>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <Link
+                                            :href="`/activos/${asset.public_id}`"
+                                            class="block max-w-[28rem] truncate font-medium text-foreground hover:underline"
+                                            @click.stop
+                                            >{{ asset.name }}</Link
+                                        >
+                                        <p
+                                            class="max-w-[28rem] truncate text-sm text-muted-foreground"
+                                        >
+                                            {{
+                                                [
+                                                    asset.assetType?.name,
+                                                    asset.branch?.name,
+                                                ]
+                                                    .filter(Boolean)
+                                                    .join(' · ')
+                                            }}
+                                        </p>
+                                    </div>
+                                </div>
+                            </TableCell>
+                            <TableCell
+                                class="font-mono text-[13px] text-muted-foreground"
+                                >{{ asset.internal_code }}</TableCell
+                            >
                             <TableCell>
                                 <StatusBadge
                                     v-if="asset.status"
                                     :label="asset.status.label"
                                     :color="asset.status.color"
+                                    class="rounded-full"
                                 />
                             </TableCell>
-                            <TableCell class="text-sm text-muted-foreground">{{
-                                asset.last_reviewed_at ?? '—'
-                            }}</TableCell>
+                            <TableCell class="pr-5">
+                                <div
+                                    v-if="asset.currentResponsible"
+                                    class="flex min-w-0 items-center gap-2.5"
+                                >
+                                    <span
+                                        class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary"
+                                        aria-hidden="true"
+                                        >{{
+                                            initials(
+                                                asset.currentResponsible
+                                                    .full_name,
+                                            )
+                                        }}</span
+                                    >
+                                    <span class="max-w-[14rem] truncate">{{
+                                        asset.currentResponsible.full_name
+                                    }}</span>
+                                </div>
+                                <span v-else class="text-muted-foreground"
+                                    >Sin asignar</span
+                                >
+                            </TableCell>
                         </TableRow>
                     </TableBody>
                 </Table>
             </div>
 
-            <div class="flex items-center justify-between">
-                <p class="text-sm text-muted-foreground">
-                    {{ assets.total }} activos encontrados
-                </p>
-                <Pager :links="assets.links" />
-            </div>
+            <Pager :links="assets.links" />
         </template>
     </div>
+
+    <!-- Filtros: hoja inferior en el celular, panel lateral en escritorio -->
+    <Sheet v-model:open="filtersOpen">
+        <SheetContent
+            :side="isDesktop ? 'right' : 'bottom'"
+            class="flex max-h-[88svh] flex-col gap-0 overflow-hidden md:max-h-none md:w-[380px] md:max-w-[380px]"
+            :class="!isDesktop && 'rounded-t-[1.75rem]'"
+        >
+            <SheetHeader class="border-b border-border px-5 py-4">
+                <SheetTitle class="text-lg tracking-[-0.02em]"
+                    >Filtrar</SheetTitle
+                >
+                <SheetDescription class="sr-only"
+                    >Los cambios se aplican al momento.</SheetDescription
+                >
+            </SheetHeader>
+            <div class="flex flex-1 flex-col gap-4 overflow-y-auto px-5 py-5">
+                <div class="grid gap-1.5">
+                    <span class="text-sm text-muted-foreground">Estado</span>
+                    <Combobox
+                        v-model="filterState.status"
+                        :options="statusComboOptions"
+                        placeholder="Estado"
+                        search-placeholder="Buscar estado…"
+                        class="h-11 rounded-xl"
+                        @update:model-value="applyFilters"
+                    />
+                </div>
+                <div class="grid gap-1.5">
+                    <span class="text-sm text-muted-foreground">Tipo</span>
+                    <Combobox
+                        v-model="filterState.asset_type_id"
+                        :options="assetTypeComboOptions"
+                        placeholder="Tipo"
+                        search-placeholder="Buscar tipo…"
+                        class="h-11 rounded-xl"
+                        @update:model-value="applyFilters"
+                    />
+                </div>
+                <div class="grid gap-1.5">
+                    <span class="text-sm text-muted-foreground"
+                        >Responsable</span
+                    >
+                    <Combobox
+                        v-model="filterState.responsible_id"
+                        :options="responsibleComboOptions"
+                        placeholder="Responsable"
+                        search-placeholder="Buscar responsable…"
+                        class="h-11 rounded-xl"
+                        @update:model-value="applyFilters"
+                    />
+                </div>
+                <div class="grid gap-1.5">
+                    <span class="text-sm text-muted-foreground">Empresa</span>
+                    <Combobox
+                        v-model="filterState.company_id"
+                        :options="companyComboOptions"
+                        placeholder="Empresa"
+                        search-placeholder="Buscar empresa…"
+                        class="h-11 rounded-xl"
+                        @update:model-value="onCompanyFilterChange"
+                    />
+                </div>
+                <div class="grid gap-1.5">
+                    <span class="text-sm text-muted-foreground">Sucursal</span>
+                    <Combobox
+                        v-model="filterState.branch_id"
+                        :options="branchComboOptions"
+                        placeholder="Sucursal"
+                        search-placeholder="Buscar sucursal…"
+                        class="h-11 rounded-xl"
+                        @update:model-value="onBranchFilterChange"
+                    />
+                </div>
+                <div class="grid gap-1.5">
+                    <span class="text-sm text-muted-foreground">Área</span>
+                    <Combobox
+                        v-model="filterState.department_id"
+                        :options="departmentComboOptions"
+                        placeholder="Área"
+                        search-placeholder="Buscar área…"
+                        class="h-11 rounded-xl"
+                        @update:model-value="applyFilters"
+                    />
+                </div>
+                <div class="grid gap-1.5">
+                    <span class="text-sm text-muted-foreground">Marca</span>
+                    <Combobox
+                        v-model="filterState.brand_id"
+                        :options="brandComboOptions"
+                        placeholder="Marca"
+                        search-placeholder="Buscar marca…"
+                        class="h-11 rounded-xl"
+                        @update:model-value="applyFilters"
+                    />
+                </div>
+                <div class="grid gap-1.5">
+                    <span class="text-sm text-muted-foreground"
+                        >Inventario</span
+                    >
+                    <Select
+                        v-model="filterState.in_inventory"
+                        @update:model-value="applyFilters"
+                    >
+                        <SelectTrigger class="h-11! w-full rounded-xl"
+                            ><SelectValue placeholder="Inventario"
+                        /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">Todos</SelectItem>
+                            <SelectItem value="1">En inventario</SelectItem>
+                            <SelectItem value="0">Dados de baja</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+            </div>
+            <div
+                class="flex gap-2 border-t border-border px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+            >
+                <Button
+                    variant="ghost"
+                    class="h-11 rounded-xl"
+                    :disabled="!activeFiltersCount"
+                    @click="clearFilters"
+                >
+                    Limpiar
+                </Button>
+                <Button
+                    class="h-11 flex-1 rounded-xl"
+                    @click="filtersOpen = false"
+                >
+                    Ver {{ assets.total }}
+                    {{ assets.total === 1 ? 'activo' : 'activos' }}
+                </Button>
+            </div>
+        </SheetContent>
+    </Sheet>
 </template>

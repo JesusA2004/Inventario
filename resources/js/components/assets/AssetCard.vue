@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { ImageOff } from '@lucide/vue';
+import { Camera } from '@lucide/vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { AssetListItem } from '@/types/assets';
 
+/**
+ * Tarjeta de activo para el celular: foto a la izquierda, nombre, clave y
+ * estado. En modo selección (etiquetas QR) el toque marca en vez de abrir.
+ */
 withDefaults(
     defineProps<{
         asset: AssetListItem;
@@ -23,78 +27,60 @@ defineEmits<{
 </script>
 
 <template>
-    <Link
-        :href="`/activos/${asset.public_id}`"
-        class="group relative flex flex-col overflow-hidden rounded-xl border bg-card shadow-sm transition-all hover:-translate-y-1 hover:shadow-lg active:scale-[0.99]"
+    <component
+        :is="selectable ? 'button' : Link"
+        v-bind="
+            selectable
+                ? { type: 'button', 'aria-pressed': selected }
+                : { href: `/activos/${asset.public_id}` }
+        "
+        class="flex w-full items-center gap-3 rounded-2xl border bg-card p-2.5 pr-3 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:bg-muted/60"
         :class="
             selectable && selected
-                ? 'border-primary ring-1 ring-primary'
+                ? 'border-primary bg-primary/[0.04]'
                 : 'border-border'
         "
+        @click="selectable && $emit('toggle-select', asset.id)"
     >
-        <button
-            v-if="selectable"
-            type="button"
-            class="absolute top-2 right-2 z-10 rounded-md bg-card/90 p-0.5 shadow-sm backdrop-blur"
-            @click.stop.prevent="$emit('toggle-select', asset.id)"
+        <div
+            class="relative size-16 shrink-0 overflow-hidden rounded-xl bg-muted"
         >
-            <Checkbox :model-value="selected" />
-        </button>
-
-        <!-- Miniatura cuadrada: foto real si existe, si no un ícono neutro -->
-        <div class="relative aspect-square w-full overflow-hidden bg-muted">
             <img
                 v-if="asset.photo_url"
                 :src="asset.photo_url"
                 :alt="asset.name"
                 loading="lazy"
-                class="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+                class="size-full object-cover"
             />
             <div
                 v-else
-                class="flex size-full flex-col items-center justify-center gap-1.5 text-muted-foreground/60"
+                class="flex size-full items-center justify-center text-muted-foreground/60"
             >
-                <ImageOff class="size-8" />
-                <span class="text-[11px]">Sin foto</span>
+                <Camera class="size-5" />
             </div>
+        </div>
+
+        <div class="min-w-0 flex-1 space-y-1">
+            <p class="truncate font-medium text-foreground">
+                {{ asset.name }}
+            </p>
+            <p class="truncate font-mono text-[13px] text-muted-foreground">
+                {{ asset.internal_code }}
+            </p>
             <StatusBadge
                 v-if="asset.status"
                 :label="asset.status.label"
                 :color="asset.status.color"
-                class="absolute bottom-2 left-2 shadow-sm"
+                class="rounded-full"
             />
         </div>
 
-        <div class="flex flex-1 flex-col gap-2 p-3">
-            <div class="min-w-0">
-                <p class="truncate text-sm font-medium text-foreground">
-                    {{ asset.name }}
-                </p>
-                <p class="font-mono text-xs text-muted-foreground">
-                    {{ asset.internal_code }}
-                </p>
-            </div>
-
-            <div class="space-y-0.5 text-xs text-muted-foreground">
-                <p class="truncate">
-                    {{ asset.company?.name }} · {{ asset.branch?.name }}
-                </p>
-                <p v-if="asset.department" class="truncate">
-                    {{ asset.department.name }}
-                </p>
-            </div>
-
-            <div class="mt-auto border-t border-border pt-2 text-xs">
-                <p
-                    v-if="asset.currentResponsible"
-                    class="truncate text-foreground"
-                >
-                    {{ asset.currentResponsible.full_name }}
-                </p>
-                <p v-else class="text-muted-foreground italic">
-                    Sin responsable
-                </p>
-            </div>
-        </div>
-    </Link>
+        <Checkbox
+            v-if="selectable"
+            :model-value="selected"
+            tabindex="-1"
+            aria-hidden="true"
+            class="pointer-events-none size-5 shrink-0"
+        />
+    </component>
 </template>
