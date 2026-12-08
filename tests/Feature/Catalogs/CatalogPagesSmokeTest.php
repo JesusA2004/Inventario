@@ -19,63 +19,54 @@ test('catalog index pages render for a superadmin', function (string $url) {
 
     $this->actingAs($user)->get($url)->assertOk();
 })->with([
-    '/empresas',
-    '/sucursales',
-    '/areas',
     '/marcas',
     '/tipos-activo',
-    '/responsables',
 ]);
 
-test('a company can be created, updated and deleted', function () {
+// Empresas, sucursales, áreas y responsables vienen de People y se consultan
+// en /organizacion; sus listados viejos sólo redirigen.
+test('the People-owned catalog lists redirect to Organización', function (string $url, string $tab) {
     $user = User::factory()->create();
     $user->assignRole('superadministrador');
 
-    $this->actingAs($user)->post('/empresas', [
-        'name' => 'MR LANA',
-        'code' => 'CML',
-        'active' => true,
-    ])->assertRedirect();
+    $this->actingAs($user)->get($url)->assertRedirect("/organizacion?tab={$tab}");
+})->with([
+    ['/empresas', 'empresas'],
+    ['/sucursales', 'sucursales'],
+    ['/areas', 'areas'],
+    ['/responsables', 'personas'],
+]);
 
-    $company = Company::query()->where('code', 'CML')->firstOrFail();
-
-    $this->actingAs($user)->put("/empresas/{$company->id}", [
-        'name' => 'MR LANA',
-        'code' => 'CML',
-        'active' => false,
-    ])->assertRedirect();
-
-    expect($company->fresh()->active)->toBeFalse();
-
-    $this->actingAs($user)->delete("/empresas/{$company->id}")->assertRedirect();
-
-    expect(Company::query()->find($company->id))->toBeNull();
-});
-
-test('a company with a related branch cannot be deleted', function () {
-    $user = User::factory()->create();
-    $user->assignRole('superadministrador');
-
-    $company = Company::create(['name' => 'MR LANA', 'code' => 'CML', 'active' => true]);
-    Branch::create(['company_id' => $company->id, 'name' => 'Corporativo', 'code' => 'CORP', 'active' => true]);
-
-    $this->actingAs($user)->delete("/empresas/{$company->id}")->assertRedirect();
-
-    expect(Company::query()->find($company->id))->not->toBeNull();
-});
-
-test('a branch can be created, updated and deleted', function () {
+test('companies cannot be created, edited or deleted from the app', function () {
     $user = User::factory()->create();
     $user->assignRole('superadministrador');
 
     $company = Company::create(['name' => 'MR LANA', 'code' => 'CML', 'active' => true]);
 
-    $this->actingAs($user)->post('/sucursales', [
+    $this->actingAs($user)->post('/empresas', ['name' => 'Otra', 'code' => 'OTR', 'active' => true])
+        ->assertMethodNotAllowed();
+    $this->actingAs($user)->put("/empresas/{$company->id}", ['name' => 'Cambiada', 'code' => 'CML', 'active' => false])
+        ->assertNotFound();
+    $this->actingAs($user)->delete("/empresas/{$company->id}")->assertNotFound();
+
+    expect(Company::query()->count())->toBe(1)
+        ->and($company->fresh()->name)->toBe('MR LANA')
+        ->and($company->fresh()->active)->toBeTrue();
+});
+
+test('a branch can still be quick-created but not edited or deleted', function () {
+    $user = User::factory()->create();
+    $user->assignRole('superadministrador');
+
+    $company = Company::create(['name' => 'MR LANA', 'code' => 'CML', 'active' => true]);
+
+    // Alta rápida desde el formulario de activos (responde JSON).
+    $this->actingAs($user)->postJson('/sucursales', [
         'company_id' => $company->id,
         'name' => 'Corporativo',
         'code' => 'CORP',
         'active' => true,
-    ])->assertRedirect();
+    ])->assertOk()->assertJsonPath('name', 'Corporativo');
 
     $branch = Branch::query()->where('code', 'CORP')->firstOrFail();
 
@@ -84,27 +75,24 @@ test('a branch can be created, updated and deleted', function () {
         'name' => 'Corporativo Norte',
         'code' => 'CORP',
         'active' => true,
-    ])->assertRedirect();
+    ])->assertNotFound();
+    $this->actingAs($user)->delete("/sucursales/{$branch->id}")->assertNotFound();
 
-    expect($branch->fresh()->name)->toBe('Corporativo Norte');
-
-    $this->actingAs($user)->delete("/sucursales/{$branch->id}")->assertRedirect();
-
-    expect(Branch::query()->find($branch->id))->toBeNull();
+    expect($branch->fresh()->name)->toBe('Corporativo');
 });
 
-test('a department can be created, updated and deleted', function () {
+test('a department can still be quick-created but not edited or deleted', function () {
     $user = User::factory()->create();
     $user->assignRole('superadministrador');
 
     $company = Company::create(['name' => 'MR LANA', 'code' => 'CML', 'active' => true]);
 
-    $this->actingAs($user)->post('/areas', [
+    $this->actingAs($user)->postJson('/areas', [
         'company_id' => $company->id,
         'name' => 'Sistemas',
         'code' => 'SIS',
         'active' => true,
-    ])->assertRedirect();
+    ])->assertOk()->assertJsonPath('name', 'Sistemas');
 
     $department = Department::query()->where('code', 'SIS')->firstOrFail();
 
@@ -113,13 +101,10 @@ test('a department can be created, updated and deleted', function () {
         'name' => 'Sistemas y Redes',
         'code' => 'SIS',
         'active' => true,
-    ])->assertRedirect();
+    ])->assertNotFound();
+    $this->actingAs($user)->delete("/areas/{$department->id}")->assertNotFound();
 
-    expect($department->fresh()->name)->toBe('Sistemas y Redes');
-
-    $this->actingAs($user)->delete("/areas/{$department->id}")->assertRedirect();
-
-    expect(Department::query()->find($department->id))->toBeNull();
+    expect($department->fresh()->name)->toBe('Sistemas');
 });
 
 test('a brand can be created, updated and deleted, and duplicate names are rejected', function () {
@@ -159,17 +144,17 @@ test('an asset type can be created, updated and deleted', function () {
     expect(AssetType::query()->find($assetType->id))->toBeNull();
 });
 
-test('a responsible person can be created, updated and deleted', function () {
+test('a responsible person can still be quick-created but not edited or deleted', function () {
     $user = User::factory()->create();
     $user->assignRole('superadministrador');
 
     $company = Company::create(['name' => 'MR LANA', 'code' => 'CML', 'active' => true]);
 
-    $this->actingAs($user)->post('/responsables', [
+    $this->actingAs($user)->postJson('/responsables', [
         'company_id' => $company->id,
         'full_name' => 'Jesús Arizmendi',
         'active' => true,
-    ])->assertRedirect();
+    ])->assertOk()->assertJsonPath('full_name', 'Jesús Arizmendi');
 
     $responsible = ResponsiblePerson::query()->where('full_name', 'Jesús Arizmendi')->firstOrFail();
 
@@ -177,11 +162,11 @@ test('a responsible person can be created, updated and deleted', function () {
         'company_id' => $company->id,
         'full_name' => 'Jesús Arizmendi Maya',
         'active' => true,
-    ])->assertRedirect();
+    ])->assertMethodNotAllowed();
+    $this->actingAs($user)->delete("/responsables/{$responsible->id}")->assertMethodNotAllowed();
 
-    expect($responsible->fresh()->full_name)->toBe('Jesús Arizmendi Maya');
+    // La ficha de solo lectura sigue disponible.
+    $this->actingAs($user)->get("/responsables/{$responsible->id}")->assertOk();
 
-    $this->actingAs($user)->delete("/responsables/{$responsible->id}")->assertRedirect();
-
-    expect(ResponsiblePerson::query()->find($responsible->id))->toBeNull();
+    expect($responsible->fresh()->full_name)->toBe('Jesús Arizmendi');
 });

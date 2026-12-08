@@ -5,14 +5,12 @@ namespace App\Http\Controllers\Catalogs;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Catalogs\BranchRequest;
 use App\Models\Branch;
-use App\Models\Company;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Inertia\Inertia;
-use Inertia\Response;
 
 class BranchController extends Controller implements HasMiddleware
 {
@@ -24,26 +22,16 @@ class BranchController extends Controller implements HasMiddleware
         ];
     }
 
-    public function index(Request $request): Response
+    /**
+     * El listado se consulta ahora en Organización (los datos vienen de
+     * People); esta URL se conserva solo para no romper enlaces guardados.
+     */
+    public function index(Request $request): RedirectResponse
     {
-        $branches = Branch::query()
-            ->with('company:id,name,code')
-            ->withCount('assets')
-            ->when($request->string('q')->toString(), function ($query, $search) {
-                $query->where(function ($inner) use ($search) {
-                    $inner->where('name', 'like', "%{$search}%")
-                        ->orWhere('code', 'like', "%{$search}%");
-                });
-            })
-            ->when($request->integer('company_id'), fn ($query, $companyId) => $query->where('company_id', $companyId))
-            ->orderBy('name')
-            ->get();
-
-        return Inertia::render('branches/Index', [
-            'branches' => $branches,
-            'companies' => Company::query()->active()->orderBy('name')->get(['id', 'name', 'code']),
-            'filters' => $request->only('q', 'company_id'),
-        ]);
+        return to_route('organization.index', array_filter([
+            'tab' => 'sucursales',
+            'q' => $request->string('q')->toString(),
+        ]));
     }
 
     public function store(BranchRequest $request): RedirectResponse|JsonResponse

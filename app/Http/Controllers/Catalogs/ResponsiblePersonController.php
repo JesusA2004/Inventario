@@ -7,9 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Catalogs\ResponsiblePersonRequest;
 use App\Http\Resources\AssetResponsibilityResource;
 use App\Models\AssetResponsibility;
-use App\Models\Branch;
-use App\Models\Company;
-use App\Models\Department;
 use App\Models\ResponsiblePerson;
 use App\Models\User;
 use App\Services\AssetMovementService;
@@ -69,29 +66,16 @@ class ResponsiblePersonController extends Controller implements HasMiddleware
         ]);
     }
 
-    public function index(Request $request): Response
+    /**
+     * El listado se consulta ahora en Organización (los datos vienen de
+     * People); esta URL se conserva solo para no romper enlaces guardados.
+     */
+    public function index(Request $request): RedirectResponse
     {
-        $responsiblePeople = ResponsiblePerson::query()
-            ->with(['company:id,name,code', 'branch:id,name', 'department:id,name'])
-            ->withCount('assetsInCharge')
-            ->when($request->string('q')->toString(), function ($query, $search) {
-                $query->where(function ($inner) use ($search) {
-                    $inner->where('full_name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%")
-                        ->orWhere('numero_empleado', 'like', "%{$search}%");
-                });
-            })
-            ->when($request->integer('company_id'), fn ($query, $companyId) => $query->where('company_id', $companyId))
-            ->orderBy('full_name')
-            ->get();
-
-        return Inertia::render('responsables/Index', [
-            'responsiblePeople' => $responsiblePeople,
-            'companies' => Company::query()->active()->orderBy('name')->get(['id', 'name', 'code']),
-            'branches' => Branch::query()->active()->orderBy('name')->get(['id', 'name', 'company_id']),
-            'departments' => Department::query()->active()->orderBy('name')->get(['id', 'name', 'company_id']),
-            'filters' => $request->only('q', 'company_id'),
-        ]);
+        return to_route('organization.index', array_filter([
+            'tab' => 'personas',
+            'q' => $request->string('q')->toString(),
+        ]));
     }
 
     /**

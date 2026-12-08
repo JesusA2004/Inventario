@@ -32,4 +32,5 @@ require __DIR__.'/rounds.php';
 require __DIR__.'/consumables.php';
 require __DIR__.'/maintenance.php';
 require __DIR__.'/integrations.php';
+require __DIR__.'/organization.php';
 require __DIR__.'/public.php';

@@ -11,7 +11,6 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
-use Inertia\Response;
 
 class CompanyController extends Controller implements HasMiddleware
 {
@@ -23,23 +22,16 @@ class CompanyController extends Controller implements HasMiddleware
         ];
     }
 
-    public function index(Request $request): Response
+    /**
+     * El listado se consulta ahora en Organización (los datos vienen de
+     * People); esta URL se conserva solo para no romper enlaces guardados.
+     */
+    public function index(Request $request): RedirectResponse
     {
-        $companies = Company::query()
-            ->withCount(['branches', 'assets'])
-            ->when($request->string('q')->toString(), function ($query, $search) {
-                $query->where(function ($inner) use ($search) {
-                    $inner->where('name', 'like', "%{$search}%")
-                        ->orWhere('code', 'like', "%{$search}%");
-                });
-            })
-            ->orderBy('name')
-            ->get();
-
-        return Inertia::render('companies/Index', [
-            'companies' => $companies,
-            'filters' => $request->only('q'),
-        ]);
+        return to_route('organization.index', array_filter([
+            'tab' => 'empresas',
+            'q' => $request->string('q')->toString(),
+        ]));
     }
 
     public function store(CompanyRequest $request): RedirectResponse

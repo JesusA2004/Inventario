@@ -40,7 +40,11 @@ function updateResponsiblePayload(ResponsiblePerson $responsible, bool $active):
     ];
 }
 
-test('deactivating a responsible returns all their assets to the company', function () {
+// La baja de un responsable ya no se hace desde la app: llega desde People y
+// la procesa la sincronización (ver PeopleIntegrationTest, "una baja en
+// People devuelve los activos al stock"). Aquí se comprueba que la pantalla
+// vieja ya no puede dar de baja ni, por lo tanto, mover activos.
+test('a responsible cannot be deactivated from the app anymore', function () {
     $assets = Asset::factory()->count(2)->create([
         'company_id' => $this->company->id,
         'branch_id' => $this->branch->id,
@@ -50,54 +54,22 @@ test('deactivating a responsible returns all their assets to the company', funct
 
     $this->actingAs($this->user)
         ->put("/responsables/{$this->responsible->id}", updateResponsiblePayload($this->responsible, false))
-        ->assertRedirect();
+        ->assertMethodNotAllowed();
+
+    expect($this->responsible->fresh()->active)->toBeTrue();
 
     foreach ($assets as $asset) {
-        expect($asset->fresh()->current_responsible_id)->toBeNull();
-
-        $movement = $asset->fresh()->movements()->where('type', MovementType::CambioResponsable)->latest()->first();
-        expect($movement)->not->toBeNull();
-        expect($movement->comment)->toContain('Devuelto a la empresa')
-            ->and($movement->comment)->toContain($this->user->name);
+        expect($asset->fresh()->current_responsible_id)->toBe($this->responsible->id)
+            ->and($asset->fresh()->movements()->where('type', MovementType::CambioResponsable)->exists())->toBeFalse();
     }
 });
 
-test('deactivating a responsible with no assets does not fail and logs nothing', function () {
-    $this->actingAs($this->user)
-        ->put("/responsables/{$this->responsible->id}", updateResponsiblePayload($this->responsible, false))
-        ->assertRedirect();
-
-    expect($this->responsible->fresh()->active)->toBeFalse();
-});
-
-test('editing an already inactive responsible without changing active does not re-run the return process', function () {
-    $this->responsible->update(['active' => false]);
-
-    $asset = Asset::factory()->create([
-        'company_id' => $this->company->id,
-        'branch_id' => $this->branch->id,
-        'asset_type_id' => $this->assetType->id,
-        'current_responsible_id' => null,
-    ]);
-
-    // Reasigna manualmente después de la baja (comportamiento normal del
-    // botón "Asignar"): un update posterior del responsable con
-    // active=false de nuevo no debe tocar este activo otra vez.
-    $asset->update(['current_responsible_id' => $this->responsible->id]);
-
-    $this->actingAs($this->user)
-        ->put("/responsables/{$this->responsible->id}", updateResponsiblePayload($this->responsible, false))
-        ->assertRedirect();
-
-    expect($asset->fresh()->current_responsible_id)->toBe($this->responsible->id);
-});
-
-test('reactivating a responsible does not touch any asset', function () {
+test('a responsible cannot be reactivated from the app either', function () {
     $this->responsible->update(['active' => false]);
 
     $this->actingAs($this->user)
         ->put("/responsables/{$this->responsible->id}", updateResponsiblePayload($this->responsible, true))
-        ->assertRedirect();
+        ->assertMethodNotAllowed();
 
-    expect($this->responsible->fresh()->active)->toBeTrue();
+    expect($this->responsible->fresh()->active)->toBeFalse();
 });
