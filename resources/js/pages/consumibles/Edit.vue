@@ -64,7 +64,10 @@ function submit() {
 <template>
     <Head :title="`Editar ${consumible.sku}`" />
 
-    <form class="flex w-full flex-col gap-6 pb-24" @submit.prevent="submit">
+    <form
+        class="flex w-full flex-col gap-5 pb-24 md:gap-6"
+        @submit.prevent="submit"
+    >
         <PageHeader
             :title="`Editar ${consumible.sku}`"
             :description="consumible.nombre"
@@ -78,8 +81,7 @@ function submit() {
         />
 
         <p class="text-xs text-muted-foreground">
-            Las existencias no se editan aquí: usa entradas, salidas o ajustes
-            desde la ficha del consumible para que quede registro en el kárdex.
+            Las existencias se ajustan desde la ficha del consumible.
         </p>
 
         <div

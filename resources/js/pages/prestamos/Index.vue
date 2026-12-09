@@ -168,10 +168,11 @@ function submitCancel() {
 <template>
     <Head title="Préstamos" />
 
-    <div class="flex flex-col gap-6">
+    <div class="flex w-full flex-col gap-5 md:gap-6">
         <PageHeader
             title="Préstamos"
-            description="Entradas y salidas temporales de equipo"
+            description="Salidas temporales de equipo"
+            :count="loans.total"
             help-text="Un préstamo queda vencido cuando pasa la fecha de devolución esperada y sigue en estatus 'Prestado'. Regístralo desde aquí o directamente desde la ficha del activo."
         >
             <template #actions>
@@ -231,7 +232,7 @@ function submitCancel() {
             v-if="loans.data.length === 0"
             :icon="UsersRound"
             title="Todavía no hay préstamos registrados"
-            description="Registra la salida de un equipo para llevar el control de préstamos."
+            description="Registra la salida de un equipo."
         >
             <template #action>
                 <Link href="/prestamos/crear">
@@ -243,11 +244,11 @@ function submitCancel() {
             </template>
         </EmptyState>
 
-        <div v-else class="space-y-3">
+        <div v-else class="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
             <div
                 v-for="loan in loans.data"
                 :key="loan.id"
-                class="rounded-xl border border-border bg-card p-4"
+                class="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
             >
                 <div class="flex items-start justify-between gap-3">
                     <div>
@@ -286,7 +287,8 @@ function submitCancel() {
                                 <Button
                                     variant="ghost"
                                     size="icon"
-                                    class="size-8"
+                                    class="size-10"
+                                    aria-label="Más acciones"
                                 >
                                     <MoreHorizontal class="size-4" />
                                 </Button>

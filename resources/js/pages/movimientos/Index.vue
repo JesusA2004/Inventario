@@ -1,11 +1,26 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
-import { ArrowLeftRight, Link as LinkIcon } from '@lucide/vue';
+import { Head, Link, router } from '@inertiajs/vue3';
+import {
+    ArrowLeftRight,
+    ArrowRight,
+    FileSignature,
+    History,
+    MapPin,
+    PackagePlus,
+    PackageX,
+    Pencil,
+    RotateCcw,
+    SearchCheck,
+    UserRound,
+    UserRoundCheck,
+} from '@lucide/vue';
+import type { LucideIcon } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import Combobox from '@/components/Combobox.vue';
 import DatePicker from '@/components/DatePicker.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import FilterBar from '@/components/FilterBar.vue';
+import IconTile from '@/components/IconTile.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Pager from '@/components/Pager.vue';
 import {
@@ -16,6 +31,8 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import type { Tone } from '@/lib/tones';
+import { cn } from '@/lib/utils';
 import type { Paginated } from '@/types/assets';
 
 type Movement = {
@@ -167,6 +184,31 @@ const activeFiltersCount = computed(
         (to.value ? 1 : 0),
 );
 
+/* Ícono y color por tipo de movimiento: se reconoce sin leer. */
+const movementStyles: Record<string, { icon: LucideIcon; tone: Tone }> = {
+    alta: { icon: PackagePlus, tone: 'mint' },
+    asignacion: { icon: UserRoundCheck, tone: 'sky' },
+    cambio_responsable: { icon: UserRoundCheck, tone: 'sky' },
+    cambio_sucursal: { icon: MapPin, tone: 'peach' },
+    cambio_area: { icon: MapPin, tone: 'peach' },
+    cambio_estado: { icon: SearchCheck, tone: 'lemon' },
+    revision: { icon: SearchCheck, tone: 'lemon' },
+    prestamo: { icon: ArrowLeftRight, tone: 'aqua' },
+    devolucion: { icon: ArrowLeftRight, tone: 'aqua' },
+    baja: { icon: PackageX, tone: 'rose' },
+    reactivacion: { icon: RotateCcw, tone: 'mint' },
+    edicion: { icon: Pencil, tone: 'lilac' },
+    responsiva: { icon: FileSignature, tone: 'aqua' },
+};
+
+function movementIcon(type: string): LucideIcon {
+    return movementStyles[type]?.icon ?? History;
+}
+
+function movementTone(type: string): Tone {
+    return movementStyles[type]?.tone ?? 'slate';
+}
+
 function formatDate(value: string | null): string {
     if (!value) {
         return '—';
@@ -182,15 +224,16 @@ function formatDate(value: string | null): string {
 <template>
     <Head title="Movimientos" />
 
-    <div class="flex flex-col gap-6">
+    <div class="flex w-full flex-col gap-6">
         <PageHeader
             title="Movimientos"
-            description="Historial global de cambios sobre todos los activos"
+            description="Historial de cambios"
+            :count="movements.total"
         />
 
         <FilterBar
             :search="search"
-            search-placeholder="Buscar por clave o nombre del activo..."
+            search-placeholder="Clave o nombre del activo"
             :active-filters-count="activeFiltersCount"
             @update:search="applySearch"
             @clear="clearFilters"
@@ -242,26 +285,114 @@ function formatDate(value: string | null): string {
         <EmptyState
             v-if="movements.data.length === 0"
             :icon="ArrowLeftRight"
-            title="No hay movimientos que coincidan con los filtros"
-            description="Los movimientos se registran automáticamente al crear, editar, prestar o dar de baja un activo."
+            title="Sin movimientos"
+            description="Prueba con otros filtros."
         />
 
         <template v-else>
+            <!-- Celular y tableta: tarjetas -->
+            <ul class="grid gap-3 md:grid-cols-2 xl:hidden">
+                <li v-for="movement in movements.data" :key="movement.id">
+                    <component
+                        :is="movement.asset?.public_id ? Link : 'div'"
+                        :href="
+                            movement.asset?.public_id
+                                ? `/activos/${movement.asset.public_id}`
+                                : undefined
+                        "
+                        :class="
+                            cn(
+                                'flex h-full items-start gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]',
+                                movement.asset?.public_id &&
+                                    'lift focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                            )
+                        "
+                    >
+                        <IconTile
+                            :icon="movementIcon(movement.type.value)"
+                            :tone="movementTone(movement.type.value)"
+                        />
+                        <div class="min-w-0 flex-1 space-y-1">
+                            <div class="flex items-start justify-between gap-2">
+                                <p class="truncate font-medium">
+                                    {{
+                                        movement.asset?.name ??
+                                        movement.type.label
+                                    }}
+                                </p>
+                                <span
+                                    class="shrink-0 text-xs text-muted-foreground tabular-nums"
+                                    >{{ formatDate(movement.created_at) }}</span
+                                >
+                            </div>
+                            <p class="truncate text-sm text-muted-foreground">
+                                <span class="font-medium text-foreground">{{
+                                    movement.type.label
+                                }}</span>
+                                <span v-if="movement.asset">
+                                    ·
+                                    <span class="font-mono text-xs">{{
+                                        movement.asset.internal_code
+                                    }}</span></span
+                                >
+                            </p>
+                            <p
+                                v-if="movement.old_value || movement.new_value"
+                                class="flex min-w-0 items-center gap-1.5 text-xs"
+                            >
+                                <span
+                                    class="truncate text-muted-foreground line-through decoration-muted-foreground/40"
+                                    >{{ movement.old_value ?? '—' }}</span
+                                >
+                                <ArrowRight
+                                    class="size-3 shrink-0 text-muted-foreground"
+                                />
+                                <span class="truncate font-medium">{{
+                                    movement.new_value ?? '—'
+                                }}</span>
+                            </p>
+                            <p
+                                class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"
+                            >
+                                <span class="inline-flex items-center gap-1">
+                                    <UserRound class="size-3.5" />
+                                    {{ movement.user ?? 'Sistema' }}
+                                </span>
+                                <span
+                                    v-if="movement.asset?.branch"
+                                    class="inline-flex min-w-0 items-center gap-1"
+                                >
+                                    <MapPin class="size-3.5 shrink-0" />
+                                    <span class="truncate">{{
+                                        movement.asset.branch
+                                    }}</span>
+                                </span>
+                            </p>
+                            <p
+                                v-if="movement.comment"
+                                class="line-clamp-2 text-xs text-foreground/80"
+                            >
+                                “{{ movement.comment }}”
+                            </p>
+                        </div>
+                    </component>
+                </li>
+            </ul>
+
+            <!-- Escritorio: tabla -->
             <div
-                class="overflow-x-auto rounded-xl border border-border bg-card"
+                class="hidden overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)] xl:block"
             >
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Fecha/hora</TableHead>
+                            <TableHead class="pl-4">Movimiento</TableHead>
                             <TableHead>Activo</TableHead>
-                            <TableHead>Empresa</TableHead>
-                            <TableHead>Sucursal</TableHead>
+                            <TableHead>Ubicación</TableHead>
                             <TableHead>Usuario</TableHead>
-                            <TableHead>Tipo</TableHead>
-                            <TableHead>Anterior</TableHead>
-                            <TableHead>Nuevo</TableHead>
+                            <TableHead>Cambio</TableHead>
                             <TableHead>Comentario</TableHead>
+                            <TableHead class="pr-4 text-right">Fecha</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -269,64 +400,102 @@ function formatDate(value: string | null): string {
                             v-for="movement in movements.data"
                             :key="movement.id"
                         >
-                            <TableCell
-                                class="text-sm whitespace-nowrap text-muted-foreground"
-                                >{{
-                                    formatDate(movement.created_at)
-                                }}</TableCell
-                            >
+                            <TableCell class="pl-4">
+                                <div class="flex items-center gap-2.5">
+                                    <IconTile
+                                        :icon="
+                                            movementIcon(movement.type.value)
+                                        "
+                                        :tone="
+                                            movementTone(movement.type.value)
+                                        "
+                                        size="sm"
+                                    />
+                                    <span
+                                        class="text-sm font-medium whitespace-nowrap"
+                                        >{{ movement.type.label }}</span
+                                    >
+                                </div>
+                            </TableCell>
                             <TableCell>
-                                <a
+                                <Link
                                     v-if="movement.asset?.public_id"
                                     :href="`/activos/${movement.asset.public_id}`"
-                                    class="inline-flex items-center gap-1 font-mono text-sm text-primary hover:underline"
+                                    class="font-mono text-sm text-primary hover:underline dark:text-ring"
                                 >
-                                    <LinkIcon class="size-3" />
                                     {{ movement.asset.internal_code }}
-                                </a>
+                                </Link>
                                 <span v-else class="text-muted-foreground"
                                     >—</span
                                 >
                                 <p
                                     v-if="movement.asset"
-                                    class="text-xs text-muted-foreground"
+                                    class="max-w-56 truncate text-xs text-muted-foreground"
                                 >
                                     {{ movement.asset.name }}
                                 </p>
                             </TableCell>
-                            <TableCell class="text-sm text-muted-foreground">{{
-                                movement.asset?.company ?? '—'
-                            }}</TableCell>
-                            <TableCell class="text-sm text-muted-foreground">{{
-                                movement.asset?.branch ?? '—'
-                            }}</TableCell>
-                            <TableCell class="text-sm text-muted-foreground">{{
-                                movement.user ?? 'Sistema'
-                            }}</TableCell>
+                            <TableCell class="text-sm text-muted-foreground">
+                                <p class="max-w-48 truncate">
+                                    {{ movement.asset?.branch ?? '—' }}
+                                </p>
+                                <p
+                                    v-if="movement.asset?.company"
+                                    class="max-w-48 truncate text-xs"
+                                >
+                                    {{ movement.asset.company }}
+                                </p>
+                            </TableCell>
                             <TableCell
-                                class="text-sm font-medium text-foreground"
-                                >{{ movement.type.label }}</TableCell
+                                class="text-sm whitespace-nowrap text-muted-foreground"
+                                >{{ movement.user ?? 'Sistema' }}</TableCell
                             >
-                            <TableCell
-                                class="max-w-40 truncate text-sm text-muted-foreground"
-                                >{{ movement.old_value ?? '—' }}</TableCell
-                            >
-                            <TableCell
-                                class="max-w-40 truncate text-sm text-muted-foreground"
-                                >{{ movement.new_value ?? '—' }}</TableCell
-                            >
+                            <TableCell class="text-sm">
+                                <div
+                                    v-if="
+                                        movement.old_value || movement.new_value
+                                    "
+                                    class="flex max-w-72 items-center gap-1.5"
+                                >
+                                    <span
+                                        class="truncate text-muted-foreground"
+                                        :title="movement.old_value ?? undefined"
+                                        >{{ movement.old_value ?? '—' }}</span
+                                    >
+                                    <ArrowRight
+                                        class="size-3.5 shrink-0 text-muted-foreground"
+                                    />
+                                    <span
+                                        class="truncate font-medium"
+                                        :title="movement.new_value ?? undefined"
+                                        >{{ movement.new_value ?? '—' }}</span
+                                    >
+                                </div>
+                                <span v-else class="text-muted-foreground"
+                                    >—</span
+                                >
+                            </TableCell>
                             <TableCell
                                 class="max-w-56 truncate text-sm text-muted-foreground"
+                                :title="movement.comment ?? undefined"
                                 >{{ movement.comment ?? '—' }}</TableCell
+                            >
+                            <TableCell
+                                class="pr-4 text-right text-sm whitespace-nowrap text-muted-foreground tabular-nums"
+                                >{{
+                                    formatDate(movement.created_at)
+                                }}</TableCell
                             >
                         </TableRow>
                     </TableBody>
                 </Table>
             </div>
 
-            <div class="flex items-center justify-between">
-                <p class="text-sm text-muted-foreground">
-                    {{ movements.total }} movimientos encontrados
+            <div
+                class="flex flex-col items-center justify-between gap-2 sm:flex-row"
+            >
+                <p class="text-sm text-muted-foreground tabular-nums">
+                    {{ movements.total }} movimientos
                 </p>
                 <Pager :links="movements.links" />
             </div>

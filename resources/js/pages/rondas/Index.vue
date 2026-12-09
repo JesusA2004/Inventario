@@ -2,17 +2,23 @@
 import { Head, Link, router } from '@inertiajs/vue3';
 import {
     CalendarDays,
+    Clock,
     List,
+    MapPin,
     Plus,
     Route as RouteIcon,
     ScanLine,
     Search,
+    Sun,
+    TriangleAlert,
+    UserRound,
     X,
 } from '@lucide/vue';
 import { computed, reactive, ref, watch } from 'vue';
 import Combobox from '@/components/Combobox.vue';
 import DatePicker from '@/components/DatePicker.vue';
 import EmptyState from '@/components/EmptyState.vue';
+import IconTile from '@/components/IconTile.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Pager from '@/components/Pager.vue';
 import { formatFecha, todayIso } from '@/components/rondas/format';
@@ -170,14 +176,15 @@ function programacion(r: RondaResumen): string {
 <template>
     <Head title="Rondas de escaneo" />
 
-    <div class="flex flex-col gap-5">
+    <div class="flex w-full flex-col gap-6">
         <PageHeader
-            title="Rondas de escaneo"
-            description="Recorridos programados para verificar con el QR que cada activo sigue en su lugar"
-            help-text="Cada ronda toma una foto de los activos esperados al programarse. El responsable asignado recorre el lugar escaneando etiquetas; al terminar, lo que no se escaneó queda como no localizado."
+            title="Rondas"
+            description="Recorridos con QR por sucursal"
+            help-text="Cada ronda toma una foto de los activos esperados al programarse. El responsable recorre el lugar escaneando etiquetas; al terminar, lo que no se escaneó queda como no localizado."
+            :count="rondas.total"
         >
             <template v-if="puedeGestionar" #actions>
-                <Button as-child>
+                <Button as-child class="h-11 rounded-xl px-5">
                     <Link href="/rondas/crear">
                         <Plus />
                         Programar ronda
@@ -190,47 +197,58 @@ function programacion(r: RondaResumen): string {
         <section
             v-if="misRondasHoy.length > 0"
             aria-labelledby="mis-rondas"
-            class="rounded-lg border border-border bg-card"
+            class="flex flex-col gap-3"
         >
             <h2
                 id="mis-rondas"
-                class="border-b border-border px-4 py-2 text-xs font-medium tracking-wide text-muted-foreground uppercase"
+                class="flex items-center gap-2 text-lg font-semibold"
             >
+                <IconTile :icon="Sun" tone="lemon" size="sm" />
                 Mis rondas de hoy
             </h2>
-            <ul class="divide-y divide-border">
+            <ul
+                class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+            >
                 <li
                     v-for="r in misRondasHoy"
                     :key="r.id"
-                    class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center"
+                    class="lift flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
                 >
-                    <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-2">
+                    <div class="flex items-start gap-3">
+                        <IconTile :icon="RouteIcon" tone="lemon" />
+                        <div class="min-w-0 flex-1">
                             <Link
                                 :href="`/rondas/${r.id}`"
-                                class="truncate text-sm font-medium hover:underline"
+                                class="block truncate font-semibold hover:underline"
                                 >{{ r.nombre }}</Link
                             >
-                            <StatusBadge
-                                :label="r.estado.label"
-                                :color="r.estado.color"
-                            />
-                        </div>
-                        <p
-                            class="mt-0.5 truncate text-xs text-muted-foreground"
-                        >
-                            <span class="font-mono">{{ r.folio }}</span> ·
-                            {{ r.branch
-                            }}<span v-if="r.department">
-                                · {{ r.department }}</span
+                            <p
+                                class="mt-0.5 flex items-center gap-1 truncate text-sm text-muted-foreground"
                             >
-                            · {{ programacion(r) }}
-                        </p>
+                                <MapPin class="size-3.5 shrink-0" />
+                                <span class="truncate"
+                                    >{{ r.branch
+                                    }}<span v-if="r.department">
+                                        · {{ r.department }}</span
+                                    ></span
+                                >
+                            </p>
+                        </div>
+                        <StatusBadge
+                            :label="r.estado.label"
+                            :color="r.estado.color"
+                        />
                     </div>
-                    <div class="w-full sm:w-44">
-                        <RondaProgreso :totales="r.totales" />
+                    <div class="flex items-center gap-3 text-sm">
+                        <span
+                            class="inline-flex shrink-0 items-center gap-1 text-muted-foreground tabular-nums"
+                        >
+                            <Clock class="size-3.5" />
+                            {{ programacion(r) }}
+                        </span>
+                        <RondaProgreso :totales="r.totales" class="flex-1" />
                     </div>
-                    <Button as-child class="h-11 sm:h-9">
+                    <Button as-child class="h-11 w-full rounded-xl">
                         <Link :href="`/rondas/${r.id}/ejecutar`">
                             <ScanLine />
                             {{ actionLabel(r) }}
@@ -240,69 +258,71 @@ function programacion(r: RondaResumen): string {
             </ul>
         </section>
 
-        <!-- Barra de vista y filtros -->
-        <div class="flex flex-col gap-3">
-            <div class="flex flex-wrap items-center gap-2">
-                <div
-                    class="inline-flex rounded-md border border-border bg-muted/50 p-0.5"
-                    role="tablist"
-                    aria-label="Vista"
+        <!-- Vista y filtros -->
+        <div
+            class="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3 shadow-[var(--shadow-soft)] lg:flex-row lg:flex-wrap lg:items-center"
+        >
+            <div
+                class="inline-flex shrink-0 self-start rounded-xl bg-muted/60 p-1"
+                role="tablist"
+                aria-label="Vista"
+            >
+                <button
+                    type="button"
+                    role="tab"
+                    :aria-selected="vista === 'lista'"
+                    :class="
+                        cn(
+                            'inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm transition-colors',
+                            vista === 'lista'
+                                ? 'bg-background font-medium shadow-xs'
+                                : 'text-muted-foreground hover:text-foreground',
+                        )
+                    "
+                    @click="setVista('lista')"
                 >
-                    <button
-                        type="button"
-                        role="tab"
-                        :aria-selected="vista === 'lista'"
-                        :class="
-                            cn(
-                                'inline-flex h-8 items-center gap-1.5 rounded px-3 text-sm',
-                                vista === 'lista'
-                                    ? 'bg-background font-medium shadow-xs'
-                                    : 'text-muted-foreground hover:text-foreground',
-                            )
-                        "
-                        @click="setVista('lista')"
-                    >
-                        <List class="size-4" /> Lista
-                    </button>
-                    <button
-                        type="button"
-                        role="tab"
-                        :aria-selected="vista === 'calendario'"
-                        :class="
-                            cn(
-                                'inline-flex h-8 items-center gap-1.5 rounded px-3 text-sm',
-                                vista === 'calendario'
-                                    ? 'bg-background font-medium shadow-xs'
-                                    : 'text-muted-foreground hover:text-foreground',
-                            )
-                        "
-                        @click="setVista('calendario')"
-                    >
-                        <CalendarDays class="size-4" /> Calendario
-                    </button>
-                </div>
+                    <List class="size-4" /> Lista
+                </button>
+                <button
+                    type="button"
+                    role="tab"
+                    :aria-selected="vista === 'calendario'"
+                    :class="
+                        cn(
+                            'inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm transition-colors',
+                            vista === 'calendario'
+                                ? 'bg-background font-medium shadow-xs'
+                                : 'text-muted-foreground hover:text-foreground',
+                        )
+                    "
+                    @click="setVista('calendario')"
+                >
+                    <CalendarDays class="size-4" /> Calendario
+                </button>
+            </div>
 
-                <div class="relative min-w-48 flex-1 sm:max-w-64">
-                    <Search
-                        class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-                    />
-                    <Input
-                        v-model="form.q"
-                        type="search"
-                        placeholder="Buscar por folio o nombre"
-                        class="pl-8"
-                        aria-label="Buscar por folio o nombre"
-                    />
-                </div>
+            <div class="relative w-full lg:w-64 lg:flex-none">
+                <Search
+                    class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                />
+                <Input
+                    v-model="form.q"
+                    type="search"
+                    placeholder="Folio o nombre"
+                    class="h-10 pl-9"
+                    aria-label="Buscar por folio o nombre"
+                />
+            </div>
 
+            <div
+                class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-1 lg:flex-wrap lg:items-center"
+            >
                 <NativeSelect
                     v-model="form.estado"
-                    class="w-40"
+                    class="w-full lg:w-40"
                     aria-label="Estado"
                 >
-                    <NativeSelectOption value=""
-                        >Todos los estados</NativeSelectOption
-                    >
+                    <NativeSelectOption value="">Estado</NativeSelectOption>
                     <NativeSelectOption
                         v-for="e in estados"
                         :key="e.value"
@@ -311,35 +331,35 @@ function programacion(r: RondaResumen): string {
                     >
                 </NativeSelect>
 
-                <div class="w-48">
+                <div class="min-w-0 lg:w-48">
                     <Combobox
                         v-model="form.branch_id"
                         :options="sucursalOptions"
-                        placeholder="Todas las sucursales"
+                        placeholder="Sucursal"
                         search-placeholder="Buscar sucursal..."
                         clearable
                     />
                 </div>
 
-                <div v-if="responsables.length > 0" class="w-48">
+                <div v-if="responsables.length > 0" class="min-w-0 lg:w-48">
                     <Combobox
                         v-model="form.responsable_id"
                         :options="responsableOptions"
-                        placeholder="Todos los responsables"
+                        placeholder="Responsable"
                         search-placeholder="Buscar usuario..."
                         clearable
                     />
                 </div>
 
                 <template v-if="vista === 'lista'">
-                    <div class="w-40">
+                    <div class="min-w-0 lg:w-40">
                         <DatePicker
                             v-model="form.desde"
                             placeholder="Desde"
                             from-today
                         />
                     </div>
-                    <div class="w-40">
+                    <div class="min-w-0 lg:w-40">
                         <DatePicker
                             v-model="form.hasta"
                             placeholder="Hasta"
@@ -351,11 +371,11 @@ function programacion(r: RondaResumen): string {
                 <Button
                     v-if="hasFilters"
                     variant="ghost"
-                    size="sm"
+                    class="h-10"
                     @click="clearFilters"
                 >
                     <X />
-                    Limpiar filtros
+                    Limpiar
                 </Button>
             </div>
         </div>
@@ -371,19 +391,15 @@ function programacion(r: RondaResumen): string {
             <EmptyState
                 v-if="rondas.data.length === 0"
                 :icon="RouteIcon"
-                :title="
-                    hasFilters
-                        ? 'Ninguna ronda coincide con los filtros'
-                        : 'Todavía no hay rondas programadas'
-                "
+                :title="hasFilters ? 'Sin coincidencias' : 'Aún no hay rondas'"
                 :description="
                     hasFilters
-                        ? 'Ajusta o limpia los filtros para ver más resultados.'
-                        : 'Programa una ronda para que un responsable recorra una sucursal escaneando los QR de los activos.'
+                        ? 'Ajusta o limpia los filtros.'
+                        : 'Programa la primera para recorrer una sucursal.'
                 "
             >
                 <template v-if="puedeGestionar && !hasFilters" #action>
-                    <Button as-child>
+                    <Button as-child class="h-11 rounded-xl">
                         <Link href="/rondas/crear">
                             <Plus />
                             Programar ronda
@@ -392,115 +408,195 @@ function programacion(r: RondaResumen): string {
                 </template>
             </EmptyState>
 
-            <div
-                v-else
-                class="overflow-x-auto rounded-lg border border-border bg-card"
-            >
-                <table class="w-full text-sm">
-                    <thead>
-                        <tr
-                            class="border-b border-border text-left text-xs text-muted-foreground"
+            <template v-else>
+                <!-- Celular y tableta: tarjetas -->
+                <ul class="grid gap-3 sm:grid-cols-2 lg:hidden">
+                    <li v-for="r in rondas.data" :key="r.id">
+                        <Link
+                            :href="`/rondas/${r.id}`"
+                            class="lift flex h-full flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                         >
-                            <th class="px-3 py-2 font-medium">Folio</th>
-                            <th class="px-3 py-2 font-medium">Ronda</th>
-                            <th
-                                class="hidden px-3 py-2 font-medium md:table-cell"
-                            >
-                                Responsable
-                            </th>
-                            <th class="px-3 py-2 font-medium">Programada</th>
-                            <th class="px-3 py-2 font-medium">Estado</th>
-                            <th
-                                class="hidden w-44 px-3 py-2 font-medium sm:table-cell"
-                            >
-                                Avance
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-border">
-                        <tr
-                            v-for="r in rondas.data"
-                            :key="r.id"
-                            class="cursor-pointer hover:bg-accent/40"
-                            @click="router.visit(`/rondas/${r.id}`)"
-                        >
-                            <td class="px-3 py-2.5 align-top">
-                                <Link
-                                    :href="`/rondas/${r.id}`"
-                                    class="font-mono text-xs whitespace-nowrap text-foreground hover:underline"
-                                    @click.stop
-                                    >{{ r.folio }}</Link
-                                >
-                            </td>
-                            <td class="max-w-72 px-3 py-2.5 align-top">
-                                <p class="truncate font-medium">
-                                    {{ r.nombre }}
-                                </p>
-                                <p
-                                    class="truncate text-xs text-muted-foreground"
-                                >
-                                    {{ r.branch
-                                    }}<span v-if="r.department">
-                                        · {{ r.department }}</span
-                                    ><span
-                                        v-if="r.recurrencia.value !== 'ninguna'"
+                            <div class="flex items-start gap-3">
+                                <IconTile
+                                    :icon="RouteIcon"
+                                    tone="lemon"
+                                    size="sm"
+                                />
+                                <div class="min-w-0 flex-1">
+                                    <p class="truncate font-medium">
+                                        {{ r.nombre }}
+                                    </p>
+                                    <p
+                                        class="truncate text-xs text-muted-foreground"
                                     >
-                                        · {{ r.recurrencia.label }}</span
-                                    >
-                                </p>
-                            </td>
-                            <td
-                                class="hidden px-3 py-2.5 align-top whitespace-nowrap md:table-cell"
-                            >
-                                {{ r.responsable?.name ?? '—' }}
-                            </td>
-                            <td
-                                class="px-3 py-2.5 align-top whitespace-nowrap tabular-nums"
-                            >
-                                {{ programacion(r) }}
-                                <p
-                                    v-if="
-                                        r.fecha_limite &&
-                                        r.fecha_limite !== r.programada_para
-                                    "
-                                    class="text-xs text-muted-foreground"
-                                >
-                                    Límite {{ formatFecha(r.fecha_limite) }}
-                                </p>
-                            </td>
-                            <td class="px-3 py-2.5 align-top">
-                                <div class="flex flex-col items-start gap-1">
-                                    <StatusBadge
-                                        :label="r.estado.label"
-                                        :color="r.estado.color"
-                                    />
-                                    <span
-                                        v-if="
-                                            r.fuera_de_plazo &&
-                                            r.estado.value !== 'vencida' &&
-                                            r.estado.value !== 'cancelada'
-                                        "
-                                        class="text-xs text-amber-700 dark:text-amber-400"
-                                        >Fuera de plazo</span
-                                    >
+                                        <span class="font-mono">{{
+                                            r.folio
+                                        }}</span>
+                                        · {{ r.branch }}
+                                    </p>
                                 </div>
-                            </td>
-                            <td
-                                class="hidden px-3 py-2.5 align-top sm:table-cell"
+                                <StatusBadge
+                                    :label="r.estado.label"
+                                    :color="r.estado.color"
+                                />
+                            </div>
+                            <div
+                                class="flex items-center justify-between gap-2 text-xs text-muted-foreground"
                             >
-                                <RondaProgreso :totales="r.totales" compact />
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+                                <span
+                                    class="inline-flex items-center gap-1 tabular-nums"
+                                >
+                                    <CalendarDays class="size-3.5" />
+                                    {{ programacion(r) }}
+                                </span>
+                                <span
+                                    v-if="r.responsable"
+                                    class="inline-flex min-w-0 items-center gap-1"
+                                >
+                                    <UserRound class="size-3.5 shrink-0" />
+                                    <span class="truncate">{{
+                                        r.responsable.name
+                                    }}</span>
+                                </span>
+                            </div>
+                            <RondaProgreso :totales="r.totales" />
+                            <p
+                                v-if="
+                                    r.fuera_de_plazo &&
+                                    r.estado.value !== 'vencida' &&
+                                    r.estado.value !== 'cancelada'
+                                "
+                                class="inline-flex items-center gap-1 text-xs font-medium text-p-peach-ink"
+                            >
+                                <TriangleAlert class="size-3.5" />
+                                Fuera de plazo
+                            </p>
+                        </Link>
+                    </li>
+                </ul>
+
+                <!-- Escritorio: tabla -->
+                <div
+                    class="hidden overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)] lg:block"
+                >
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr
+                                class="border-b border-border text-left text-xs text-muted-foreground"
+                            >
+                                <th class="px-4 py-3 font-medium">Ronda</th>
+                                <th class="px-4 py-3 font-medium">
+                                    Responsable
+                                </th>
+                                <th class="px-4 py-3 font-medium">
+                                    Programada
+                                </th>
+                                <th class="px-4 py-3 font-medium">Estado</th>
+                                <th class="w-56 px-4 py-3 font-medium">
+                                    Avance
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-border">
+                            <tr
+                                v-for="r in rondas.data"
+                                :key="r.id"
+                                class="cursor-pointer transition-colors hover:bg-p-lemon/50"
+                                @click="router.visit(`/rondas/${r.id}`)"
+                            >
+                                <td class="px-4 py-3">
+                                    <div class="flex items-center gap-3">
+                                        <IconTile
+                                            :icon="RouteIcon"
+                                            tone="lemon"
+                                            size="sm"
+                                        />
+                                        <div class="min-w-0">
+                                            <Link
+                                                :href="`/rondas/${r.id}`"
+                                                class="block truncate font-medium hover:underline"
+                                                @click.stop
+                                                >{{ r.nombre }}</Link
+                                            >
+                                            <p
+                                                class="truncate text-xs text-muted-foreground"
+                                            >
+                                                <span class="font-mono">{{
+                                                    r.folio
+                                                }}</span>
+                                                · {{ r.branch
+                                                }}<span v-if="r.department">
+                                                    · {{ r.department }}</span
+                                                ><span
+                                                    v-if="
+                                                        r.recurrencia.value !==
+                                                        'ninguna'
+                                                    "
+                                                >
+                                                    ·
+                                                    {{
+                                                        r.recurrencia.label
+                                                    }}</span
+                                                >
+                                            </p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-4 py-3 whitespace-nowrap">
+                                    {{ r.responsable?.name ?? '—' }}
+                                </td>
+                                <td
+                                    class="px-4 py-3 whitespace-nowrap tabular-nums"
+                                >
+                                    {{ programacion(r) }}
+                                    <p
+                                        v-if="
+                                            r.fecha_limite &&
+                                            r.fecha_limite !== r.programada_para
+                                        "
+                                        class="text-xs text-muted-foreground"
+                                    >
+                                        Límite
+                                        {{ formatFecha(r.fecha_limite) }}
+                                    </p>
+                                </td>
+                                <td class="px-4 py-3">
+                                    <div
+                                        class="flex flex-col items-start gap-1"
+                                    >
+                                        <StatusBadge
+                                            :label="r.estado.label"
+                                            :color="r.estado.color"
+                                        />
+                                        <span
+                                            v-if="
+                                                r.fuera_de_plazo &&
+                                                r.estado.value !== 'vencida' &&
+                                                r.estado.value !== 'cancelada'
+                                            "
+                                            class="text-xs text-p-peach-ink"
+                                            >Fuera de plazo</span
+                                        >
+                                    </div>
+                                </td>
+                                <td class="px-4 py-3">
+                                    <RondaProgreso
+                                        :totales="r.totales"
+                                        compact
+                                    />
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </template>
 
             <div
                 v-if="rondas.total > 0"
                 class="flex flex-col items-center justify-between gap-2 text-xs text-muted-foreground sm:flex-row"
             >
-                <span
-                    >Mostrando {{ rondas.from }}–{{ rondas.to }} de
+                <span class="tabular-nums"
+                    >{{ rondas.from }}–{{ rondas.to }} de
                     {{ rondas.total }}</span
                 >
                 <Pager :links="rondas.links" />

@@ -1,11 +1,22 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
-import { CheckCircle2, MoreHorizontal, Play } from '@lucide/vue';
+import {
+    CheckCircle2,
+    MoreHorizontal,
+    Pencil,
+    Play,
+    Wrench,
+    XCircle,
+} from '@lucide/vue';
 import { ref } from 'vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import CancelarMantenimientoDialog from '@/components/mantenimiento/CancelarMantenimientoDialog.vue';
 import CompletarMantenimientoSheet from '@/components/mantenimiento/CompletarMantenimientoSheet.vue';
-import { formatDate, formatMoney } from '@/components/mantenimiento/formato';
+import {
+    formatDate,
+    formatMoney,
+    parseLocalDate,
+} from '@/components/mantenimiento/formato';
 import MantenimientoSheet from '@/components/mantenimiento/MantenimientoSheet.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
@@ -24,6 +35,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { statusColorClass } from '@/lib/statusColors';
 import type {
     Mantenimiento,
     MantenimientoOptions,
@@ -37,6 +49,18 @@ withDefaults(
     }>(),
     { showAsset: false },
 );
+
+const mesCorto = new Intl.DateTimeFormat('es-MX', { month: 'short' });
+
+/** Día y mes para el cuadro de fecha de las tarjetas (celular). */
+function fechaPartes(m: Mantenimiento) {
+    const fecha = parseLocalDate(m.realizado_en ?? m.programado_para);
+
+    return {
+        dia: fecha.getDate(),
+        mes: mesCorto.format(fecha).replace('.', ''),
+    };
+}
 
 function abierto(m: Mantenimiento): boolean {
     return m.estado.value === 'programado' || m.estado.value === 'en_proceso';
@@ -81,11 +105,141 @@ function iniciar() {
 </script>
 
 <template>
-    <div class="overflow-x-auto rounded-xl border border-border bg-card">
+    <!-- Celular: tarjetas -->
+    <ul class="grid gap-2.5 sm:grid-cols-2 md:hidden">
+        <li
+            v-for="m in mantenimientos"
+            :key="m.id"
+            class="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3 shadow-[var(--shadow-soft)]"
+        >
+            <div class="flex items-start gap-3">
+                <span
+                    class="grid size-12 shrink-0 place-content-center rounded-xl text-center leading-none"
+                    :class="
+                        statusColorClass(m.vencido ? 'red' : m.estado.color)
+                    "
+                >
+                    <span class="text-lg font-semibold tabular-nums">{{
+                        fechaPartes(m).dia
+                    }}</span>
+                    <span class="text-[11px] font-medium">{{
+                        fechaPartes(m).mes
+                    }}</span>
+                </span>
+                <div class="min-w-0 flex-1">
+                    <Link
+                        v-if="showAsset && m.asset"
+                        :href="`/activos/${m.asset.public_id}`"
+                        class="block truncate font-medium text-foreground hover:underline"
+                        >{{ m.asset.name }}</Link
+                    >
+                    <p
+                        v-else
+                        class="flex items-center gap-1.5 truncate font-medium text-foreground"
+                    >
+                        <Wrench class="size-4 shrink-0 text-ink-3" />
+                        {{ m.tipo.label }}
+                    </p>
+                    <p
+                        class="truncate text-sm text-muted-foreground"
+                        :title="m.solucion ?? m.descripcion ?? undefined"
+                    >
+                        {{
+                            m.solucion ??
+                            m.descripcion ??
+                            m.proveedor ??
+                            formatDate(m.programado_para)
+                        }}
+                    </p>
+                </div>
+                <span
+                    v-if="m.costo !== null && m.costo !== undefined"
+                    class="shrink-0 text-sm font-medium tabular-nums"
+                    >{{ formatMoney(m.costo) }}</span
+                >
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+                <StatusBadge v-if="m.vencido" label="Vencido" color="red" />
+                <StatusBadge
+                    v-if="showAsset"
+                    :label="m.tipo.label"
+                    :color="m.tipo.color"
+                />
+                <StatusBadge :label="m.estado.label" :color="m.estado.color" />
+            </div>
+            <div v-if="options && abierto(m)" class="flex gap-2">
+                <Button
+                    v-if="m.estado.value === 'programado'"
+                    variant="outline"
+                    class="h-11 flex-1 rounded-xl"
+                    @click="abrir(m, 'iniciar')"
+                >
+                    <Play class="size-4" />
+                    Iniciar
+                </Button>
+                <Button
+                    v-else
+                    class="h-11 flex-1 rounded-xl"
+                    @click="abrir(m, 'completar')"
+                >
+                    <CheckCircle2 class="size-4" />
+                    Completar
+                </Button>
+                <DropdownMenu>
+                    <DropdownMenuTrigger as-child>
+                        <Button
+                            variant="ghost"
+                            class="size-11 rounded-xl"
+                            aria-label="Más acciones"
+                        >
+                            <MoreHorizontal class="size-5" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                        align="end"
+                        class="w-60 rounded-2xl p-1.5"
+                    >
+                        <DropdownMenuItem
+                            v-if="m.estado.value === 'programado'"
+                            class="min-h-11 gap-3 rounded-xl px-3"
+                            @click="abrir(m, 'completar')"
+                        >
+                            <CheckCircle2 />
+                            Completar sin iniciar
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            class="min-h-11 gap-3 rounded-xl px-3"
+                            @click="abrir(m, 'editar')"
+                        >
+                            <Pencil />
+                            Editar
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                            variant="destructive"
+                            class="min-h-11 gap-3 rounded-xl px-3"
+                            @click="abrir(m, 'cancelar')"
+                        >
+                            <XCircle />
+                            Cancelar mantenimiento
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </div>
+            <p v-else-if="m.completer" class="text-xs text-muted-foreground">
+                Cerró {{ m.completer }}
+            </p>
+        </li>
+    </ul>
+
+    <!-- Escritorio: tabla -->
+    <div
+        class="hidden overflow-x-auto rounded-[20px] border border-border bg-card shadow-[var(--shadow-soft)] md:block"
+    >
         <Table>
             <TableHeader>
                 <TableRow>
-                    <TableHead class="w-32">Fecha</TableHead>
+                    <TableHead class="w-32 pl-5">Fecha</TableHead>
                     <TableHead v-if="showAsset">Activo</TableHead>
                     <TableHead>Tipo y estado</TableHead>
                     <TableHead class="hidden md:table-cell">Detalle</TableHead>
@@ -106,7 +260,7 @@ function iniciar() {
                     :key="m.id"
                     class="text-sm"
                 >
-                    <TableCell class="py-2 align-top whitespace-nowrap">
+                    <TableCell class="py-2.5 pl-5 align-top whitespace-nowrap">
                         <p class="font-medium text-foreground tabular-nums">
                             {{
                                 formatDate(m.realizado_en ?? m.programado_para)
@@ -229,18 +383,21 @@ function iniciar() {
                                         v-if="m.estado.value === 'programado'"
                                         @click="abrir(m, 'completar')"
                                     >
+                                        <CheckCircle2 />
                                         Completar sin iniciar
                                     </DropdownMenuItem>
                                     <DropdownMenuItem
                                         @click="abrir(m, 'editar')"
                                     >
+                                        <Pencil />
                                         Editar
                                     </DropdownMenuItem>
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem
-                                        class="text-destructive focus:text-destructive"
+                                        variant="destructive"
                                         @click="abrir(m, 'cancelar')"
                                     >
+                                        <XCircle />
                                         Cancelar mantenimiento
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>

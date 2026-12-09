@@ -4,7 +4,7 @@ import AppLogoMark from '@/components/AppLogoMark.vue';
 
 <template>
     <AppLogoMark
-        class="size-9 shrink-0 transition-transform duration-300 group-hover/logo:-rotate-6"
+        class="size-9! shrink-0 transition-transform duration-300 group-hover/logo:-rotate-6"
     />
     <div
         class="ml-0.5 grid flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden"

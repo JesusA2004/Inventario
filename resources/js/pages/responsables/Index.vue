@@ -211,14 +211,11 @@ function destroy() {
 <template>
     <Head title="Responsables" />
 
-    <div class="flex flex-col gap-6">
-        <PageHeader
-            title="Responsables"
-            description="Personas que pueden tener equipo asignado"
-        >
+    <div class="flex w-full flex-col gap-5 md:gap-6">
+        <PageHeader title="Responsables" :count="responsiblePeople.length">
             <template #actions>
-                <Button @click="openCreate">
-                    <Plus class="mr-1 size-4" />
+                <Button class="h-11 rounded-xl px-5" @click="openCreate">
+                    <Plus class="size-4" />
                     Nuevo responsable
                 </Button>
             </template>
@@ -251,7 +248,6 @@ function destroy() {
             v-if="responsiblePeople.length === 0"
             :icon="Users"
             title="Todavía no hay responsables registrados"
-            description="Crea el primer responsable para poder asignarle activos."
         >
             <template #action>
                 <Button @click="openCreate">
@@ -263,7 +259,7 @@ function destroy() {
 
         <div
             v-else
-            class="overflow-x-auto rounded-xl border border-border bg-card"
+            class="overflow-x-auto rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
         >
             <Table>
                 <TableHeader>

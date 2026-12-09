@@ -150,14 +150,11 @@ function destroy() {
 <template>
     <Head title="Empresas" />
 
-    <div class="flex flex-col gap-6">
-        <PageHeader
-            title="Empresas"
-            description="Empresas que participan en el inventario de TI"
-        >
+    <div class="flex w-full flex-col gap-5 md:gap-6">
+        <PageHeader title="Empresas" :count="companies.length">
             <template #actions>
-                <Button @click="openCreate">
-                    <Plus class="mr-1 size-4" />
+                <Button class="h-11 rounded-xl px-5" @click="openCreate">
+                    <Plus class="size-4" />
                     Nueva empresa
                 </Button>
             </template>
@@ -173,7 +170,6 @@ function destroy() {
             v-if="companies.length === 0"
             :icon="Building2"
             title="Todavía no hay empresas registradas"
-            description="Empieza creando la primera empresa para poder capturar sucursales y activos."
         >
             <template #action>
                 <Button @click="openCreate">
@@ -185,7 +181,7 @@ function destroy() {
 
         <div
             v-else
-            class="overflow-x-auto rounded-xl border border-border bg-card"
+            class="overflow-x-auto rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
         >
             <Table>
                 <TableHeader>

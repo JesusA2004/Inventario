@@ -3,16 +3,19 @@ import type { InertiaForm } from '@inertiajs/vue3';
 import {
     AlertTriangle,
     ChevronDown,
+    ClipboardList,
     Cpu,
     Plus,
     ReceiptText,
     Sparkles,
+    TrendingDown,
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import PhotoPicker from '@/components/assets/photos/PhotoPicker.vue';
 import Combobox from '@/components/Combobox.vue';
 import DatePicker from '@/components/DatePicker.vue';
 import HelpTip from '@/components/HelpTip.vue';
+import IconTile from '@/components/IconTile.vue';
 import InputError from '@/components/InputError.vue';
 import ProveedorSelect from '@/components/mantenimiento/ProveedorSelect.vue';
 import QuickCreateAssetTypeDialog from '@/components/QuickCreateAssetTypeDialog.vue';
@@ -369,13 +372,14 @@ function onInvoiceFileChange(event: Event) {
     <div class="asset-form space-y-4">
         <!-- Lo básico: lo único que hace falta para dar de alta un equipo -->
         <section
-            class="space-y-6 rounded-[20px] border border-border bg-card p-4 sm:p-6"
+            class="space-y-6 rounded-[20px] border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-6"
             aria-labelledby="form-basico"
         >
             <h2
                 id="form-basico"
-                class="text-base font-semibold tracking-[-0.02em] text-foreground"
+                class="flex items-center gap-3 text-base font-semibold tracking-[-0.02em] text-foreground"
             >
+                <IconTile :icon="ClipboardList" tone="sky" />
                 Lo básico
             </h2>
 
@@ -388,7 +392,7 @@ function onInvoiceFileChange(event: Event) {
                 />
             </div>
 
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div class="grid gap-2">
                     <Label>Tipo</Label>
                     <div class="flex gap-2">
@@ -512,7 +516,7 @@ function onInvoiceFileChange(event: Event) {
                     <InputError :message="form.errors.status" />
                 </div>
 
-                <div class="grid gap-2 sm:col-span-2">
+                <div class="grid gap-2 sm:col-span-2 lg:col-span-3">
                     <Label>Responsable</Label>
                     <div class="flex gap-2">
                         <Combobox
@@ -546,22 +550,24 @@ function onInvoiceFileChange(event: Event) {
         <!-- Detalles técnicos -->
         <Collapsible
             v-model:open="technicalOpen"
-            class="rounded-[20px] border border-border bg-card"
+            class="rounded-[20px] border border-border bg-card shadow-[var(--shadow-soft)]"
         >
             <CollapsibleTrigger
-                class="flex min-h-16 w-full items-center gap-3 rounded-[20px] p-4 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:px-6"
+                class="group/trigger flex min-h-16 w-full items-center gap-3 rounded-[20px] p-4 text-left transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:px-6"
             >
-                <span
-                    class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground"
-                >
-                    <Cpu class="size-5" />
-                </span>
+                <IconTile
+                    :icon="Cpu"
+                    tone="lilac"
+                    class="group-hover/trigger:scale-105 group-hover/trigger:-rotate-3"
+                />
                 <span class="min-w-0 flex-1">
                     <span class="block font-semibold text-foreground">
                         Detalles técnicos
                     </span>
-                    <span class="block truncate text-sm text-muted-foreground">
-                        Marca, modelo, serie, área y notas
+                    <span
+                        class="hidden truncate text-sm text-muted-foreground sm:block"
+                    >
+                        Marca, modelo, serie y notas
                     </span>
                 </span>
                 <ChevronDown
@@ -715,41 +721,45 @@ function onInvoiceFileChange(event: Event) {
                         />
                     </div>
 
-                    <div class="grid gap-2 sm:col-span-2 lg:col-span-3">
-                        <Label for="asset-specs">Especificaciones</Label>
-                        <Textarea
-                            id="asset-specs"
-                            v-model="form.specifications"
-                            rows="2"
-                            placeholder="Core i5, 16 GB RAM, 512 GB SSD"
-                            class="rounded-xl"
-                        />
-                    </div>
-                    <div class="grid gap-2 sm:col-span-2 lg:col-span-3">
-                        <Label for="asset-components">
-                            Incluye
-                            <HelpTip
-                                text="Accesorios que se entregan con el equipo. Para darles seguimiento con su propio QR, regístralos como piezas."
+                    <div
+                        class="grid gap-4 sm:col-span-2 lg:col-span-3 lg:grid-cols-3"
+                    >
+                        <div class="grid gap-2">
+                            <Label for="asset-specs">Especificaciones</Label>
+                            <Textarea
+                                id="asset-specs"
+                                v-model="form.specifications"
+                                rows="2"
+                                placeholder="Core i5, 16 GB RAM, 512 GB SSD"
+                                class="rounded-xl"
                             />
-                        </Label>
-                        <Textarea
-                            id="asset-components"
-                            v-model="form.components"
-                            rows="2"
-                            placeholder="Cargador, mochila, mouse"
-                            class="rounded-xl"
-                        />
-                    </div>
-                    <div class="grid gap-2 sm:col-span-2 lg:col-span-3">
-                        <Label for="asset-notes">Observaciones</Label>
-                        <Textarea
-                            id="asset-notes"
-                            v-model="form.notes"
-                            rows="3"
-                            placeholder="Sin contraseñas ni credenciales"
-                            class="rounded-xl"
-                        />
-                        <InputError :message="form.errors.notes" />
+                        </div>
+                        <div class="grid gap-2">
+                            <Label for="asset-components">
+                                Incluye
+                                <HelpTip
+                                    text="Accesorios que se entregan con el equipo. Para darles seguimiento con su propio QR, regístralos como piezas."
+                                />
+                            </Label>
+                            <Textarea
+                                id="asset-components"
+                                v-model="form.components"
+                                rows="2"
+                                placeholder="Cargador, mochila, mouse"
+                                class="rounded-xl"
+                            />
+                        </div>
+                        <div class="grid content-start gap-2">
+                            <Label for="asset-notes">Observaciones</Label>
+                            <Textarea
+                                id="asset-notes"
+                                v-model="form.notes"
+                                rows="2"
+                                placeholder="Sin contraseñas ni credenciales"
+                                class="rounded-xl"
+                            />
+                            <InputError :message="form.errors.notes" />
+                        </div>
                     </div>
                 </div>
             </CollapsibleContent>
@@ -758,22 +768,24 @@ function onInvoiceFileChange(event: Event) {
         <!-- Compra y garantía -->
         <Collapsible
             v-model:open="purchaseOpen"
-            class="rounded-[20px] border border-border bg-card"
+            class="rounded-[20px] border border-border bg-card shadow-[var(--shadow-soft)]"
         >
             <CollapsibleTrigger
-                class="flex min-h-16 w-full items-center gap-3 rounded-[20px] p-4 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:px-6"
+                class="group/trigger flex min-h-16 w-full items-center gap-3 rounded-[20px] p-4 text-left transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:px-6"
             >
-                <span
-                    class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground"
-                >
-                    <ReceiptText class="size-5" />
-                </span>
+                <IconTile
+                    :icon="ReceiptText"
+                    tone="mint"
+                    class="group-hover/trigger:scale-105 group-hover/trigger:-rotate-3"
+                />
                 <span class="min-w-0 flex-1">
                     <span class="block font-semibold text-foreground">
                         Compra y garantía
                     </span>
-                    <span class="block truncate text-sm text-muted-foreground">
-                        Valor, proveedor, factura y garantía
+                    <span
+                        class="hidden truncate text-sm text-muted-foreground sm:block"
+                    >
+                        Valor, factura y garantía
                     </span>
                 </span>
                 <ChevronDown
@@ -930,10 +942,11 @@ function onInvoiceFileChange(event: Event) {
                     </div>
                     <p
                         v-if="depreciacionMensual !== null"
-                        class="text-sm text-muted-foreground"
+                        class="inline-flex items-center gap-2 rounded-full bg-p-mint px-3.5 py-1.5 text-sm text-p-mint-ink"
                     >
+                        <TrendingDown class="size-4 shrink-0" />
                         Se deprecia
-                        <span class="font-medium text-foreground tabular-nums">
+                        <span class="font-semibold tabular-nums">
                             {{ formatMonto(depreciacionMensual) }}
                         </span>
                         al mes.

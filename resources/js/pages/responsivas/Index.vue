@@ -153,10 +153,11 @@ function formatDate(value: string | null): string {
 <template>
     <Head title="Responsivas" />
 
-    <div class="flex flex-col gap-6">
+    <div class="flex w-full flex-col gap-5 md:gap-6">
         <PageHeader
             title="Responsivas"
-            description="Documentos de entrega de equipo, firma electrónica y copias físicas"
+            description="Entrega de equipo y firmas"
+            :count="responsibilities.total"
         />
 
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -258,14 +259,14 @@ function formatDate(value: string | null): string {
             v-if="responsibilities.data.length === 0"
             :icon="FileClock"
             title="No hay responsivas que coincidan"
-            description="Se generan automáticamente al asignar un responsable a un activo, o manualmente desde la ficha del activo."
+            description="Se generan al asignar un responsable."
         />
 
-        <div v-else class="space-y-3">
+        <div v-else class="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
             <div
                 v-for="item in responsibilities.data"
                 :key="item.id"
-                class="rounded-xl border border-border bg-card p-4"
+                class="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
             >
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>

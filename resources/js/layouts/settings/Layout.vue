@@ -1,27 +1,34 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import Heading from '@/components/Heading.vue';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
+import { Palette, ShieldCheck, UserRound } from '@lucide/vue';
+import IconTile from '@/components/IconTile.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
-import { toUrl } from '@/lib/utils';
+import type { Tone } from '@/lib/tones';
+import { cn, toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editProfile } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
 import type { NavItem } from '@/types';
 
-const sidebarNavItems: NavItem[] = [
+const sidebarNavItems: (NavItem & { tone: Tone })[] = [
     {
         title: 'Mi perfil',
         href: editProfile(),
+        icon: UserRound,
+        tone: 'sky',
     },
     {
         title: 'Seguridad',
         href: editSecurity(),
+        icon: ShieldCheck,
+        tone: 'mint',
     },
     {
         title: 'Apariencia',
         href: editAppearance(),
+        icon: Palette,
+        tone: 'lilac',
     },
 ];
 
@@ -29,43 +36,43 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
 </script>
 
 <template>
-    <div>
-        <Heading
-            title="Configuración"
-            description="Administra tu perfil y las preferencias de tu cuenta"
-        />
+    <div class="flex w-full flex-col gap-5 md:gap-6">
+        <PageHeader title="Mi cuenta" />
 
-        <div class="flex flex-col lg:flex-row lg:space-x-12">
-            <aside class="w-full max-w-xl lg:w-48">
-                <nav
-                    class="flex flex-col space-y-1 space-x-0"
-                    aria-label="Configuración"
+        <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-8">
+            <nav
+                class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:mx-0 lg:w-60 lg:shrink-0 lg:flex-col lg:overflow-visible lg:p-0"
+                aria-label="Mi cuenta"
+            >
+                <Link
+                    v-for="item in sidebarNavItems"
+                    :key="toUrl(item.href)"
+                    :href="item.href"
+                    :aria-current="
+                        isCurrentOrParentUrl(item.href) ? 'page' : undefined
+                    "
+                    :class="
+                        cn(
+                            'lift flex min-h-12 shrink-0 items-center gap-3 rounded-2xl border bg-card py-2 pr-4 pl-2 text-sm font-medium shadow-[var(--shadow-soft)] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                            isCurrentOrParentUrl(item.href)
+                                ? 'border-primary text-foreground ring-1 ring-primary'
+                                : 'border-border text-muted-foreground hover:text-foreground',
+                        )
+                    "
                 >
-                    <Button
-                        v-for="item in sidebarNavItems"
-                        :key="toUrl(item.href)"
-                        variant="ghost"
-                        :class="[
-                            'w-full justify-start',
-                            { 'bg-muted': isCurrentOrParentUrl(item.href) },
-                        ]"
-                        as-child
-                    >
-                        <Link :href="item.href">
-                            <component :is="item.icon" class="h-4 w-4" />
-                            {{ item.title }}
-                        </Link>
-                    </Button>
-                </nav>
-            </aside>
+                    <IconTile
+                        v-if="item.icon"
+                        :icon="item.icon"
+                        :tone="item.tone"
+                        size="sm"
+                    />
+                    {{ item.title }}
+                </Link>
+            </nav>
 
-            <Separator class="my-6 lg:hidden" />
-
-            <div class="flex-1 md:max-w-2xl">
-                <section class="max-w-xl space-y-12">
-                    <slot />
-                </section>
-            </div>
+            <section class="flex min-w-0 flex-1 flex-col gap-5">
+                <slot />
+            </section>
         </div>
     </div>
 </template>

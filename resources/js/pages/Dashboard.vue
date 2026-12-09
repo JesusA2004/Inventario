@@ -268,7 +268,7 @@ function timeAgo(iso: string | null): string {
                     <span class="font-semibold">Nuevo activo</span>
                 </Link>
                 <Link v-if="canRondas" href="/rondas" class="tile">
-                    <span class="tile-icon">
+                    <span class="tile-icon tile-icon-lemon">
                         <Route class="size-6" />
                     </span>
                     <span class="font-semibold">Mi ronda de hoy</span>
@@ -300,6 +300,7 @@ function timeAgo(iso: string | null): string {
                     :value="number.format(figure.value)"
                     :icon="figure.icon"
                     :tone="figure.tone"
+                    :interactive="!!figure.href"
                     class="h-full"
                 />
             </component>
@@ -463,11 +464,12 @@ function timeAgo(iso: string | null): string {
     height: 44px;
     place-items: center;
     border-radius: 14px;
-    background: var(--accent);
-    color: var(--primary);
+    background: var(--p-sky);
+    color: var(--p-sky-ink);
 }
-.dark .tile-icon {
-    color: var(--ring);
+.tile-icon-lemon {
+    background: var(--p-lemon);
+    color: var(--p-lemon-ink);
 }
 .tile-badge {
     position: absolute;

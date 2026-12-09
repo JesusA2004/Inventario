@@ -8,12 +8,17 @@ import {
     Flashlight,
     FlashlightOff,
     MapPin,
+    ScanLine,
+    ScanSearch,
     UserRound,
     X,
 } from '@lucide/vue';
 import QrScanner from 'qr-scanner';
 import QrScannerWorkerPath from 'qr-scanner/qr-scanner-worker.min.js?url';
 import { onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
+import IconTile from '@/components/IconTile.vue';
+import PageHeader from '@/components/PageHeader.vue';
+import StatCard from '@/components/StatCard.vue';
 import { Button } from '@/components/ui/button';
 import {
     Select,
@@ -184,6 +189,16 @@ async function markFound(status: string, comment: string) {
     }
 }
 
+const steps = [
+    { label: 'Apunta al QR', icon: ScanLine, tone: 'sky' },
+    { label: 'Revisa el activo', icon: ScanSearch, tone: 'lilac' },
+    {
+        label: props.audit ? 'Márcalo' : 'Abre su ficha',
+        icon: CircleCheck,
+        tone: 'mint',
+    },
+] as const;
+
 onMounted(() => {
     startScanning();
 });
@@ -197,288 +212,348 @@ onBeforeUnmount(() => {
 <template>
     <Head title="Escanear QR" />
 
-    <section
-        class="scan fixed inset-0 z-50 flex flex-col overflow-hidden bg-black text-white md:relative md:inset-auto md:z-auto md:mx-auto md:h-[min(80vh,760px)] md:max-w-xl md:rounded-[28px]"
-        aria-label="Escáner de códigos QR"
+    <div class="hidden md:mb-6 md:block">
+        <PageHeader title="Escanear" />
+    </div>
+
+    <div
+        class="lg:grid lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] lg:items-start lg:gap-6 2xl:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] 2xl:gap-8"
     >
-        <video
-            ref="video"
-            class="absolute inset-0 size-full object-cover"
-            muted
-            playsinline
-        ></video>
-
-        <!-- Barra superior -->
-        <div
-            class="relative z-10 flex items-center gap-2 px-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3"
+        <section
+            class="scan fixed inset-0 z-50 flex flex-col overflow-hidden bg-black text-white md:relative md:inset-auto md:z-auto md:h-[min(80vh,760px)] md:rounded-[28px] md:shadow-[var(--shadow-lift)]"
+            aria-label="Escáner de códigos QR"
         >
-            <button
-                type="button"
-                class="scan-btn scan-close"
-                aria-label="Cerrar escáner"
-                @click="close"
-            >
-                <X class="size-6" />
-            </button>
+            <video
+                ref="video"
+                class="absolute inset-0 size-full object-cover"
+                muted
+                playsinline
+            ></video>
 
-            <div class="min-w-0 flex-1 text-center md:text-left">
-                <p v-if="audit" class="truncate text-sm font-semibold">
-                    {{ audit.name }}
-                </p>
-                <p v-if="audit" class="text-xs text-white/70 tabular-nums">
-                    {{ markedCount }}
-                    {{ markedCount === 1 ? 'registrado' : 'registrados' }}
-                </p>
-                <Select
-                    v-else-if="activeAudits.length > 0"
-                    @update:model-value="(value) => goToAudit(String(value))"
+            <!-- Barra superior -->
+            <div
+                class="relative z-10 flex items-center gap-2 px-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3"
+            >
+                <button
+                    type="button"
+                    class="scan-btn scan-close"
+                    aria-label="Cerrar escáner"
+                    @click="close"
                 >
-                    <SelectTrigger
-                        class="mx-auto h-10 max-w-60 rounded-full border-white/20 bg-black/40 text-white backdrop-blur data-[placeholder]:text-white/90 md:mx-0 [&_svg]:text-white/80!"
-                        aria-label="Auditoría"
+                    <X class="size-6" />
+                </button>
+
+                <div class="min-w-0 flex-1 text-center md:text-left">
+                    <p v-if="audit" class="truncate text-sm font-semibold">
+                        {{ audit.name }}
+                    </p>
+                    <p v-if="audit" class="text-xs text-white/70 tabular-nums">
+                        {{ markedCount }}
+                        {{ markedCount === 1 ? 'registrado' : 'registrados' }}
+                    </p>
+                    <Select
+                        v-else-if="activeAudits.length > 0"
+                        @update:model-value="
+                            (value) => goToAudit(String(value))
+                        "
                     >
-                        <ClipboardCheck class="size-4" />
-                        <SelectValue placeholder="Sin auditoría" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem
-                            v-for="a in activeAudits"
-                            :key="a.id"
-                            :value="String(a.id)"
-                            >{{ a.name }}</SelectItem
+                        <SelectTrigger
+                            class="mx-auto h-10 max-w-60 rounded-full border-white/20 bg-black/40 text-white backdrop-blur data-[placeholder]:text-white/90 md:mx-0 [&_svg]:text-white/80!"
+                            aria-label="Auditoría"
                         >
-                    </SelectContent>
-                </Select>
-                <p v-else class="text-sm font-semibold">Escanear</p>
-            </div>
+                            <ClipboardCheck class="size-4" />
+                            <SelectValue placeholder="Sin auditoría" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem
+                                v-for="a in activeAudits"
+                                :key="a.id"
+                                :value="String(a.id)"
+                                >{{ a.name }}</SelectItem
+                            >
+                        </SelectContent>
+                    </Select>
+                    <p v-else class="text-sm font-semibold">Escanear</p>
+                </div>
 
-            <button
-                v-if="hasFlash"
-                type="button"
-                class="scan-btn"
-                :aria-pressed="flashOn"
-                :aria-label="flashOn ? 'Apagar linterna' : 'Encender linterna'"
-                @click="toggleFlash"
-            >
-                <FlashlightOff v-if="flashOn" class="size-6" />
-                <Flashlight v-else class="size-6" />
-            </button>
-            <span v-else class="size-11 md:hidden" aria-hidden="true" />
-        </div>
-
-        <!-- Visor -->
-        <div class="relative z-0 flex flex-1 items-center justify-center">
-            <div
-                v-if="!cameraError"
-                class="frame"
-                :class="{ 'is-live': scanning }"
-                aria-hidden="true"
-            >
-                <span class="corner tl" />
-                <span class="corner tr" />
-                <span class="corner bl" />
-                <span class="corner br" />
-            </div>
-
-            <div
-                v-else
-                class="relative z-10 mx-6 flex max-w-xs flex-col items-center gap-3 text-center"
-                role="alert"
-            >
-                <span
-                    class="grid size-14 place-items-center rounded-2xl bg-white/10"
+                <button
+                    v-if="hasFlash"
+                    type="button"
+                    class="scan-btn"
+                    :aria-pressed="flashOn"
+                    :aria-label="
+                        flashOn ? 'Apagar linterna' : 'Encender linterna'
+                    "
+                    @click="toggleFlash"
                 >
-                    <CameraOff class="size-7" />
-                </span>
-                <p class="text-lg font-semibold">Cámara bloqueada</p>
-                <p class="text-sm text-white/75">{{ cameraError }}</p>
-                <Button
-                    class="mt-2 h-12 rounded-2xl px-6"
-                    @click="startScanning"
-                >
-                    Reintentar
-                </Button>
+                    <FlashlightOff v-if="flashOn" class="size-6" />
+                    <Flashlight v-else class="size-6" />
+                </button>
+                <span v-else class="size-11 md:hidden" aria-hidden="true" />
             </div>
-        </div>
 
-        <!-- Indicación / resultado -->
-        <div
-            class="relative z-10 px-3 pb-[calc(1rem+env(safe-area-inset-bottom))] md:pb-4"
-        >
-            <p
-                v-if="scanning && !cameraError"
-                class="mx-auto mb-4 w-fit rounded-full bg-black/45 px-4 py-2 text-sm backdrop-blur"
-            >
-                Apunta al código QR
-            </p>
-
-            <Transition name="sheet">
+            <!-- Visor -->
+            <div class="relative z-0 flex flex-1 items-center justify-center">
                 <div
-                    v-if="notFoundCode"
-                    class="result"
-                    role="status"
-                    aria-live="polite"
+                    v-if="!cameraError"
+                    class="frame"
+                    :class="{ 'is-live': scanning }"
+                    aria-hidden="true"
                 >
-                    <div class="flex items-center gap-3">
-                        <span
-                            class="grid size-11 shrink-0 place-items-center rounded-2xl bg-coral-soft text-coral"
-                        >
-                            <CircleAlert class="size-6" />
-                        </span>
-                        <div class="min-w-0">
-                            <p class="font-semibold">Código no registrado</p>
-                            <p class="text-sm text-muted-foreground">
-                                No hay un activo con esta etiqueta.
-                            </p>
-                        </div>
-                    </div>
-                    <Button
-                        class="mt-4 h-12 w-full rounded-2xl text-base"
-                        @click="resumeScanning"
-                    >
-                        Escanear otro
-                    </Button>
+                    <span class="corner tl" />
+                    <span class="corner tr" />
+                    <span class="corner bl" />
+                    <span class="corner br" />
                 </div>
 
                 <div
-                    v-else-if="foundAsset"
-                    class="result"
-                    role="status"
-                    aria-live="polite"
+                    v-else
+                    class="relative z-10 mx-6 flex max-w-xs flex-col items-center gap-3 text-center"
+                    role="alert"
                 >
-                    <div class="flex items-start gap-3">
-                        <span
-                            class="grid size-11 shrink-0 place-items-center rounded-2xl bg-success-soft text-success"
-                        >
-                            <CircleCheck class="size-6" />
-                        </span>
-                        <div class="min-w-0 flex-1">
-                            <p
-                                class="truncate text-lg leading-tight font-semibold tracking-[-0.02em]"
-                            >
-                                {{ foundAsset.name }}
-                            </p>
-                            <p
-                                class="mt-0.5 text-sm text-muted-foreground tabular-nums"
-                            >
-                                {{ foundAsset.internal_code }}
-                                <template v-if="foundAsset.type">
-                                    &nbsp;&middot;&nbsp;{{ foundAsset.type }}
-                                </template>
-                            </p>
-                        </div>
-                    </div>
+                    <span
+                        class="grid size-14 place-items-center rounded-2xl bg-white/10"
+                    >
+                        <CameraOff class="size-7" />
+                    </span>
+                    <p class="text-lg font-semibold">Cámara bloqueada</p>
+                    <p class="text-sm text-white/75">{{ cameraError }}</p>
+                    <Button
+                        class="mt-2 h-12 rounded-2xl px-6"
+                        @click="startScanning"
+                    >
+                        Reintentar
+                    </Button>
+                </div>
+            </div>
 
-                    <dl class="mt-3 grid gap-1.5 text-sm">
-                        <div class="flex items-center gap-2">
-                            <dt class="sr-only">Ubicación</dt>
-                            <MapPin class="size-4 shrink-0 text-ink-3" />
-                            <dd class="truncate">
-                                {{ foundAsset.branch ?? 'Sin sucursal'
-                                }}<template v-if="foundAsset.department">
-                                    / {{ foundAsset.department }}</template
-                                >
-                            </dd>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <dt class="sr-only">Responsable</dt>
-                            <UserRound class="size-4 shrink-0 text-ink-3" />
-                            <dd class="truncate">
-                                {{
-                                    foundAsset.responsible ?? 'Sin responsable'
-                                }}
-                            </dd>
-                        </div>
-                    </dl>
+            <!-- Indicación / resultado -->
+            <div
+                class="relative z-10 px-3 pb-[calc(1rem+env(safe-area-inset-bottom))] md:pb-4"
+            >
+                <p
+                    v-if="scanning && !cameraError"
+                    class="mx-auto mb-4 w-fit rounded-full bg-black/45 px-4 py-2 text-sm backdrop-blur"
+                >
+                    Apunta al código QR
+                </p>
 
-                    <template v-if="audit">
-                        <div v-if="!showIssueForm" class="mt-4 grid gap-2">
-                            <Button
-                                class="h-12 rounded-2xl text-base"
-                                :disabled="marking"
-                                @click="markFound('encontrado', '')"
-                            >
-                                Todo correcto
-                            </Button>
-                            <Button
-                                variant="ghost"
-                                class="h-11 rounded-2xl"
-                                @click="showIssueForm = true"
-                            >
-                                Reportar diferencia
-                            </Button>
-                        </div>
-                        <div v-else class="mt-4 space-y-3">
-                            <Select v-model="issueStatus">
-                                <SelectTrigger
-                                    class="h-12 w-full rounded-xl"
-                                    aria-label="Tipo de diferencia"
-                                    ><SelectValue
-                                /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="ubicacion_incorrecta"
-                                        >Ubicación incorrecta</SelectItem
-                                    >
-                                    <SelectItem value="responsable_incorrecto"
-                                        >Responsable incorrecto</SelectItem
-                                    >
-                                    <SelectItem value="requiere_revision"
-                                        >Requiere revisión</SelectItem
-                                    >
-                                    <SelectItem value="danado"
-                                        >Dañado</SelectItem
-                                    >
-                                    <SelectItem value="no_encontrado"
-                                        >No encontrado</SelectItem
-                                    >
-                                </SelectContent>
-                            </Select>
-                            <Textarea
-                                v-model="issueComment"
-                                placeholder="Comentario (opcional)"
-                                aria-label="Comentario"
-                                rows="2"
-                                class="rounded-xl"
+                <Transition name="sheet">
+                    <div
+                        v-if="notFoundCode"
+                        class="result"
+                        role="status"
+                        aria-live="polite"
+                    >
+                        <div class="flex items-center gap-3">
+                            <IconTile
+                                :icon="CircleAlert"
+                                tone="rose"
+                                size="lg"
+                                class="tile-pop"
                             />
-                            <div class="grid grid-cols-2 gap-2">
-                                <Button
-                                    variant="ghost"
-                                    class="h-12 rounded-2xl"
-                                    @click="showIssueForm = false"
-                                >
-                                    Cancelar
-                                </Button>
-                                <Button
-                                    class="h-12 rounded-2xl"
-                                    :disabled="marking"
-                                    @click="
-                                        markFound(issueStatus, issueComment)
-                                    "
-                                >
-                                    Guardar
-                                </Button>
+                            <div class="min-w-0">
+                                <p class="font-semibold">
+                                    Código no registrado
+                                </p>
+                                <p class="text-sm text-muted-foreground">
+                                    Sin activo con esta etiqueta.
+                                </p>
                             </div>
                         </div>
-                    </template>
-
-                    <div v-else class="mt-4 grid grid-cols-[1fr_auto] gap-2">
-                        <Button as-child class="h-12 rounded-2xl text-base">
-                            <Link :href="`/activos/${foundAsset.public_id}`">
-                                Ver ficha
-                            </Link>
-                        </Button>
                         <Button
-                            variant="ghost"
-                            class="h-12 rounded-2xl px-4"
+                            class="mt-4 h-12 w-full rounded-2xl text-base"
                             @click="resumeScanning"
                         >
                             Escanear otro
                         </Button>
                     </div>
-                </div>
-            </Transition>
-        </div>
-    </section>
+
+                    <div
+                        v-else-if="foundAsset"
+                        class="result"
+                        role="status"
+                        aria-live="polite"
+                    >
+                        <div class="flex items-start gap-3">
+                            <IconTile
+                                :icon="CircleCheck"
+                                tone="mint"
+                                size="lg"
+                                class="tile-pop"
+                            />
+                            <div class="min-w-0 flex-1">
+                                <p
+                                    class="truncate text-lg leading-tight font-semibold tracking-[-0.02em]"
+                                >
+                                    {{ foundAsset.name }}
+                                </p>
+                                <p
+                                    class="mt-0.5 text-sm text-muted-foreground tabular-nums"
+                                >
+                                    {{ foundAsset.internal_code }}
+                                    <template v-if="foundAsset.type">
+                                        &nbsp;&middot;&nbsp;{{
+                                            foundAsset.type
+                                        }}
+                                    </template>
+                                </p>
+                            </div>
+                        </div>
+
+                        <dl class="mt-3 grid gap-2 text-sm">
+                            <div class="flex items-center gap-2.5">
+                                <dt class="sr-only">Ubicación</dt>
+                                <IconTile
+                                    :icon="MapPin"
+                                    tone="aqua"
+                                    size="sm"
+                                />
+                                <dd class="truncate">
+                                    {{ foundAsset.branch ?? 'Sin sucursal'
+                                    }}<template v-if="foundAsset.department">
+                                        / {{ foundAsset.department }}</template
+                                    >
+                                </dd>
+                            </div>
+                            <div class="flex items-center gap-2.5">
+                                <dt class="sr-only">Responsable</dt>
+                                <IconTile
+                                    :icon="UserRound"
+                                    tone="peach"
+                                    size="sm"
+                                />
+                                <dd class="truncate">
+                                    {{
+                                        foundAsset.responsible ??
+                                        'Sin responsable'
+                                    }}
+                                </dd>
+                            </div>
+                        </dl>
+
+                        <template v-if="audit">
+                            <div v-if="!showIssueForm" class="mt-4 grid gap-2">
+                                <Button
+                                    class="h-12 rounded-2xl text-base"
+                                    :disabled="marking"
+                                    @click="markFound('encontrado', '')"
+                                >
+                                    Todo correcto
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    class="h-11 rounded-2xl"
+                                    @click="showIssueForm = true"
+                                >
+                                    Reportar diferencia
+                                </Button>
+                            </div>
+                            <div v-else class="mt-4 space-y-3">
+                                <Select v-model="issueStatus">
+                                    <SelectTrigger
+                                        class="h-12 w-full rounded-xl"
+                                        aria-label="Tipo de diferencia"
+                                        ><SelectValue
+                                    /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="ubicacion_incorrecta"
+                                            >Ubicación incorrecta</SelectItem
+                                        >
+                                        <SelectItem
+                                            value="responsable_incorrecto"
+                                            >Responsable incorrecto</SelectItem
+                                        >
+                                        <SelectItem value="requiere_revision"
+                                            >Requiere revisión</SelectItem
+                                        >
+                                        <SelectItem value="danado"
+                                            >Dañado</SelectItem
+                                        >
+                                        <SelectItem value="no_encontrado"
+                                            >No encontrado</SelectItem
+                                        >
+                                    </SelectContent>
+                                </Select>
+                                <Textarea
+                                    v-model="issueComment"
+                                    placeholder="Comentario (opcional)"
+                                    aria-label="Comentario"
+                                    rows="2"
+                                    class="rounded-xl"
+                                />
+                                <div class="grid grid-cols-2 gap-2">
+                                    <Button
+                                        variant="ghost"
+                                        class="h-12 rounded-2xl"
+                                        @click="showIssueForm = false"
+                                    >
+                                        Cancelar
+                                    </Button>
+                                    <Button
+                                        class="h-12 rounded-2xl"
+                                        :disabled="marking"
+                                        @click="
+                                            markFound(issueStatus, issueComment)
+                                        "
+                                    >
+                                        Guardar
+                                    </Button>
+                                </div>
+                            </div>
+                        </template>
+
+                        <div
+                            v-else
+                            class="mt-4 grid grid-cols-[1fr_auto] gap-2"
+                        >
+                            <Button as-child class="h-12 rounded-2xl text-base">
+                                <Link
+                                    :href="`/activos/${foundAsset.public_id}`"
+                                >
+                                    Ver ficha
+                                </Link>
+                            </Button>
+                            <Button
+                                variant="ghost"
+                                class="h-12 rounded-2xl px-4"
+                                @click="resumeScanning"
+                            >
+                                Escanear otro
+                            </Button>
+                        </div>
+                    </div>
+                </Transition>
+            </div>
+        </section>
+
+        <!-- Escritorio: apoyo visual junto al visor -->
+        <aside class="hidden flex-col gap-4 lg:flex" aria-label="Resumen">
+            <StatCard
+                v-if="audit"
+                :title="audit.name"
+                :value="markedCount"
+                :icon="ClipboardCheck"
+                tone="mint"
+                hint="Registrados en esta sesión"
+            />
+            <ol class="grid gap-3 xl:grid-cols-3">
+                <li
+                    v-for="(step, i) in steps"
+                    :key="step.label"
+                    class="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] xl:flex-col xl:items-start"
+                >
+                    <IconTile :icon="step.icon" :tone="step.tone" size="lg" />
+                    <p class="font-medium">
+                        <span class="text-muted-foreground tabular-nums"
+                            >{{ i + 1 }}.</span
+                        >
+                        {{ step.label }}
+                    </p>
+                </li>
+            </ol>
+        </aside>
+    </div>
 </template>
 
 <style scoped>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ChartPie } from '@lucide/vue';
 import { computed } from 'vue';
 
 type Datum = { label: string; value: number; colorVar?: string };
@@ -47,9 +48,10 @@ const segments = computed(() => {
     <div class="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
         <div
             v-if="total === 0"
-            class="py-8 text-center text-sm text-muted-foreground"
+            class="flex w-full flex-col items-center gap-2 py-8 text-sm text-muted-foreground"
         >
-            Sin datos para mostrar.
+            <ChartPie class="size-6 opacity-60" aria-hidden="true" />
+            Sin datos
         </div>
         <template v-else>
             <svg viewBox="0 0 40 40" class="size-36 shrink-0 -rotate-90">
@@ -58,7 +60,7 @@ const segments = computed(() => {
                     cy="20"
                     r="15.9155"
                     fill="none"
-                    stroke="var(--muted)"
+                    stroke="var(--p-slate)"
                     stroke-width="4"
                 />
                 <circle
@@ -72,7 +74,7 @@ const segments = computed(() => {
                     stroke-width="4"
                     :stroke-dasharray="segment.dashArray"
                     :stroke-dashoffset="segment.dashOffset"
-                    stroke-linecap="round"
+                    class="transition-[stroke-width] duration-200 hover:[stroke-width:5]"
                 >
                     <title>
                         {{ segment.label }}: {{ segment.value }} ({{
@@ -97,7 +99,7 @@ const segments = computed(() => {
                 <li
                     v-for="segment in segments"
                     :key="segment.label"
-                    class="flex items-center justify-between gap-2"
+                    class="flex items-center justify-between gap-2 rounded-lg px-1.5 py-0.5 transition-colors hover:bg-muted/60"
                 >
                     <span class="flex min-w-0 items-center gap-2">
                         <span
@@ -110,9 +112,10 @@ const segments = computed(() => {
                             segment.label
                         }}</span>
                     </span>
-                    <span class="shrink-0 font-medium text-foreground">{{
-                        segment.value
-                    }}</span>
+                    <span
+                        class="shrink-0 font-medium text-foreground tabular-nums"
+                        >{{ segment.value }}</span
+                    >
                 </li>
             </ul>
         </template>

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import {
-    Boxes,
     Camera,
     Download,
     FileArchive,
@@ -9,6 +8,7 @@ import {
     Plus,
     QrCode,
     Search,
+    SearchX,
     SlidersHorizontal,
     X,
 } from '@lucide/vue';
@@ -16,7 +16,9 @@ import { useDebounceFn, useMediaQuery } from '@vueuse/core';
 import { computed, ref } from 'vue';
 import AssetCard from '@/components/assets/AssetCard.vue';
 import Combobox from '@/components/Combobox.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import LabelSizeDialog from '@/components/labels/LabelSizeDialog.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import Pager from '@/components/Pager.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
@@ -507,17 +509,8 @@ function downloadQrZip() {
     <Head title="Activos" />
 
     <div class="flex flex-col gap-5">
-        <header class="flex items-center justify-between gap-3">
-            <h1
-                class="flex items-baseline gap-2.5 text-2xl font-semibold tracking-[-0.03em] text-foreground sm:text-3xl"
-            >
-                Activos
-                <span
-                    class="text-base font-medium tracking-normal text-muted-foreground tabular-nums"
-                    >{{ assets.total }}</span
-                >
-            </h1>
-            <div class="flex items-center gap-2">
+        <PageHeader title="Activos" :count="assets.total">
+            <template #actions>
                 <DropdownMenu>
                     <DropdownMenuTrigger as-child>
                         <Button
@@ -556,13 +549,13 @@ function downloadQrZip() {
                         Nuevo activo
                     </Link>
                 </Button>
-            </div>
-        </header>
+            </template>
+        </PageHeader>
 
         <!-- Búsqueda siempre visible + un solo botón de filtros -->
         <div class="flex flex-col gap-3">
             <div class="flex gap-2">
-                <label class="relative min-w-0 flex-1 md:max-w-md">
+                <label class="relative min-w-0 flex-1 md:max-w-xl">
                     <span class="sr-only">Buscar activos</span>
                     <Search
                         class="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-muted-foreground"
@@ -693,41 +686,36 @@ function downloadQrZip() {
         />
 
         <!-- Vacío -->
-        <div
+        <EmptyState
             v-if="assets.data.length === 0"
-            class="flex flex-col items-center gap-4 rounded-[20px] border border-dashed border-border px-6 py-16 text-center"
+            :title="
+                search || activeFiltersCount
+                    ? 'Nada coincide con la búsqueda'
+                    : 'Aún no hay activos'
+            "
+            :icon="search || activeFiltersCount ? SearchX : undefined"
         >
-            <span
-                class="flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground"
-            >
-                <Boxes class="size-6" />
-            </span>
-            <template v-if="search || activeFiltersCount">
-                <p class="text-muted-foreground">
-                    Nada coincide con la búsqueda.
-                </p>
+            <template #action>
                 <Button
+                    v-if="search || activeFiltersCount"
                     variant="ghost"
                     class="h-11 rounded-xl"
                     @click="clearFilters"
                 >
                     Quitar filtros
                 </Button>
-            </template>
-            <template v-else>
-                <p class="text-muted-foreground">Aún no hay activos.</p>
-                <Button as-child class="h-11 rounded-xl px-6">
+                <Button v-else as-child class="h-11 rounded-xl px-6">
                     <Link href="/activos/crear">
                         <Plus class="size-4" />
                         Nuevo activo
                     </Link>
                 </Button>
             </template>
-        </div>
+        </EmptyState>
 
         <template v-else>
             <!-- Celular: tarjetas -->
-            <ul class="flex flex-col gap-2 md:hidden">
+            <ul class="grid gap-2.5 sm:grid-cols-2 md:hidden">
                 <li
                     v-for="asset in assets.data"
                     :key="asset.id"
@@ -744,7 +732,7 @@ function downloadQrZip() {
 
             <!-- Escritorio: tabla limpia -->
             <div
-                class="hidden overflow-hidden rounded-[20px] border border-border bg-card md:block"
+                class="hidden overflow-hidden rounded-[20px] border border-border bg-card shadow-[var(--shadow-soft)] md:block"
             >
                 <Table>
                     <TableHeader>
@@ -813,7 +801,7 @@ function downloadQrZip() {
                             >
                                 <div class="flex min-w-0 items-center gap-3">
                                     <div
-                                        class="size-11 shrink-0 overflow-hidden rounded-xl bg-muted"
+                                        class="size-11 shrink-0 overflow-hidden rounded-xl bg-p-sky"
                                     >
                                         <img
                                             v-if="asset.photo_url"
@@ -824,7 +812,7 @@ function downloadQrZip() {
                                         />
                                         <div
                                             v-else
-                                            class="flex size-full items-center justify-center text-muted-foreground/50"
+                                            class="flex size-full items-center justify-center text-p-sky-ink"
                                         >
                                             <Camera class="size-4" />
                                         </div>

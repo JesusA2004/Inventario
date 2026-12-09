@@ -1,10 +1,22 @@
 <script setup lang="ts">
 import type { InertiaForm } from '@inertiajs/vue3';
-import { Search, X } from '@lucide/vue';
+import {
+    CircleDot,
+    FileText,
+    Fingerprint,
+    MapPin,
+    Plus,
+    QrCode,
+    Search,
+    Warehouse,
+    Wrench,
+    X,
+} from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import Combobox from '@/components/Combobox.vue';
 import DatePicker from '@/components/DatePicker.vue';
 import HelpTip from '@/components/HelpTip.vue';
+import IconTile from '@/components/IconTile.vue';
 import InputError from '@/components/InputError.vue';
 import QuickCreateBrandDialog from '@/components/QuickCreateBrandDialog.vue';
 import { Button } from '@/components/ui/button';
@@ -133,18 +145,22 @@ function clearAsset() {
 </script>
 
 <template>
-    <div class="space-y-8">
-        <section class="space-y-4">
-            <h2 class="text-sm font-semibold text-foreground">
+    <div class="grid gap-4 xl:grid-cols-2">
+        <section class="part-card" aria-labelledby="pieza-identificacion">
+            <h2 id="pieza-identificacion" class="part-title">
+                <IconTile :icon="Fingerprint" tone="lilac" />
                 Identificación
             </h2>
-            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div
+                class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2 2xl:grid-cols-3"
+            >
                 <div class="grid gap-2">
-                    <Label for="part-name">Pieza / componente</Label>
+                    <Label for="part-name">Nombre</Label>
                     <Input
                         id="part-name"
                         v-model="form.name"
                         placeholder="Ej. Memoria RAM 8GB"
+                        class="h-11 rounded-xl"
                     />
                     <InputError :message="form.errors.name" />
                 </div>
@@ -158,8 +174,8 @@ function clearAsset() {
                     <Input
                         id="part-code"
                         v-model="form.internal_code"
-                        class="font-mono uppercase"
-                        placeholder="Ej. CML-PZ-001"
+                        class="h-11 rounded-xl font-mono uppercase"
+                        placeholder="CML-PZ-001"
                     />
                     <InputError :message="form.errors.internal_code" />
                 </div>
@@ -175,16 +191,18 @@ function clearAsset() {
                                 }))
                             "
                             placeholder="Opcional"
-                            class="flex-1"
+                            class="h-11 flex-1 rounded-xl"
                         />
                         <Button
                             type="button"
                             variant="outline"
-                            size="icon"
+                            class="size-11 rounded-xl"
+                            aria-label="Nueva marca"
                             title="Nueva marca"
                             @click="brandDialogOpen = true"
-                            >+</Button
                         >
+                            <Plus class="size-4" />
+                        </Button>
                     </div>
                 </div>
                 <div class="grid gap-2">
@@ -197,7 +215,8 @@ function clearAsset() {
                     <Input
                         id="part-number"
                         v-model="form.part_number"
-                        placeholder="Ej. KVR16N11-8 (opcional)"
+                        placeholder="Opcional"
+                        class="h-11 rounded-xl"
                     />
                 </div>
                 <div class="grid gap-2">
@@ -211,6 +230,7 @@ function clearAsset() {
                         id="part-serial"
                         v-model="form.serial_number"
                         placeholder="Opcional"
+                        class="h-11 rounded-xl"
                     />
                 </div>
                 <div class="grid gap-2">
@@ -220,118 +240,128 @@ function clearAsset() {
                         v-model.number="form.quantity"
                         type="number"
                         min="1"
+                        inputmode="numeric"
+                        class="h-11 rounded-xl tabular-nums"
                     />
                     <InputError :message="form.errors.quantity" />
                 </div>
             </div>
         </section>
 
-        <section class="space-y-4">
-            <h2 class="text-sm font-semibold text-foreground">
+        <section class="part-card" aria-labelledby="pieza-ubicacion">
+            <h2 id="pieza-ubicacion" class="part-title">
+                <IconTile :icon="MapPin" tone="aqua" />
                 Ubicación y vínculo
             </h2>
             <div class="grid gap-4 sm:grid-cols-2">
                 <div class="grid gap-2">
-                    <Label>Empresa (opcional)</Label>
+                    <Label>Empresa</Label>
                     <Combobox
                         v-model="form.company_id"
                         :options="companyOptions"
                         placeholder="Sin empresa"
+                        class="h-11 rounded-xl"
                     />
                 </div>
                 <div class="grid gap-2">
-                    <Label>Sucursal (opcional)</Label>
+                    <Label>Sucursal</Label>
                     <Combobox
                         v-model="form.branch_id"
                         :options="branchOptions"
                         :placeholder="
                             form.company_id
                                 ? 'Sin sucursal'
-                                : 'Primero selecciona una empresa'
+                                : 'Primero la empresa'
                         "
                         :disabled="!form.company_id"
+                        class="h-11 rounded-xl"
                     />
                 </div>
-            </div>
-            <div class="grid gap-2">
-                <Label>
-                    Activo relacionado (opcional)
-                    <HelpTip
-                        text="Liga esta pieza al equipo del que forma parte o al que acompaña. Combinado con 'Ensamblada' (abajo), define si se muestra como componente integrado en la ficha de ese activo."
-                    />
-                </Label>
-                <div
-                    v-if="selectedAsset"
-                    class="flex items-center justify-between rounded-lg border border-border bg-card p-3"
-                >
-                    <div>
-                        <p class="font-mono text-sm font-medium">
-                            {{ selectedAsset.internal_code }}
-                        </p>
-                        <p class="text-sm text-muted-foreground">
-                            {{ selectedAsset.name }}
-                        </p>
-                    </div>
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        @click="clearAsset"
-                        ><X class="size-4"
-                    /></Button>
-                </div>
-                <div v-else class="relative">
-                    <Search
-                        class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-                    />
-                    <Input
-                        v-model="assetSearch"
-                        placeholder="Buscar activo por clave o nombre..."
-                        class="pl-8"
-                    />
+                <div class="grid gap-2">
+                    <Label>
+                        Activo relacionado
+                        <HelpTip
+                            text="Liga esta pieza al equipo del que forma parte o al que acompaña. Combinado con 'Ensamblada' (abajo), define si se muestra como componente integrado en la ficha de ese activo."
+                        />
+                    </Label>
                     <div
-                        v-if="assetResults.length > 0"
-                        class="absolute z-10 mt-1 w-full rounded-lg border border-border bg-popover p-1 shadow-md"
+                        v-if="selectedAsset"
+                        class="flex min-h-11 items-center justify-between gap-2 rounded-xl bg-p-sky py-1 pr-1 pl-3 text-p-sky-ink"
                     >
-                        <button
-                            v-for="asset in assetResults"
-                            :key="asset.id"
+                        <div class="min-w-0">
+                            <p class="truncate font-mono text-sm font-medium">
+                                {{ selectedAsset.internal_code }}
+                            </p>
+                            <p class="truncate text-xs opacity-80">
+                                {{ selectedAsset.name }}
+                            </p>
+                        </div>
+                        <Button
                             type="button"
-                            class="flex w-full flex-col items-start rounded-md px-3 py-2 text-left text-sm hover:bg-accent"
-                            @click="selectAsset(asset)"
+                            variant="ghost"
+                            class="size-10 shrink-0 rounded-xl"
+                            aria-label="Quitar activo relacionado"
+                            @click="clearAsset"
+                            ><X class="size-4"
+                        /></Button>
+                    </div>
+                    <div v-else class="relative">
+                        <Search
+                            class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                        />
+                        <Input
+                            v-model="assetSearch"
+                            placeholder="Clave o nombre"
+                            class="h-11 rounded-xl pl-9"
+                        />
+                        <div
+                            v-if="assetResults.length > 0"
+                            class="absolute z-10 mt-1 w-full rounded-xl border border-border bg-popover p-1 shadow-[var(--shadow-lift)]"
                         >
-                            <span class="font-mono font-medium">{{
-                                asset.internal_code
-                            }}</span>
-                            <span class="text-muted-foreground">{{
-                                asset.name
-                            }}</span>
-                        </button>
+                            <button
+                                v-for="asset in assetResults"
+                                :key="asset.id"
+                                type="button"
+                                class="flex min-h-11 w-full flex-col items-start rounded-lg px-3 py-2 text-left text-sm hover:bg-accent"
+                                @click="selectAsset(asset)"
+                            >
+                                <span class="font-mono font-medium">{{
+                                    asset.internal_code
+                                }}</span>
+                                <span class="text-muted-foreground">{{
+                                    asset.name
+                                }}</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
-            </div>
-            <div class="grid gap-2">
-                <Label>Responsable (opcional)</Label>
-                <Combobox
-                    v-model="form.responsible_id"
-                    :options="responsibleOptions"
-                    :placeholder="
-                        form.company_id
-                            ? 'Sin responsable'
-                            : 'Primero selecciona una empresa'
-                    "
-                    :disabled="!form.company_id"
-                />
+                <div class="grid gap-2">
+                    <Label>Responsable</Label>
+                    <Combobox
+                        v-model="form.responsible_id"
+                        :options="responsibleOptions"
+                        :placeholder="
+                            form.company_id
+                                ? 'Sin responsable'
+                                : 'Primero la empresa'
+                        "
+                        :disabled="!form.company_id"
+                        class="h-11 rounded-xl"
+                    />
+                </div>
             </div>
         </section>
 
-        <section class="space-y-4">
-            <h2 class="text-sm font-semibold text-foreground">Estado</h2>
+        <section class="part-card" aria-labelledby="pieza-estado">
+            <h2 id="pieza-estado" class="part-title">
+                <IconTile :icon="CircleDot" tone="mint" />
+                Estado
+            </h2>
             <div class="grid gap-4 sm:grid-cols-2">
                 <div class="grid gap-2">
                     <Label>Estatus</Label>
                     <Select v-model="form.status">
-                        <SelectTrigger class="w-full"
+                        <SelectTrigger class="h-11! w-full rounded-xl"
                             ><SelectValue
                         /></SelectTrigger>
                         <SelectContent>
@@ -345,66 +375,86 @@ function clearAsset() {
                     </Select>
                 </div>
                 <div class="grid gap-2">
-                    <Label>Fecha de compra (opcional)</Label>
-                    <DatePicker v-model="form.purchase_date" from-today />
+                    <Label>Fecha de compra</Label>
+                    <DatePicker
+                        v-model="form.purchase_date"
+                        from-today
+                        class="h-11 rounded-xl"
+                    />
                 </div>
             </div>
-            <div class="grid gap-3 sm:grid-cols-3">
-                <div
-                    class="flex items-center justify-between rounded-lg border border-border p-3"
-                >
-                    <p class="text-sm font-medium">En inventario</p>
+            <div class="grid gap-2.5 sm:grid-cols-3">
+                <label class="part-toggle">
+                    <IconTile :icon="Warehouse" tone="sky" size="sm" />
+                    <span class="flex-1 text-sm font-medium"
+                        >En inventario</span
+                    >
                     <Switch v-model="form.in_inventory" />
-                </div>
-                <div
-                    class="flex items-center justify-between rounded-lg border border-border p-3"
-                >
-                    <p class="flex items-center gap-1.5 text-sm font-medium">
+                </label>
+                <div class="part-toggle">
+                    <IconTile :icon="Wrench" tone="lilac" size="sm" />
+                    <span
+                        class="flex flex-1 items-center gap-1.5 text-sm font-medium"
+                    >
                         Ensamblada
                         <HelpTip
                             text="Actívalo cuando la pieza forma parte física de un activo (ej. la RAM de una laptop). Vincúlala en 'Activo relacionado' para que aparezca en la pestaña Piezas de ese equipo."
                         />
-                    </p>
-                    <Switch v-model="form.assembled" />
+                    </span>
+                    <Switch v-model="form.assembled" aria-label="Ensamblada" />
                 </div>
-                <div
-                    class="flex items-center justify-between rounded-lg border border-border p-3"
-                >
-                    <p class="flex items-center gap-1.5 text-sm font-medium">
-                        Requiere etiqueta QR
+                <div class="part-toggle">
+                    <IconTile :icon="QrCode" tone="lemon" size="sm" />
+                    <span
+                        class="flex flex-1 items-center gap-1.5 text-sm font-medium"
+                    >
+                        Etiqueta QR
                         <HelpTip
                             text="Actívalo solo si esta pieza necesita su propio código QR físico (por ejemplo, una refacción cara que se mueve mucho). La mayoría de las piezas ensambladas no lo necesitan."
                         />
-                    </p>
-                    <Switch v-model="form.needs_label" />
+                    </span>
+                    <Switch
+                        v-model="form.needs_label"
+                        aria-label="Requiere etiqueta QR"
+                    />
                 </div>
             </div>
         </section>
 
-        <section class="space-y-4">
-            <h2 class="text-sm font-semibold text-foreground">
-                Información adicional
+        <section class="part-card" aria-labelledby="pieza-adicional">
+            <h2 id="pieza-adicional" class="part-title">
+                <IconTile :icon="FileText" tone="peach" />
+                Notas
             </h2>
-            <div class="grid gap-2">
-                <Label for="part-specs">Especificaciones</Label>
-                <Textarea
-                    id="part-specs"
-                    v-model="form.specifications"
-                    rows="2"
-                />
-            </div>
-            <div class="grid gap-2">
-                <Label for="part-notes">Comentarios</Label>
-                <Textarea id="part-notes" v-model="form.notes" rows="2" />
-            </div>
-            <div class="grid gap-2">
-                <Label for="part-invoice">Factura (URL, opcional)</Label>
-                <Input
-                    id="part-invoice"
-                    v-model="form.invoice_url"
-                    placeholder="https://..."
-                />
-                <InputError :message="form.errors.invoice_url" />
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid gap-2">
+                    <Label for="part-specs">Especificaciones</Label>
+                    <Textarea
+                        id="part-specs"
+                        v-model="form.specifications"
+                        rows="2"
+                        class="rounded-xl"
+                    />
+                </div>
+                <div class="grid gap-2">
+                    <Label for="part-notes">Comentarios</Label>
+                    <Textarea
+                        id="part-notes"
+                        v-model="form.notes"
+                        rows="2"
+                        class="rounded-xl"
+                    />
+                </div>
+                <div class="grid gap-2 sm:col-span-2">
+                    <Label for="part-invoice">Liga de factura</Label>
+                    <Input
+                        id="part-invoice"
+                        v-model="form.invoice_url"
+                        placeholder="https://…"
+                        class="h-11 rounded-xl"
+                    />
+                    <InputError :message="form.errors.invoice_url" />
+                </div>
             </div>
         </section>
 
@@ -414,3 +464,45 @@ function clearAsset() {
         />
     </div>
 </template>
+
+<style scoped>
+.part-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--card);
+    padding: 1rem;
+    box-shadow: var(--shadow-soft);
+}
+@media (min-width: 640px) {
+    .part-card {
+        padding: 1.5rem;
+    }
+}
+.part-title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--foreground);
+}
+.part-toggle {
+    display: flex;
+    min-height: 3.25rem;
+    align-items: center;
+    gap: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 0.875rem;
+    padding: 0.5rem 0.75rem;
+    transition: background-color 160ms var(--ease-out);
+}
+label.part-toggle {
+    cursor: pointer;
+}
+.part-toggle:hover {
+    background: color-mix(in oklab, var(--muted) 60%, transparent);
+}
+</style>

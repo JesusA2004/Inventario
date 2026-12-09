@@ -2,7 +2,10 @@
 import { Head, Link, router, setLayoutProps, useForm } from '@inertiajs/vue3';
 import {
     Ban,
+    Barcode,
+    Box,
     Building2,
+    CalendarPlus,
     Camera,
     ClipboardCheck,
     Cpu,
@@ -12,15 +15,21 @@ import {
     FileUp,
     History,
     Images,
+    LayoutGrid,
     LayoutList,
     MapPinned,
     MoreHorizontal,
     Printer,
+    QrCode,
     RotateCcw,
+    Shapes,
+    Tag,
     UserCog,
     UserRound,
+    UserRoundCheck,
     Wrench,
 } from '@lucide/vue';
+import type { LucideIcon } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import { toast } from 'vue-sonner';
 import AssetHistory from '@/components/assets/AssetHistory.vue';
@@ -36,6 +45,8 @@ import PhotoUploadTray from '@/components/assets/photos/PhotoUploadTray.vue';
 import { usePhotoUploads } from '@/components/assets/photos/usePhotoUploads';
 import RegisterReviewDialog from '@/components/assets/RegisterReviewDialog.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import EmptyState from '@/components/EmptyState.vue';
+import IconTile from '@/components/IconTile.vue';
 import LabelSizeDialog from '@/components/labels/LabelSizeDialog.vue';
 import AssetFinancieroPanel from '@/components/mantenimiento/AssetFinancieroPanel.vue';
 import MantenimientoList from '@/components/mantenimiento/MantenimientoList.vue';
@@ -53,6 +64,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCan } from '@/composables/useCan';
 import type { LabelSizeKey, LabelSizesConfig } from '@/lib/labelSizes';
+import type { Tone } from '@/lib/tones';
 import type { FinancieroResumen } from '@/types/asset-financials';
 import type {
     Mantenimiento,
@@ -358,25 +370,70 @@ function formatDate(value: string | null): string {
     }).format(new Date(`${value.slice(0, 10)}T00:00:00`));
 }
 
+type Fact = {
+    label: string;
+    value: string | null | undefined;
+    icon: LucideIcon;
+    tone: Tone;
+    mono?: boolean;
+};
+
 const facts = computed(() =>
-    [
-        { label: 'Tipo', value: props.asset.assetType?.name },
-        { label: 'Marca', value: props.asset.brand?.name },
-        { label: 'Modelo', value: props.asset.model },
-        { label: 'Serie', value: props.asset.serial_number, mono: true },
-        { label: 'Área', value: props.asset.department?.name },
-        {
-            label: 'Entregó',
-            value: props.asset.deliveredByResponsible?.full_name,
-        },
-        { label: 'Alta', value: formatDate(props.asset.acquired_at) },
-        {
-            label: 'Última revisión',
-            value: props.asset.last_reviewed_at
-                ? formatDate(props.asset.last_reviewed_at)
-                : 'Nunca',
-        },
-    ].map((fact) => ({ ...fact, value: fact.value || '—' })),
+    (
+        [
+            {
+                label: 'Tipo',
+                value: props.asset.assetType?.name,
+                icon: Shapes,
+                tone: 'lilac',
+            },
+            {
+                label: 'Marca',
+                value: props.asset.brand?.name,
+                icon: Tag,
+                tone: 'peach',
+            },
+            {
+                label: 'Modelo',
+                value: props.asset.model,
+                icon: Box,
+                tone: 'sky',
+            },
+            {
+                label: 'Serie',
+                value: props.asset.serial_number,
+                icon: Barcode,
+                tone: 'slate',
+                mono: true,
+            },
+            {
+                label: 'Área',
+                value: props.asset.department?.name,
+                icon: LayoutGrid,
+                tone: 'aqua',
+            },
+            {
+                label: 'Entregó',
+                value: props.asset.deliveredByResponsible?.full_name,
+                icon: UserRoundCheck,
+                tone: 'mint',
+            },
+            {
+                label: 'Alta',
+                value: formatDate(props.asset.acquired_at),
+                icon: CalendarPlus,
+                tone: 'sky',
+            },
+            {
+                label: 'Última revisión',
+                value: props.asset.last_reviewed_at
+                    ? formatDate(props.asset.last_reviewed_at)
+                    : 'Nunca',
+                icon: ClipboardCheck,
+                tone: 'lemon',
+            },
+        ] satisfies Fact[]
+    ).map((fact) => ({ ...fact, value: fact.value || '—' })),
 );
 
 const notes = computed(() =>
@@ -408,13 +465,13 @@ onMounted(() => {
     <div class="flex flex-col gap-6">
         <!-- Encabezado con la foto como protagonista -->
         <section
-            class="grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-8"
+            class="grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-8 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
         >
             <div class="flex min-w-0 flex-col gap-2">
                 <button
                     v-if="heroPhoto"
                     type="button"
-                    class="group relative block aspect-[4/3] w-full overflow-hidden rounded-[20px] bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none lg:aspect-[16/10]"
+                    class="group relative block aspect-[4/3] w-full overflow-hidden rounded-[20px] bg-muted shadow-[var(--shadow-soft)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none lg:aspect-[16/10]"
                     :aria-label="`Ver fotos de ${asset.name}`"
                     @click="photos.length ? (lightboxIndex = 0) : undefined"
                 >
@@ -434,15 +491,16 @@ onMounted(() => {
                 <button
                     v-else
                     type="button"
-                    class="hero-empty relative flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-[20px] border border-dashed border-border text-muted-foreground transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none enabled:hover:border-primary/50 enabled:hover:text-primary lg:aspect-[16/10]"
+                    class="hero-empty group relative flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-[20px] border border-dashed border-border text-muted-foreground transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none enabled:hover:border-primary/50 enabled:hover:text-primary lg:aspect-[16/10]"
                     :disabled="!canEditPhotos"
                     @click="takePhotos"
                 >
-                    <span
-                        class="flex size-14 items-center justify-center rounded-2xl bg-card shadow-[0_1px_0_rgb(15_27_51/0.04)] ring-1 ring-border"
-                    >
-                        <Camera class="size-6" />
-                    </span>
+                    <IconTile
+                        :icon="Camera"
+                        tone="sky"
+                        size="xl"
+                        class="transition-transform duration-300 group-enabled:group-hover:scale-110 group-enabled:group-hover:-rotate-3"
+                    />
                     <span class="text-sm font-medium">
                         {{ canEditPhotos ? 'Agregar fotos' : 'Sin fotos' }}
                     </span>
@@ -456,7 +514,7 @@ onMounted(() => {
                     <li v-for="(photo, i) in stripPhotos" :key="photo.id">
                         <button
                             type="button"
-                            class="relative block aspect-square w-full overflow-hidden rounded-xl bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            class="group relative block aspect-square w-full overflow-hidden rounded-xl bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                             :aria-label="`Ver foto ${i + 2}`"
                             @click="lightboxIndex = i + 1"
                         >
@@ -464,7 +522,7 @@ onMounted(() => {
                                 :src="photo.url"
                                 alt=""
                                 loading="lazy"
-                                class="size-full object-cover"
+                                class="size-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
                             />
                             <span
                                 v-if="
@@ -513,17 +571,16 @@ onMounted(() => {
                         <dt class="sr-only">Responsable</dt>
                         <span
                             v-if="asset.currentResponsible"
-                            class="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
+                            class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-p-peach text-sm font-semibold text-p-peach-ink"
                             aria-hidden="true"
                             >{{ initials }}</span
                         >
-                        <span
+                        <IconTile
                             v-else
-                            class="flex size-11 shrink-0 items-center justify-center rounded-full border border-dashed border-border text-muted-foreground"
-                            aria-hidden="true"
-                        >
-                            <UserRound class="size-5" />
-                        </span>
+                            :icon="UserRound"
+                            tone="slate"
+                            size="lg"
+                        />
                         <dd class="min-w-0">
                             <p
                                 class="truncate font-medium"
@@ -549,12 +606,7 @@ onMounted(() => {
                     </div>
                     <div class="flex items-center gap-3">
                         <dt class="sr-only">Ubicación</dt>
-                        <span
-                            class="flex size-11 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
-                            aria-hidden="true"
-                        >
-                            <Building2 class="size-5" />
-                        </span>
+                        <IconTile :icon="Building2" tone="aqua" size="lg" />
                         <dd class="min-w-0">
                             <p class="truncate font-medium text-foreground">
                                 {{ asset.branch?.name ?? '—' }}
@@ -568,8 +620,9 @@ onMounted(() => {
 
                 <p
                     v-if="!asset.in_inventory && asset.decommissioned_at"
-                    class="rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground"
+                    class="flex items-center gap-2.5 rounded-2xl bg-p-rose px-4 py-3 text-sm text-p-rose-ink"
                 >
+                    <Ban class="size-4 shrink-0" />
                     Dado de baja el {{ formatDate(asset.decommissioned_at) }}
                     <template v-if="decommissionReasonLabel">
                         por
@@ -746,39 +799,50 @@ onMounted(() => {
 
             <!-- Resumen -->
             <TabsContent value="resumen">
-                <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+                <div
+                    class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] 2xl:grid-cols-[minmax(0,1fr)_22rem]"
+                >
                     <div class="flex min-w-0 flex-col gap-4">
                         <section
-                            class="rounded-[20px] border border-border bg-card p-4 sm:p-6"
+                            class="rounded-[20px] border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-6"
                             aria-label="Ficha"
                         >
                             <dl
-                                class="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3 xl:grid-cols-4"
+                                class="grid grid-cols-1 gap-x-4 gap-y-4 min-[420px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
                             >
                                 <div
                                     v-for="fact in facts"
                                     :key="fact.label"
-                                    class="min-w-0"
+                                    class="flex min-w-0 items-center gap-3"
                                 >
-                                    <dt class="text-sm text-muted-foreground">
-                                        {{ fact.label }}
-                                    </dt>
-                                    <dd
-                                        class="truncate font-medium text-foreground"
-                                        :class="
-                                            fact.mono &&
-                                            'font-mono text-[15px] tracking-tight'
-                                        "
-                                        :title="fact.value"
-                                    >
-                                        {{ fact.value }}
-                                    </dd>
+                                    <IconTile
+                                        :icon="fact.icon"
+                                        :tone="fact.tone"
+                                        size="sm"
+                                    />
+                                    <div class="min-w-0">
+                                        <dt
+                                            class="text-xs text-muted-foreground"
+                                        >
+                                            {{ fact.label }}
+                                        </dt>
+                                        <dd
+                                            class="truncate font-medium text-foreground"
+                                            :class="
+                                                fact.mono &&
+                                                'font-mono text-[15px] tracking-tight'
+                                            "
+                                            :title="fact.value"
+                                        >
+                                            {{ fact.value }}
+                                        </dd>
+                                    </div>
                                 </div>
                             </dl>
 
                             <div
                                 v-if="notes.length"
-                                class="mt-5 grid gap-4 border-t border-border pt-5"
+                                class="mt-5 grid gap-4 border-t border-border pt-5 lg:grid-cols-2 2xl:grid-cols-3"
                             >
                                 <div v-for="note in notes" :key="note.label">
                                     <p class="text-sm text-muted-foreground">
@@ -800,21 +864,27 @@ onMounted(() => {
 
                         <section
                             v-if="asset.parts.length"
-                            class="rounded-[20px] border border-border bg-card p-4 sm:p-6"
+                            class="rounded-[20px] border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-6"
                             aria-labelledby="titulo-piezas"
                         >
                             <h2
                                 id="titulo-piezas"
-                                class="mb-3 flex items-center gap-2 font-semibold text-foreground"
+                                class="mb-3 flex items-center gap-2.5 font-semibold text-foreground"
                             >
-                                <Cpu class="size-4 text-muted-foreground" />
+                                <IconTile :icon="Cpu" tone="lilac" size="sm" />
                                 Piezas
+                                <span
+                                    class="text-sm font-normal text-muted-foreground tabular-nums"
+                                    >{{ asset.parts.length }}</span
+                                >
                             </h2>
-                            <ul class="divide-y divide-border">
+                            <ul
+                                class="grid gap-x-6 divide-y divide-border xl:grid-cols-2 xl:divide-y-0"
+                            >
                                 <li v-for="part in asset.parts" :key="part.id">
                                     <Link
                                         :href="`/piezas?q=${part.internal_code}`"
-                                        class="flex min-h-12 items-center justify-between gap-3 py-2 hover:text-primary"
+                                        class="flex min-h-12 items-center justify-between gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-p-lilac/50 hover:text-primary"
                                     >
                                         <span class="min-w-0">
                                             <span
@@ -846,7 +916,7 @@ onMounted(() => {
 
                     <aside class="flex min-w-0 flex-col gap-4">
                         <section
-                            class="flex items-center gap-4 rounded-[20px] border border-border bg-card p-4 lg:flex-col lg:items-stretch lg:text-center"
+                            class="flex items-center gap-4 rounded-[20px] border border-border bg-card p-4 shadow-[var(--shadow-soft)] lg:flex-col lg:items-stretch lg:text-center"
                             aria-label="Código QR"
                         >
                             <img
@@ -856,9 +926,10 @@ onMounted(() => {
                             />
                             <div class="min-w-0 flex-1 space-y-2">
                                 <p
-                                    class="truncate font-mono text-sm text-muted-foreground"
+                                    class="flex items-center gap-1.5 truncate font-mono text-sm text-muted-foreground lg:justify-center"
                                     :title="qrUrl"
                                 >
+                                    <QrCode class="size-4 shrink-0" />
                                     {{ asset.internal_code }}
                                 </p>
                                 <div
@@ -890,13 +961,18 @@ onMounted(() => {
 
                         <section
                             v-if="documents.length || asset.invoice_url"
-                            class="rounded-[20px] border border-border bg-card p-4"
+                            class="rounded-[20px] border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
                             aria-labelledby="titulo-documentos"
                         >
                             <h2
                                 id="titulo-documentos"
-                                class="mb-2 font-semibold text-foreground"
+                                class="mb-2 flex items-center gap-2.5 font-semibold text-foreground"
                             >
+                                <IconTile
+                                    :icon="FileText"
+                                    tone="aqua"
+                                    size="sm"
+                                />
                                 Documentos
                             </h2>
                             <ul class="grid gap-1">
@@ -904,10 +980,10 @@ onMounted(() => {
                                     <a
                                         :href="file.url"
                                         target="_blank"
-                                        class="flex min-h-11 items-center gap-3 rounded-xl px-2 hover:bg-muted"
+                                        class="flex min-h-11 items-center gap-3 rounded-xl px-2 transition-colors hover:bg-p-aqua/50"
                                     >
                                         <FileText
-                                            class="size-4 shrink-0 text-muted-foreground"
+                                            class="size-4 shrink-0 text-p-aqua-ink"
                                         />
                                         <span class="min-w-0">
                                             <span
@@ -926,10 +1002,10 @@ onMounted(() => {
                                         :href="asset.invoice_url"
                                         target="_blank"
                                         rel="noopener"
-                                        class="flex min-h-11 items-center gap-3 rounded-xl px-2 text-sm font-medium hover:bg-muted"
+                                        class="flex min-h-11 items-center gap-3 rounded-xl px-2 text-sm font-medium transition-colors hover:bg-p-aqua/50"
                                     >
                                         <FileText
-                                            class="size-4 shrink-0 text-muted-foreground"
+                                            class="size-4 shrink-0 text-p-aqua-ink"
                                         />
                                         Factura en línea
                                     </a>
@@ -953,7 +1029,7 @@ onMounted(() => {
 
             <!-- Historial -->
             <TabsContent value="historial">
-                <div class="max-w-2xl">
+                <div class="max-w-4xl">
                     <AssetHistory
                         :movements="asset.movements"
                         :reviews="asset.reviews"
@@ -968,26 +1044,24 @@ onMounted(() => {
                 value="mantenimiento"
                 class="space-y-4"
             >
-                <div
+                <EmptyState
                     v-if="mantenimientos.length === 0"
-                    class="flex flex-col items-center gap-4 rounded-[20px] border border-dashed border-border px-6 py-12 text-center"
+                    title="Sin mantenimientos"
+                    :icon="Wrench"
+                    tone="peach"
                 >
-                    <span
-                        class="flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground"
-                    >
-                        <Wrench class="size-6" />
-                    </span>
-                    <p class="text-sm text-muted-foreground">
-                        Sin mantenimientos.
-                    </p>
-                    <Button
+                    <template
                         v-if="mantenimientoOptions && asset.in_inventory"
-                        class="h-11 rounded-xl px-6"
-                        @click="mantenimientoSheetOpen = true"
+                        #action
                     >
-                        Programar
-                    </Button>
-                </div>
+                        <Button
+                            class="h-11 rounded-xl px-6"
+                            @click="mantenimientoSheetOpen = true"
+                        >
+                            Programar
+                        </Button>
+                    </template>
+                </EmptyState>
                 <template v-else>
                     <div
                         v-if="mantenimientoOptions && asset.in_inventory"

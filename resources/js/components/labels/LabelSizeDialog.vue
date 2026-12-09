@@ -196,11 +196,11 @@ function confirm() {
                                 v-for="option in sizeOptions"
                                 :key="option.key"
                                 type="button"
-                                class="rounded-lg border p-2 text-left text-sm transition-colors"
+                                class="min-h-11 rounded-xl border p-2 text-left text-sm transition-colors"
                                 :class="
                                     size === option.key
-                                        ? 'border-primary bg-accent/60 text-foreground'
-                                        : 'border-border text-muted-foreground hover:border-primary/50'
+                                        ? 'border-p-rose-ink/40 bg-p-rose/60 text-foreground'
+                                        : 'border-border text-muted-foreground hover:bg-muted/60'
                                 "
                                 @click="size = option.key"
                             >
@@ -267,11 +267,11 @@ function confirm() {
                                 v-for="option in columnOptions"
                                 :key="option.value"
                                 type="button"
-                                class="rounded-lg border p-2 text-sm transition-colors"
+                                class="min-h-11 rounded-xl border p-2 text-sm transition-colors"
                                 :class="[
                                     columns === option.value
-                                        ? 'border-primary bg-accent/60 text-foreground'
-                                        : 'border-border text-muted-foreground hover:border-primary/50',
+                                        ? 'border-p-rose-ink/40 bg-p-rose/60 text-foreground'
+                                        : 'border-border text-muted-foreground hover:bg-muted/60',
                                     !isCompatible(size, option.value) &&
                                         'cursor-not-allowed opacity-40',
                                 ]"
@@ -283,7 +283,7 @@ function confirm() {
                         </div>
                         <p
                             v-if="incompatibleReason"
-                            class="text-xs text-amber-600 dark:text-amber-500"
+                            class="text-xs text-p-peach-ink"
                         >
                             {{ incompatibleReason }}
                         </p>
@@ -291,11 +291,9 @@ function confirm() {
                 </div>
 
                 <div
-                    class="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-muted/30 p-4"
+                    class="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-p-rose/30 p-4"
                 >
-                    <p
-                        class="text-xs font-medium text-muted-foreground uppercase"
-                    >
+                    <p class="text-xs font-medium text-muted-foreground">
                         Vista previa aproximada
                     </p>
                     <div

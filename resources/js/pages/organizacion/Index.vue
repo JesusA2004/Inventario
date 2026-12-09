@@ -3,7 +3,6 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import type { LucideIcon } from '@lucide/vue';
 import {
     Building2,
-    ChevronRight,
     FileText,
     Laptop,
     Layers,
@@ -15,7 +14,11 @@ import {
     X,
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
+import EmptyState from '@/components/EmptyState.vue';
+import IconTile from '@/components/IconTile.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import Pager from '@/components/Pager.vue';
+import PersonAvatar from '@/components/PersonAvatar.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import {
     Sheet,
@@ -26,6 +29,8 @@ import {
 } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getJson } from '@/lib/http';
+import { toneInk } from '@/lib/tones';
+import type { Tone } from '@/lib/tones';
 import { cn } from '@/lib/utils';
 import type { Paginated } from '@/types/assets';
 
@@ -90,12 +95,16 @@ defineOptions({
     },
 });
 
-const tabs: { key: Tab; label: string; icon: LucideIcon }[] = [
-    { key: 'empresas', label: 'Empresas', icon: Building2 },
-    { key: 'sucursales', label: 'Sucursales', icon: Store },
-    { key: 'areas', label: 'Áreas', icon: Layers },
-    { key: 'personas', label: 'Personas', icon: Users },
+const tabs: { key: Tab; label: string; icon: LucideIcon; tone: Tone }[] = [
+    { key: 'empresas', label: 'Empresas', icon: Building2, tone: 'peach' },
+    { key: 'sucursales', label: 'Sucursales', icon: Store, tone: 'sky' },
+    { key: 'areas', label: 'Áreas', icon: Layers, tone: 'lilac' },
+    { key: 'personas', label: 'Personas', icon: Users, tone: 'mint' },
 ];
+
+const currentTab = computed(
+    () => tabs.find((item) => item.key === props.tab) ?? tabs[0],
+);
 
 const placeholders: Record<Tab, string> = {
     empresas: 'Buscar empresa',
@@ -219,38 +228,33 @@ async function openPerson(person: PersonRow) {
 const emptyText = computed(() =>
     props.filters.q
         ? `Nada coincide con “${props.filters.q}”`
-        : 'Aún no hay datos. Llegan con la siguiente sincronización.',
+        : 'Llegan con la siguiente sincronización.',
 );
 </script>
 
 <template>
     <Head title="Organización" />
 
-    <div class="mx-auto flex w-full max-w-6xl flex-col gap-5 p-4 md:p-6">
-        <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
-            <h1
-                class="text-2xl font-semibold tracking-[-0.03em] text-foreground md:text-[1.75rem]"
-            >
-                Organización
-            </h1>
-            <p
-                class="flex items-center gap-1.5 text-sm text-muted-foreground"
-                :title="syncedAt"
-            >
-                <RefreshCw class="size-3.5" aria-hidden="true" />
-                <span>
-                    Se actualiza desde People<template v-if="syncedAgo"
-                        >, {{ syncedAgo }}</template
+    <div class="flex w-full flex-col gap-5 md:gap-6">
+        <PageHeader title="Organización">
+            <template #actions>
+                <span
+                    class="inline-flex h-9 items-center gap-1.5 rounded-full bg-card px-3 text-sm text-muted-foreground shadow-[var(--shadow-soft)]"
+                    :title="syncedAt"
+                >
+                    <RefreshCw class="size-3.5" aria-hidden="true" />
+                    People<template v-if="syncedAgo">
+                        · {{ syncedAgo }}</template
                     >
                 </span>
-            </p>
-        </div>
+            </template>
+        </PageHeader>
 
         <!-- Los totales son también el selector de pestaña. -->
         <div
             role="tablist"
             aria-label="Organización"
-            class="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3"
+            class="grid grid-cols-2 gap-3 lg:grid-cols-4"
         >
             <button
                 v-for="item in tabs"
@@ -260,35 +264,32 @@ const emptyText = computed(() =>
                 :aria-selected="tab === item.key"
                 :class="
                     cn(
-                        'group relative flex min-h-[76px] flex-col justify-between gap-2 rounded-2xl border p-3.5 text-left transition-[background-color,border-color,box-shadow] duration-200 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:min-h-[96px] sm:p-4',
+                        'lift flex min-h-[76px] items-center gap-3 rounded-2xl border bg-card p-3 text-left shadow-[var(--shadow-soft)] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:p-4',
                         tab === item.key
-                            ? 'border-primary bg-primary/[0.06] shadow-[inset_0_0_0_1px_var(--color-primary)] dark:bg-primary/10'
-                            : 'border-border bg-card hover:border-primary/40 hover:bg-accent/40',
+                            ? 'border-primary ring-1 ring-primary'
+                            : 'border-border',
                     )
                 "
                 @click="selectTab(item.key)"
             >
-                <span
-                    :class="
-                        cn(
-                            'flex items-center gap-1.5 text-sm font-medium',
+                <IconTile :icon="item.icon" :tone="item.tone" size="lg" />
+                <span class="min-w-0">
+                    <span
+                        class="block text-[1.6rem] leading-none font-semibold tracking-tight tabular-nums"
+                        :class="toneInk[item.tone]"
+                    >
+                        {{ nf.format(counts[item.key]) }}
+                    </span>
+                    <span
+                        class="mt-1 block truncate text-sm font-medium"
+                        :class="
                             tab === item.key
-                                ? 'text-primary'
-                                : 'text-muted-foreground',
-                        )
-                    "
-                >
-                    <component
-                        :is="item.icon"
-                        class="size-4"
-                        aria-hidden="true"
-                    />
-                    {{ item.label }}
-                </span>
-                <span
-                    class="text-[1.75rem] leading-none font-semibold tracking-[-0.03em] text-foreground tabular-nums sm:text-[2.125rem]"
-                >
-                    {{ nf.format(counts[item.key]) }}
+                                ? 'text-foreground'
+                                : 'text-muted-foreground'
+                        "
+                    >
+                        {{ item.label }}
+                    </span>
                 </span>
             </button>
         </div>
@@ -303,12 +304,12 @@ const emptyText = computed(() =>
                 v-model="search"
                 type="search"
                 :placeholder="placeholders[tab]"
-                class="h-11 w-full rounded-xl border border-input bg-card pr-10 pl-10 text-[15px] text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-search-cancel-button]:hidden"
+                class="h-12 w-full rounded-2xl border border-input bg-card pr-12 pl-10 text-[15px] text-foreground shadow-[var(--shadow-soft)] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-search-cancel-button]:hidden"
             />
             <button
                 v-if="search"
                 type="button"
-                class="absolute top-1/2 right-1.5 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
+                class="absolute top-1/2 right-1 flex size-10 -translate-y-1/2 items-center justify-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground"
                 aria-label="Limpiar búsqueda"
                 @click="search = ''"
             >
@@ -316,149 +317,146 @@ const emptyText = computed(() =>
             </button>
         </label>
 
-        <section
-            class="overflow-hidden rounded-2xl border border-border bg-card"
-            :aria-label="tabs.find((t) => t.key === tab)?.label"
-        >
-            <p
+        <section :aria-label="currentTab.label">
+            <EmptyState
                 v-if="items.data.length === 0"
-                class="px-6 py-14 text-center text-sm text-muted-foreground"
-            >
-                {{ emptyText }}
-            </p>
+                :title="filters.q ? 'Sin resultados' : 'Aún no hay datos'"
+                :description="emptyText"
+                :icon="currentTab.icon"
+                :tone="currentTab.tone"
+            />
 
             <!-- Empresas -->
-            <ul v-else-if="tab === 'empresas'" class="divide-y divide-border">
+            <ul
+                v-else-if="tab === 'empresas'"
+                class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+            >
                 <li
                     v-for="company in companies"
                     :key="company.id"
                     :class="
                         cn(
-                            'flex items-center gap-3 px-4 py-3 sm:gap-4 sm:px-5',
+                            'lift flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]',
                             !company.active && 'opacity-60',
                         )
                     "
                 >
-                    <span
-                        class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted text-sm font-semibold text-foreground"
-                        :style="
-                            !company.logo_url && company.color
-                                ? {
-                                      backgroundColor: company.color,
-                                      color: '#fff',
-                                  }
-                                : undefined
-                        "
-                    >
-                        <img
-                            v-if="company.logo_url"
-                            :src="company.logo_url"
-                            alt=""
-                            class="size-full object-contain p-1"
-                        />
-                        <template v-else>{{ initials(company.name) }}</template>
-                    </span>
-                    <div class="min-w-0 flex-1">
-                        <p class="truncate font-medium text-foreground">
-                            {{ company.name }}
-                        </p>
-                        <p
-                            class="truncate text-sm text-muted-foreground tabular-nums"
-                        >
-                            {{ company.code
-                            }}<template v-if="!company.active">
-                                (inactiva)</template
-                            >
-                        </p>
-                    </div>
-                    <div class="flex shrink-0 items-center gap-4 sm:gap-8">
+                    <div class="flex items-center gap-3">
                         <span
-                            class="flex items-center gap-1.5 text-sm text-muted-foreground"
+                            class="icon-tile flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border bg-p-peach text-sm font-semibold text-p-peach-ink"
+                            :style="
+                                !company.logo_url && company.color
+                                    ? {
+                                          backgroundColor: company.color,
+                                          color: '#fff',
+                                      }
+                                    : undefined
+                            "
+                        >
+                            <img
+                                v-if="company.logo_url"
+                                :src="company.logo_url"
+                                alt=""
+                                class="size-full bg-white object-contain p-1"
+                            />
+                            <template v-else>{{
+                                initials(company.name)
+                            }}</template>
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate font-semibold text-foreground">
+                                {{ company.name }}
+                            </p>
+                            <p
+                                class="truncate text-sm text-muted-foreground tabular-nums"
+                            >
+                                {{ company.code
+                                }}<template v-if="!company.active">
+                                    · inactiva</template
+                                >
+                            </p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <span
+                            class="flex items-center gap-2 rounded-xl bg-p-sky/70 px-3 py-2 text-p-sky-ink"
                             :title="`${company.branches_count} sucursales`"
                         >
                             <Store class="size-4" aria-hidden="true" />
-                            <span
-                                class="font-medium text-foreground tabular-nums"
-                                >{{ nf.format(company.branches_count) }}</span
-                            >
-                            <span class="hidden md:inline">sucursales</span>
+                            <span class="font-semibold tabular-nums">{{
+                                nf.format(company.branches_count)
+                            }}</span>
+                            <span class="truncate text-xs">sucursales</span>
                         </span>
                         <span
-                            class="flex items-center gap-1.5 text-sm text-muted-foreground"
+                            class="flex items-center gap-2 rounded-xl bg-p-lilac/70 px-3 py-2 text-p-lilac-ink"
                             :title="`${company.assets_count} activos`"
                         >
                             <Laptop class="size-4" aria-hidden="true" />
-                            <span
-                                class="font-medium text-foreground tabular-nums"
-                                >{{ nf.format(company.assets_count) }}</span
-                            >
-                            <span class="hidden md:inline">activos</span>
+                            <span class="font-semibold tabular-nums">{{
+                                nf.format(company.assets_count)
+                            }}</span>
+                            <span class="truncate text-xs">activos</span>
                         </span>
                     </div>
                 </li>
             </ul>
 
             <!-- Sucursales -->
-            <ul v-else-if="tab === 'sucursales'" class="divide-y divide-border">
+            <ul
+                v-else-if="tab === 'sucursales'"
+                class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+            >
                 <li
                     v-for="branch in branches"
                     :key="branch.id"
                     :class="
                         cn(
-                            'flex items-center gap-3 px-4 py-3 sm:gap-4 sm:px-5',
+                            'lift flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]',
                             !branch.active && 'opacity-60',
                         )
                     "
                 >
-                    <span
-                        class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300"
-                    >
-                        <MapPin class="size-5" aria-hidden="true" />
-                    </span>
+                    <IconTile :icon="MapPin" tone="sky" size="lg" />
                     <div class="min-w-0 flex-1">
-                        <p class="truncate font-medium text-foreground">
+                        <p class="truncate font-semibold text-foreground">
                             {{ branch.name }}
                         </p>
                         <p class="truncate text-sm text-muted-foreground">
                             {{ place(branch.company, branch.city)
                             }}<template v-if="!branch.active">
-                                (inactiva)</template
+                                · inactiva</template
                             >
                         </p>
                     </div>
                     <span
-                        class="flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground"
+                        class="flex shrink-0 items-center gap-1.5 rounded-full bg-p-lilac px-2.5 py-1 text-sm font-semibold text-p-lilac-ink tabular-nums"
                         :title="`${branch.assets_count} activos`"
                     >
-                        <Laptop class="size-4" aria-hidden="true" />
-                        <span
-                            class="font-medium text-foreground tabular-nums"
-                            >{{ nf.format(branch.assets_count) }}</span
-                        >
-                        <span class="hidden md:inline">activos</span>
+                        <Laptop class="size-3.5" aria-hidden="true" />
+                        {{ nf.format(branch.assets_count) }}
                     </span>
                 </li>
             </ul>
 
             <!-- Áreas -->
-            <ul v-else-if="tab === 'areas'" class="divide-y divide-border">
+            <ul
+                v-else-if="tab === 'areas'"
+                class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+            >
                 <li
                     v-for="department in departments"
                     :key="department.id"
                     :class="
                         cn(
-                            'flex items-center gap-3 px-4 py-3 sm:gap-4 sm:px-5',
+                            'lift flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]',
                             !department.active && 'opacity-60',
                         )
                     "
                 >
-                    <span
-                        class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 dark:bg-slate-500/15 dark:text-slate-300"
-                    >
-                        <Layers class="size-5" aria-hidden="true" />
-                    </span>
+                    <IconTile :icon="Layers" tone="lilac" size="lg" />
                     <div class="min-w-0 flex-1">
-                        <p class="truncate font-medium text-foreground">
+                        <p class="truncate font-semibold text-foreground">
                             {{ department.name }}
                         </p>
                         <p class="truncate text-sm text-muted-foreground">
@@ -466,142 +464,88 @@ const emptyText = computed(() =>
                         </p>
                     </div>
                     <span
-                        class="flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground"
+                        class="flex shrink-0 items-center gap-1.5 rounded-full bg-p-mint px-2.5 py-1 text-sm font-semibold text-p-mint-ink tabular-nums"
                         :title="`${department.people_count} personas`"
                     >
-                        <Users class="size-4" aria-hidden="true" />
-                        <span
-                            class="font-medium text-foreground tabular-nums"
-                            >{{ nf.format(department.people_count) }}</span
-                        >
-                        <span class="hidden md:inline">personas</span>
+                        <Users class="size-3.5" aria-hidden="true" />
+                        {{ nf.format(department.people_count) }}
                     </span>
                 </li>
             </ul>
 
             <!-- Personas -->
-            <template v-else>
-                <div
-                    class="hidden grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_88px_72px_20px] gap-4 border-b border-border px-5 py-2.5 text-xs font-medium text-muted-foreground md:grid"
-                    aria-hidden="true"
-                >
-                    <span>Persona</span>
-                    <span>Empresa, sucursal y área</span>
-                    <span class="text-right">Activos</span>
-                    <span>Estatus</span>
-                    <span />
-                </div>
-                <ul class="divide-y divide-border">
-                    <li v-for="person in people" :key="person.id">
-                        <button
-                            type="button"
-                            class="grid w-full grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-left transition-colors outline-none hover:bg-accent/50 focus-visible:bg-accent/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_88px_72px_20px] md:gap-4 md:px-5"
-                            @click="openPerson(person)"
-                        >
+            <ul
+                v-else
+                class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+            >
+                <li v-for="person in people" :key="person.id">
+                    <button
+                        type="button"
+                        class="lift flex h-full w-full items-center gap-3 rounded-2xl border border-border bg-card p-4 text-left shadow-[var(--shadow-soft)] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        @click="openPerson(person)"
+                    >
+                        <PersonAvatar
+                            :name="person.name"
+                            :muted="!person.active"
+                            size="lg"
+                        />
+                        <span class="min-w-0 flex-1">
                             <span
-                                class="flex min-w-0 items-center gap-3 max-md:contents"
+                                :class="
+                                    cn(
+                                        'block truncate font-semibold',
+                                        person.active
+                                            ? 'text-foreground'
+                                            : 'text-muted-foreground',
+                                    )
+                                "
                             >
-                                <span
-                                    :class="
-                                        cn(
-                                            'flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold',
-                                            person.active
-                                                ? 'bg-primary/10 text-primary'
-                                                : 'bg-muted text-muted-foreground',
-                                        )
-                                    "
+                                {{ person.name }}
+                            </span>
+                            <span
+                                class="block truncate text-sm text-muted-foreground"
+                            >
+                                {{ person.position || 'Sin puesto' }}
+                            </span>
+                            <span
+                                class="mt-1 flex items-center gap-1 truncate text-xs text-ink-3"
+                            >
+                                <MapPin
+                                    class="size-3 shrink-0"
                                     aria-hidden="true"
-                                >
-                                    {{ initials(person.name) }}
-                                </span>
-                                <span class="min-w-0">
-                                    <span
-                                        :class="
-                                            cn(
-                                                'block truncate font-medium',
-                                                person.active
-                                                    ? 'text-foreground'
-                                                    : 'text-muted-foreground',
-                                            )
-                                        "
-                                    >
-                                        {{ person.name }}
-                                    </span>
-                                    <span
-                                        class="block truncate text-sm text-muted-foreground"
-                                    >
-                                        <span
-                                            v-if="person.employee_number"
-                                            class="mr-2 text-muted-foreground/80 tabular-nums"
-                                            >{{ person.employee_number }}</span
-                                        >
-                                        {{ person.position }}
-                                    </span>
-                                    <span
-                                        class="block truncate text-sm text-muted-foreground md:hidden"
-                                    >
-                                        {{
-                                            place(
-                                                person.branch ?? person.company,
-                                                person.department,
-                                            )
-                                        }}
-                                    </span>
-                                </span>
+                                />
+                                <span class="truncate">{{
+                                    place(
+                                        person.branch ?? person.company,
+                                        person.department,
+                                    ) || '—'
+                                }}</span>
                             </span>
-                            <span class="hidden min-w-0 md:block">
-                                <span
-                                    class="block truncate text-sm text-foreground"
-                                >
-                                    {{ place(person.company, person.branch) }}
-                                </span>
-                                <span
-                                    class="block truncate text-sm text-muted-foreground"
-                                >
-                                    {{ person.department }}
-                                </span>
-                            </span>
+                        </span>
+                        <span class="flex shrink-0 flex-col items-end gap-1.5">
                             <span
-                                class="flex flex-col items-end gap-1 md:contents"
+                                :class="
+                                    cn(
+                                        'flex items-center gap-1 rounded-full px-2 py-0.5 text-sm font-semibold tabular-nums',
+                                        person.assets_count > 0
+                                            ? 'bg-p-sky text-p-sky-ink'
+                                            : 'bg-p-slate text-p-slate-ink',
+                                    )
+                                "
+                                :aria-label="`${person.assets_count} activos asignados`"
                             >
-                                <span
-                                    :class="
-                                        cn(
-                                            'flex items-center justify-end gap-1.5 text-sm tabular-nums',
-                                            person.assets_count > 0
-                                                ? 'font-medium text-foreground'
-                                                : 'text-muted-foreground',
-                                        )
-                                    "
-                                    :aria-label="`${person.assets_count} activos asignados`"
-                                >
-                                    <Laptop
-                                        class="size-4 text-muted-foreground"
-                                        aria-hidden="true"
-                                    />
-                                    {{ nf.format(person.assets_count) }}
-                                </span>
-                                <!-- En celular sólo se marca la baja. -->
-                                <span :class="person.active && 'max-md:hidden'">
-                                    <StatusBadge
-                                        :label="
-                                            person.active ? 'Activo' : 'Baja'
-                                        "
-                                        :color="
-                                            person.active ? 'green' : 'gray'
-                                        "
-                                        class="rounded-full"
-                                    />
-                                </span>
+                                <Laptop class="size-3.5" aria-hidden="true" />
+                                {{ nf.format(person.assets_count) }}
                             </span>
-                            <ChevronRight
-                                class="hidden size-4 text-muted-foreground md:block"
-                                aria-hidden="true"
+                            <StatusBadge
+                                v-if="!person.active"
+                                label="Baja"
+                                color="gray"
                             />
-                        </button>
-                    </li>
-                </ul>
-            </template>
+                        </span>
+                    </button>
+                </li>
+            </ul>
         </section>
 
         <div
@@ -620,12 +564,7 @@ const emptyText = computed(() =>
             <template v-if="selected">
                 <SheetHeader class="gap-3 border-b border-border p-5 pr-12">
                     <div class="flex items-center gap-3">
-                        <span
-                            class="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10 font-semibold text-primary"
-                            aria-hidden="true"
-                        >
-                            {{ initials(selected.name) }}
-                        </span>
+                        <PersonAvatar :name="selected.name" size="lg" />
                         <div class="min-w-0">
                             <SheetTitle
                                 class="text-lg leading-tight tracking-[-0.02em]"
@@ -669,9 +608,10 @@ const emptyText = computed(() =>
 
                 <div class="flex min-h-0 flex-1 flex-col">
                     <p
-                        class="flex items-baseline justify-between px-5 pt-4 pb-2 text-sm font-medium text-foreground"
+                        class="flex items-center gap-2 px-5 pt-4 pb-2 text-sm font-semibold text-foreground"
                     >
-                        Activos asignados
+                        <IconTile :icon="Laptop" tone="sky" size="sm" />
+                        <span class="flex-1">Activos asignados</span>
                         <span class="text-muted-foreground tabular-nums">{{
                             loadingAssets
                                 ? selected.assets_count
@@ -701,16 +641,16 @@ const emptyText = computed(() =>
                             v-else-if="assetsError"
                             class="px-2 py-10 text-center text-sm text-muted-foreground"
                         >
-                            No se pudieron cargar los activos. Cierra y vuelve a
-                            abrir.
+                            No se pudieron cargar. Vuelve a abrir.
                         </p>
 
-                        <p
+                        <EmptyState
                             v-else-if="personAssets.length === 0"
-                            class="px-2 py-10 text-center text-sm text-muted-foreground"
-                        >
-                            Sin activos asignados
-                        </p>
+                            title="Sin activos asignados"
+                            :icon="Laptop"
+                            tone="sky"
+                            class="border-0 bg-transparent py-8"
+                        />
 
                         <ul v-else class="space-y-1">
                             <li
@@ -722,7 +662,7 @@ const emptyText = computed(() =>
                                     class="flex items-center gap-3 rounded-xl p-2 transition-colors outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                 >
                                     <span
-                                        class="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted"
+                                        class="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-p-sky text-p-sky-ink"
                                     >
                                         <img
                                             v-if="asset.photo_url"
@@ -733,7 +673,7 @@ const emptyText = computed(() =>
                                         />
                                         <Laptop
                                             v-else
-                                            class="size-5 text-muted-foreground"
+                                            class="size-5"
                                             aria-hidden="true"
                                         />
                                     </span>

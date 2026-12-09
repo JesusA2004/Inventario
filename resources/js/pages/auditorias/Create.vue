@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
+import { MapPin, Play, ScanLine } from '@lucide/vue';
 import { computed, watch } from 'vue';
 import Combobox from '@/components/Combobox.vue';
+import IconTile from '@/components/IconTile.vue';
 import InputError from '@/components/InputError.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { Button } from '@/components/ui/button';
@@ -98,77 +100,102 @@ function submit() {
 <template>
     <Head title="Nueva auditoría" />
 
-    <div class="flex w-full max-w-4xl flex-col gap-6">
+    <div class="flex w-full flex-col gap-6">
         <PageHeader
             title="Nueva auditoría"
-            description="Selecciona el alcance del levantamiento físico"
+            description="Elige qué se va a levantar"
         />
 
-        <form class="space-y-4" @submit.prevent="submit">
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div class="grid gap-2">
-                    <Label>Empresa</Label>
-                    <Combobox
-                        v-model="form.company_id"
-                        :options="
-                            companies.map((c) => ({
-                                value: c.id,
-                                label: c.name,
-                            }))
-                        "
-                        placeholder="Selecciona una empresa"
-                    />
-                    <InputError :message="form.errors.company_id" />
-                </div>
-                <div class="grid gap-2">
-                    <Label>Sucursal</Label>
-                    <Combobox
-                        v-model="form.branch_id"
-                        :options="branchOptions"
-                        :placeholder="
-                            form.company_id
-                                ? 'Selecciona una sucursal'
-                                : 'Primero selecciona una empresa'
-                        "
-                        :disabled="!form.company_id"
-                    />
-                    <InputError :message="form.errors.branch_id" />
-                </div>
-            </div>
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div class="grid gap-2">
-                    <Label>Área (opcional)</Label>
-                    <Combobox
-                        v-model="form.department_id"
-                        :options="departmentOptions"
-                        :placeholder="
-                            form.company_id
-                                ? 'Toda la sucursal'
-                                : 'Primero selecciona una empresa'
-                        "
-                        :disabled="!form.company_id"
-                    />
-                    <InputError :message="form.errors.department_id" />
-                </div>
-                <div class="grid gap-2">
-                    <Label for="audit-name">Nombre (opcional)</Label>
-                    <Input
-                        id="audit-name"
-                        v-model="form.name"
-                        placeholder="Se genera automáticamente si se deja vacío"
-                    />
+        <form
+            class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]"
+            @submit.prevent="submit"
+        >
+            <div
+                class="space-y-5 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-6"
+            >
+                <h2 class="flex items-center gap-2.5 font-semibold">
+                    <IconTile :icon="MapPin" tone="aqua" size="sm" />
+                    Alcance
+                </h2>
+                <div class="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
+                    <div class="grid content-start gap-2">
+                        <Label>Empresa</Label>
+                        <Combobox
+                            v-model="form.company_id"
+                            :options="
+                                companies.map((c) => ({
+                                    value: c.id,
+                                    label: c.name,
+                                }))
+                            "
+                            placeholder="Selecciona una empresa"
+                        />
+                        <InputError :message="form.errors.company_id" />
+                    </div>
+                    <div class="grid content-start gap-2">
+                        <Label>Sucursal</Label>
+                        <Combobox
+                            v-model="form.branch_id"
+                            :options="branchOptions"
+                            :placeholder="
+                                form.company_id
+                                    ? 'Selecciona una sucursal'
+                                    : 'Primero la empresa'
+                            "
+                            :disabled="!form.company_id"
+                        />
+                        <InputError :message="form.errors.branch_id" />
+                    </div>
+                    <div class="grid content-start gap-2">
+                        <Label>Área</Label>
+                        <Combobox
+                            v-model="form.department_id"
+                            :options="departmentOptions"
+                            :placeholder="
+                                form.company_id
+                                    ? 'Toda la sucursal'
+                                    : 'Primero la empresa'
+                            "
+                            :disabled="!form.company_id"
+                        />
+                        <InputError :message="form.errors.department_id" />
+                    </div>
+                    <div class="grid content-start gap-2">
+                        <Label for="audit-name">Nombre</Label>
+                        <Input
+                            id="audit-name"
+                            v-model="form.name"
+                            placeholder="Automático"
+                        />
+                    </div>
                 </div>
             </div>
 
-            <Button
-                type="submit"
-                :disabled="
-                    form.processing || !form.company_id || !form.branch_id
-                "
+            <aside
+                class="relative flex h-fit flex-col gap-4 overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-6 xl:sticky xl:top-4"
             >
-                <Spinner v-if="form.processing" class="mr-1" />
-                Iniciar auditoría
-            </Button>
+                <span
+                    aria-hidden="true"
+                    class="pointer-events-none absolute -top-10 -right-10 size-28 rounded-full bg-p-aqua opacity-80 blur-2xl"
+                />
+                <div class="relative flex items-center gap-3">
+                    <IconTile :icon="ScanLine" tone="aqua" size="lg" />
+                    <p class="text-sm text-muted-foreground">
+                        Luego escanea cada QR para marcarlo como encontrado.
+                    </p>
+                </div>
+                <Button
+                    type="submit"
+                    class="relative h-11 w-full rounded-xl"
+                    :disabled="
+                        form.processing || !form.company_id || !form.branch_id
+                    "
+                >
+                    <Spinner v-if="form.processing" class="mr-1" />
+                    <Play v-else />
+                    Iniciar auditoría
+                </Button>
+            </aside>
         </form>
     </div>
 </template>

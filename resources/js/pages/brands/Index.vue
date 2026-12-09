@@ -1,13 +1,24 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { MoreHorizontal, Plus, Tag } from '@lucide/vue';
+import {
+    Cpu,
+    Laptop,
+    MoreHorizontal,
+    Pencil,
+    Plus,
+    Power,
+    Tag,
+    Trash2,
+} from '@lucide/vue';
 import { ref } from 'vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import FilterBar from '@/components/FilterBar.vue';
+import HelpTip from '@/components/HelpTip.vue';
+import IconTile from '@/components/IconTile.vue';
 import InputError from '@/components/InputError.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import { Badge } from '@/components/ui/badge';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -26,14 +37,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 
 type Brand = {
     id: number;
@@ -125,14 +129,11 @@ function destroy() {
 <template>
     <Head title="Marcas" />
 
-    <div class="flex flex-col gap-6">
-        <PageHeader
-            title="Marcas"
-            description="Fabricantes de los equipos registrados en el inventario"
-        >
+    <div class="flex w-full flex-col gap-5 md:gap-6">
+        <PageHeader title="Marcas" :count="brands.length">
             <template #actions>
-                <Button @click="openCreate">
-                    <Plus class="mr-1 size-4" />
+                <Button class="h-11 rounded-xl px-5" @click="openCreate">
+                    <Plus class="size-4" />
                     Nueva marca
                 </Button>
             </template>
@@ -146,93 +147,117 @@ function destroy() {
 
         <EmptyState
             v-if="brands.length === 0"
-            :icon="Tag"
-            title="Todavía no hay marcas registradas"
-            description="Crea la primera marca para poder capturar activos."
+            :title="search ? 'Sin resultados' : 'Aún no hay marcas'"
         >
-            <template #action>
+            <template v-if="!search" #action>
                 <Button @click="openCreate">
-                    <Plus class="mr-1 size-4" />
+                    <Plus class="size-4" />
                     Nueva marca
                 </Button>
             </template>
         </EmptyState>
 
-        <div
+        <ul
             v-else
-            class="overflow-x-auto rounded-xl border border-border bg-card"
+            class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
         >
-            <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Marca</TableHead>
-                        <TableHead>Activos</TableHead>
-                        <TableHead>Piezas</TableHead>
-                        <TableHead>Estado</TableHead>
-                        <TableHead class="w-10" />
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    <TableRow v-for="brand in brands" :key="brand.id">
-                        <TableCell class="font-medium text-foreground">{{
-                            brand.name
-                        }}</TableCell>
-                        <TableCell>{{ brand.assets_count }}</TableCell>
-                        <TableCell>{{ brand.parts_count }}</TableCell>
-                        <TableCell>
-                            <Badge
-                                :variant="
-                                    brand.active ? 'default' : 'secondary'
-                                "
+            <li
+                v-for="brand in brands"
+                :key="brand.id"
+                :class="
+                    cn(
+                        'lift group flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]',
+                        !brand.active && 'opacity-70',
+                    )
+                "
+            >
+                <button
+                    type="button"
+                    class="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    @click="openEdit(brand)"
+                >
+                    <span
+                        class="icon-tile grid size-12 shrink-0 place-items-center rounded-2xl text-lg font-semibold"
+                        :class="
+                            brand.active
+                                ? 'bg-p-rose text-p-rose-ink'
+                                : 'bg-p-slate text-p-slate-ink'
+                        "
+                        aria-hidden="true"
+                    >
+                        {{ brand.name.charAt(0).toUpperCase() }}
+                    </span>
+                    <span class="min-w-0 flex-1">
+                        <span
+                            class="block truncate font-semibold text-foreground"
+                        >
+                            {{ brand.name }}
+                        </span>
+                        <span
+                            class="mt-1 flex flex-wrap items-center gap-1.5 text-xs"
+                        >
+                            <span
+                                class="inline-flex items-center gap-1 rounded-full bg-p-sky px-2 py-0.5 font-semibold text-p-sky-ink tabular-nums"
+                                :title="`${brand.assets_count} activos`"
                             >
-                                {{ brand.active ? 'Activa' : 'Inactiva' }}
-                            </Badge>
-                        </TableCell>
-                        <TableCell>
-                            <DropdownMenu>
-                                <DropdownMenuTrigger as-child>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        class="size-8"
-                                    >
-                                        <MoreHorizontal class="size-4" />
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                    <DropdownMenuItem @click="openEdit(brand)"
-                                        >Editar</DropdownMenuItem
-                                    >
-                                    <DropdownMenuItem
-                                        @click="toggleActive(brand)"
-                                    >
-                                        {{
-                                            brand.active
-                                                ? 'Desactivar'
-                                                : 'Activar'
-                                        }}
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                        class="text-destructive focus:text-destructive"
-                                        @click="confirmDelete = brand"
-                                    >
-                                        Eliminar
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </TableCell>
-                    </TableRow>
-                </TableBody>
-            </Table>
-        </div>
+                                <Laptop class="size-3" aria-hidden="true" />
+                                {{ brand.assets_count }}
+                            </span>
+                            <span
+                                class="inline-flex items-center gap-1 rounded-full bg-p-lilac px-2 py-0.5 font-semibold text-p-lilac-ink tabular-nums"
+                                :title="`${brand.parts_count} piezas`"
+                            >
+                                <Cpu class="size-3" aria-hidden="true" />
+                                {{ brand.parts_count }}
+                            </span>
+                            <StatusBadge
+                                v-if="!brand.active"
+                                label="Inactiva"
+                                color="gray"
+                            />
+                        </span>
+                    </span>
+                </button>
+                <DropdownMenu>
+                    <DropdownMenuTrigger as-child>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            class="size-11 shrink-0 rounded-xl"
+                            :aria-label="`Opciones de ${brand.name}`"
+                        >
+                            <MoreHorizontal class="size-5" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                        <DropdownMenuItem @click="openEdit(brand)">
+                            <Pencil class="size-4" />
+                            Editar
+                        </DropdownMenuItem>
+                        <DropdownMenuItem @click="toggleActive(brand)">
+                            <Power class="size-4" />
+                            {{ brand.active ? 'Desactivar' : 'Activar' }}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            class="text-destructive focus:text-destructive"
+                            @click="confirmDelete = brand"
+                        >
+                            <Trash2 class="size-4" />
+                            Eliminar
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </li>
+        </ul>
     </div>
 
     <Dialog v-model:open="dialogOpen">
         <DialogContent class="sm:max-w-sm">
             <DialogHeader>
-                <DialogTitle>{{
-                    editing ? 'Editar marca' : 'Nueva marca'
-                }}</DialogTitle>
+                <DialogTitle class="flex items-center gap-3">
+                    <IconTile :icon="Tag" tone="rose" size="sm" />
+                    {{ editing ? 'Editar marca' : 'Nueva marca' }}
+                </DialogTitle>
             </DialogHeader>
 
             <form class="space-y-4" @submit.prevent="submit">
@@ -243,24 +268,28 @@ function destroy() {
                         v-model="form.name"
                         autofocus
                         placeholder="Ej. HP"
+                        class="h-11"
                     />
                     <InputError :message="form.errors.name" />
                 </div>
-                <div
-                    class="flex items-center justify-between rounded-lg border border-border p-3"
+                <label
+                    class="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-border p-3"
                 >
-                    <div>
-                        <p class="text-sm font-medium">Marca activa</p>
-                        <p class="text-xs text-muted-foreground">
-                            Las marcas inactivas no aparecen en formularios
-                            nuevos.
-                        </p>
-                    </div>
+                    <span class="flex items-center gap-1.5 text-sm font-medium">
+                        Activa
+                        <HelpTip
+                            text="Las marcas inactivas no aparecen en formularios nuevos."
+                        />
+                    </span>
                     <Switch v-model="form.active" />
-                </div>
+                </label>
 
                 <DialogFooter>
-                    <Button type="submit" :disabled="form.processing">
+                    <Button
+                        type="submit"
+                        class="h-11"
+                        :disabled="form.processing"
+                    >
                         <Spinner v-if="form.processing" class="mr-1" />
                         {{ editing ? 'Guardar cambios' : 'Crear marca' }}
                     </Button>
@@ -272,7 +301,7 @@ function destroy() {
     <ConfirmDialog
         :open="!!confirmDelete"
         title="¿Eliminar esta marca?"
-        description="Esta acción no se puede deshacer. No podrá eliminarse si tiene activos o piezas relacionadas."
+        description="No se puede deshacer. No se elimina si tiene activos o piezas."
         confirm-text="Eliminar"
         destructive
         :loading="deleting"

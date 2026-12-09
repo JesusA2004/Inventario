@@ -1,23 +1,35 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import {
+    CheckCheck,
     ChevronLeft,
     ChevronRight,
+    Copy,
     Download,
+    Ellipsis,
+    Eye,
     FileCode2,
+    Grid3x3,
     History,
     Image as ImageIcon,
     LayoutTemplate,
+    Lock,
     Minus,
+    PenLine,
     Plus,
     Printer,
     QrCode,
+    RotateCcw,
+    Scissors,
+    Sparkles,
     X,
 } from '@lucide/vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
 import EmptyState from '@/components/EmptyState.vue';
 import FilterBar from '@/components/FilterBar.vue';
+import HelpTip from '@/components/HelpTip.vue';
+import IconTile from '@/components/IconTile.vue';
 import Segmented from '@/components/labels/editor/Segmented.vue';
 import LabelThumb from '@/components/labels/LabelThumb.vue';
 import SheetPreview from '@/components/labels/SheetPreview.vue';
@@ -413,49 +425,65 @@ function typeName(asset: PrintAsset): string {
 <template>
     <Head title="Centro de impresión de etiquetas" />
 
-    <div class="flex flex-col gap-6">
+    <div class="flex w-full flex-col gap-6">
         <PageHeader
             title="Etiquetas QR"
-            description="Selecciona activos, elige una plantilla y prepara la hoja adhesiva antes de imprimir"
+            description="Elige activos, plantilla e imprime"
+            :count="assets.total"
             help-text="Puedes empezar a imprimir en cualquier lugar de una hoja ya usada (posición inicial), repetir cada etiqueta varias veces y descargar PDF, SVG o ZPL para impresoras térmicas Zebra. Cada impresión queda en la bitácora."
         >
             <template #actions>
-                <Button v-if="canPrint" variant="outline" as-child>
-                    <Link href="/etiquetas/bitacora"
-                        ><History class="size-4" /> Bitácora</Link
+                <div class="flex items-center gap-2">
+                    <Button
+                        v-if="canPrint"
+                        variant="outline"
+                        as-child
+                        class="h-11 flex-1 rounded-xl sm:flex-none"
                     >
-                </Button>
-                <Button v-if="puede.disenar" variant="outline" as-child>
-                    <Link href="/etiquetas/plantillas"
-                        ><LayoutTemplate class="size-4" /> Plantillas</Link
+                        <Link href="/etiquetas/bitacora"
+                            ><History class="size-4" /> Bitácora</Link
+                        >
+                    </Button>
+                    <Button
+                        v-if="puede.disenar"
+                        variant="outline"
+                        as-child
+                        class="h-11 flex-1 rounded-xl sm:flex-none"
                     >
-                </Button>
+                        <Link href="/etiquetas/plantillas"
+                            ><LayoutTemplate class="size-4" /> Plantillas</Link
+                        >
+                    </Button>
+                </div>
             </template>
         </PageHeader>
 
         <div
             v-if="reprintOf"
-            class="flex items-start justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3 text-sm"
+            class="flex items-center gap-3 rounded-2xl bg-p-rose/70 px-4 py-3 text-sm"
             role="status"
         >
-            <div>
+            <IconTile
+                :icon="RotateCcw"
+                tone="rose"
+                class="bg-card/70 dark:bg-card/40"
+            />
+            <div class="min-w-0 flex-1">
                 <p class="font-medium text-foreground">
-                    Reimpresión de la impresión #{{ reprintOf }}
+                    Reimpresión #{{ reprintOf }}
                 </p>
                 <p class="text-muted-foreground">
                     <template v-if="!plantillaId"
-                        >Se usará el diseño tal como se imprimió
-                        originalmente.</template
+                        >Con el diseño original.</template
                     >
-                    <template v-else
-                        >Se usará la plantilla elegida abajo.</template
-                    >
-                    Indica el motivo para dejarlo en la bitácora.
+                    <template v-else>Con la plantilla elegida.</template>
+                    Indica el motivo.
                 </p>
             </div>
             <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
+                class="size-11 shrink-0 rounded-xl"
                 aria-label="Cancelar reimpresión"
                 @click="reprintOf = null"
             >
@@ -463,11 +491,13 @@ function typeName(asset: PrintAsset): string {
             </Button>
         </div>
 
-        <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div
+            class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_400px]"
+        >
             <!-- Columna principal -->
             <Tabs v-model="tab" class="min-w-0 gap-4">
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <TabsList>
+                    <TabsList class="h-11 rounded-xl">
                         <TabsTrigger value="activos"
                             >Activos
                             <span
@@ -476,23 +506,28 @@ function typeName(asset: PrintAsset): string {
                             ></TabsTrigger
                         >
                         <TabsTrigger value="vista" :disabled="!plantilla"
-                            >Vista previa de la hoja</TabsTrigger
+                            ><Eye class="size-4" /> Vista previa</TabsTrigger
                         >
                     </TabsList>
-                    <p class="text-sm text-muted-foreground" aria-live="polite">
+                    <p
+                        class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm transition-colors"
+                        :class="
+                            count > 0
+                                ? 'bg-p-rose font-medium text-p-rose-ink'
+                                : 'text-muted-foreground'
+                        "
+                        aria-live="polite"
+                    >
+                        <CheckCheck class="size-4" />
                         {{ count }}
-                        {{
-                            count === 1
-                                ? 'activo seleccionado'
-                                : 'activos seleccionados'
-                        }}
+                        {{ count === 1 ? 'seleccionado' : 'seleccionados' }}
                     </p>
                 </div>
 
                 <TabsContent value="activos" class="mt-0 space-y-4">
                     <FilterBar
                         :search="search"
-                        search-placeholder="Buscar por código, nombre o serie…"
+                        search-placeholder="Código, nombre o serie"
                         :active-filters-count="activeFiltersCount"
                         @update:search="applySearch"
                         @clear="clearFilters"
@@ -537,11 +572,13 @@ function typeName(asset: PrintAsset): string {
                         </Select>
                         <Button
                             :variant="recentOnly ? 'default' : 'outline'"
+                            class="h-10 rounded-xl"
                             @click="
                                 recentOnly = !recentOnly;
                                 applyFilters();
                             "
                         >
+                            <Sparkles class="size-4" />
                             Recién creados
                         </Button>
                     </FilterBar>
@@ -552,28 +589,26 @@ function typeName(asset: PrintAsset): string {
                             !allFiltered &&
                             assets.total > assets.data.length
                         "
-                        class="flex flex-wrap items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm"
+                        class="flex flex-wrap items-center gap-2 rounded-xl bg-p-rose/50 px-3 py-1 text-sm"
                     >
-                        Están seleccionados los {{ assets.data.length }} activos
-                        de esta página.
+                        Los {{ assets.data.length }} de esta página.
                         <button
                             type="button"
-                            class="font-medium text-primary hover:underline focus-visible:underline focus-visible:outline-none"
+                            class="min-h-11 font-medium text-primary hover:underline focus-visible:underline focus-visible:outline-none dark:text-ring"
                             @click="allFiltered = true"
                         >
-                            Seleccionar los {{ assets.total }} activos del
-                            filtro
+                            Elegir los {{ assets.total }} del filtro
                         </button>
                     </div>
                     <div
                         v-if="allFiltered"
-                        class="flex flex-wrap items-center gap-2 rounded-md bg-primary/10 px-3 py-2 text-sm"
+                        class="flex flex-wrap items-center gap-2 rounded-xl bg-p-rose px-3 py-1 text-sm text-p-rose-ink"
                     >
-                        Están seleccionados los {{ assets.total }} activos que
-                        coinciden con el filtro.
+                        <CheckCheck class="size-4" />
+                        Los {{ assets.total }} del filtro.
                         <button
                             type="button"
-                            class="font-medium text-primary hover:underline focus-visible:underline focus-visible:outline-none"
+                            class="min-h-11 font-medium underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none"
                             @click="clearSelection"
                         >
                             Quitar selección
@@ -583,16 +618,16 @@ function typeName(asset: PrintAsset): string {
                     <EmptyState
                         v-if="assets.data.length === 0"
                         :icon="QrCode"
-                        title="No hay activos que coincidan con los filtros"
-                        description="Ajusta la búsqueda o registra nuevos activos para generar sus etiquetas."
+                        title="Sin activos"
+                        description="Ajusta la búsqueda o los filtros."
                     />
 
                     <div
                         v-else
-                        class="overflow-hidden rounded-xl border border-border bg-card"
+                        class="overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
                     >
                         <div
-                            class="grid grid-cols-[40px_minmax(0,1.1fr)_minmax(0,1.6fr)_minmax(0,1fr)] items-center gap-3 border-b border-border bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground max-md:grid-cols-[40px_minmax(0,1fr)_minmax(0,1.4fr)]"
+                            class="grid grid-cols-[40px_minmax(0,1.1fr)_minmax(0,1.6fr)_minmax(0,1fr)] items-center gap-3 border-b border-border px-3 py-2.5 text-xs font-medium text-muted-foreground max-md:grid-cols-[40px_minmax(0,1fr)_minmax(0,1.4fr)]"
                         >
                             <Checkbox
                                 :model-value="allOnPage"
@@ -610,9 +645,9 @@ function typeName(asset: PrintAsset): string {
                                 class="border-b border-border last:border-b-0"
                             >
                                 <label
-                                    class="grid cursor-pointer grid-cols-[40px_minmax(0,1.1fr)_minmax(0,1.6fr)_minmax(0,1fr)] items-center gap-3 px-3 py-2.5 text-sm transition-colors hover:bg-muted/40 max-md:grid-cols-[40px_minmax(0,1fr)_minmax(0,1.4fr)]"
+                                    class="grid min-h-12 cursor-pointer grid-cols-[40px_minmax(0,1.1fr)_minmax(0,1.6fr)_minmax(0,1fr)] items-center gap-3 px-3 py-2.5 text-sm transition-colors hover:bg-p-rose/40 max-md:grid-cols-[40px_minmax(0,1fr)_minmax(0,1.4fr)]"
                                     :class="
-                                        isSelected(asset) ? 'bg-primary/5' : ''
+                                        isSelected(asset) ? 'bg-p-rose/50' : ''
                                     "
                                 >
                                     <Checkbox
@@ -644,15 +679,17 @@ function typeName(asset: PrintAsset): string {
                         class="flex flex-wrap items-center justify-between gap-3"
                     >
                         <div class="flex items-center gap-2">
-                            <p class="text-sm text-muted-foreground">
+                            <p
+                                class="text-sm text-muted-foreground tabular-nums"
+                            >
                                 {{ assets.total }} activos
                             </p>
                             <Button
                                 v-if="count > 0"
                                 variant="ghost"
-                                size="sm"
+                                class="h-10 rounded-xl"
                                 @click="clearSelection"
-                                >Limpiar selección</Button
+                                ><X class="size-4" /> Limpiar selección</Button
                             >
                         </div>
                         <Pager :links="assets.links" />
@@ -660,11 +697,12 @@ function typeName(asset: PrintAsset): string {
 
                     <div
                         v-if="!allFiltered && selected.size > 0"
-                        class="rounded-xl border border-border bg-card p-3"
+                        class="rounded-2xl border border-border bg-card p-3 shadow-[var(--shadow-soft)]"
                     >
                         <p
-                            class="mb-2 text-xs font-medium text-muted-foreground"
+                            class="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground"
                         >
+                            <CheckCheck class="size-4 text-p-rose-ink" />
                             Seleccionados
                         </p>
                         <ul class="flex flex-wrap gap-1.5">
@@ -674,12 +712,12 @@ function typeName(asset: PrintAsset): string {
                             >
                                 <button
                                     type="button"
-                                    class="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-1 font-mono text-[11px] text-foreground hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    class="inline-flex min-h-8 items-center gap-1 rounded-full bg-p-rose px-2.5 py-1 font-mono text-[11px] text-p-rose-ink transition-colors hover:bg-p-rose/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     :aria-label="`Quitar ${a.internal_code}`"
                                     @click="toggle(a)"
                                 >
                                     {{ a.internal_code }}
-                                    <X class="size-3 text-muted-foreground" />
+                                    <X class="size-3" />
                                 </button>
                             </li>
                             <li
@@ -694,7 +732,7 @@ function typeName(asset: PrintAsset): string {
 
                 <TabsContent value="vista" class="mt-0">
                     <div
-                        class="rounded-xl border border-border bg-muted/40 p-4 sm:p-6"
+                        class="rounded-2xl border border-border bg-muted/40 p-4 sm:p-6"
                     >
                         <template
                             v-if="
@@ -709,15 +747,16 @@ function typeName(asset: PrintAsset): string {
                                 <p class="text-sm text-muted-foreground">
                                     {{ modo === 'hoja' ? 'Hoja' : 'Etiqueta' }}
                                     {{ previewPage + 1 }} de {{ previewPages }}
-                                    <span v-if="allFiltered" class="text-xs"
-                                        >(vista con los activos de esta
-                                        página)</span
-                                    >
+                                    <HelpTip
+                                        v-if="allFiltered"
+                                        text="La vista usa los activos de esta página."
+                                    />
                                 </p>
                                 <div class="flex items-center gap-1">
                                     <Button
                                         variant="outline"
-                                        size="icon-sm"
+                                        size="icon"
+                                        class="size-10 rounded-xl"
                                         :disabled="previewPage === 0"
                                         aria-label="Anterior"
                                         @click="previewPage--"
@@ -726,7 +765,8 @@ function typeName(asset: PrintAsset): string {
                                     </Button>
                                     <Button
                                         variant="outline"
-                                        size="icon-sm"
+                                        size="icon"
+                                        class="size-10 rounded-xl"
                                         :disabled="
                                             previewPage >= previewPages - 1
                                         "
@@ -746,11 +786,12 @@ function typeName(asset: PrintAsset): string {
                                 :page="previewPage"
                             />
                             <p
-                                class="mt-4 text-center text-xs text-muted-foreground"
+                                class="mt-4 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground"
                             >
-                                Vista ilustrativa. El documento exacto, con el
-                                QR de cada activo, se genera al imprimir o
-                                descargar el PDF.
+                                Vista ilustrativa
+                                <HelpTip
+                                    text="El documento exacto, con el QR de cada activo, se genera al imprimir o descargar el PDF."
+                                />
                             </p>
                         </template>
                         <EmptyState
@@ -759,12 +800,12 @@ function typeName(asset: PrintAsset): string {
                             :title="
                                 layout && !layout.fits
                                     ? 'La etiqueta no cabe en la hoja'
-                                    : 'Selecciona activos para ver la hoja'
+                                    : 'Elige activos para ver la hoja'
                             "
                             :description="
                                 layout && !layout.fits
-                                    ? 'Ajusta los márgenes de la plantilla en el diseñador.'
-                                    : 'La vista previa muestra cómo quedará cada etiqueta en la hoja adhesiva.'
+                                    ? 'Ajusta los márgenes en el diseñador.'
+                                    : undefined
                             "
                         />
                     </div>
@@ -773,19 +814,26 @@ function typeName(asset: PrintAsset): string {
 
             <!-- Panel de impresión -->
             <aside
-                class="space-y-5 rounded-xl border border-border bg-card p-4 lg:sticky lg:top-4"
+                class="space-y-5 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5 lg:sticky lg:top-4"
                 aria-label="Opciones de impresión"
             >
                 <section class="space-y-2">
                     <div class="flex items-center justify-between">
-                        <h2 class="text-sm font-semibold text-foreground">
+                        <h2
+                            class="flex items-center gap-2 text-sm font-semibold text-foreground"
+                        >
+                            <IconTile
+                                :icon="LayoutTemplate"
+                                tone="rose"
+                                size="sm"
+                            />
                             Plantilla
                         </h2>
                         <Link
                             v-if="puede.disenar && plantilla"
                             :href="`/etiquetas/plantillas/${plantilla.id}/editar`"
-                            class="text-xs text-primary hover:underline"
-                            >Editar diseño</Link
+                            class="inline-flex min-h-10 items-center gap-1 px-1 text-xs text-primary hover:underline dark:text-ring"
+                            ><PenLine class="size-3.5" /> Editar</Link
                         >
                     </div>
                     <div
@@ -798,10 +846,10 @@ function typeName(asset: PrintAsset): string {
                             type="button"
                             role="radio"
                             :aria-checked="plantillaId === null"
-                            class="flex w-full items-center gap-3 rounded-lg border px-2.5 py-2 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            class="flex min-h-12 w-full items-center gap-3 rounded-xl border px-2.5 py-2 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                             :class="
                                 plantillaId === null
-                                    ? 'border-primary bg-primary/5'
+                                    ? 'border-p-rose-ink/40 bg-p-rose/60'
                                     : 'border-border hover:bg-muted/50'
                             "
                             @click="plantillaId = null"
@@ -814,10 +862,10 @@ function typeName(asset: PrintAsset): string {
                             type="button"
                             role="radio"
                             :aria-checked="plantillaId === p.id"
-                            class="flex w-full items-center gap-3 rounded-lg border px-2.5 py-2 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            class="flex w-full items-center gap-3 rounded-xl border px-2.5 py-2 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                             :class="
                                 plantillaId === p.id
-                                    ? 'border-primary bg-primary/5'
+                                    ? 'border-p-rose-ink/40 bg-p-rose/60'
                                     : 'border-border hover:bg-muted/50'
                             "
                             @click="plantillaId = p.id"
@@ -857,11 +905,11 @@ function typeName(asset: PrintAsset): string {
                             v-if="plantillas.length === 0"
                             class="text-sm text-muted-foreground"
                         >
-                            No hay plantillas disponibles.
+                            Sin plantillas.
                             <Link
                                 v-if="puede.disenar"
                                 href="/etiquetas/plantillas/crear"
-                                class="text-primary hover:underline"
+                                class="text-primary hover:underline dark:text-ring"
                                 >Crear una</Link
                             >
                         </p>
@@ -869,8 +917,18 @@ function typeName(asset: PrintAsset): string {
                 </section>
 
                 <section class="space-y-2">
-                    <h2 class="text-sm font-semibold text-foreground">
+                    <h2
+                        class="flex items-center gap-2 text-sm font-semibold text-foreground"
+                    >
+                        <IconTile :icon="Printer" tone="sky" size="sm" />
                         Impresora
+                        <HelpTip
+                            :text="
+                                modo === 'hoja'
+                                    ? 'Acomoda varias etiquetas por hoja según los márgenes de la plantilla.'
+                                    : 'Cada página mide lo mismo que la etiqueta: para impresoras térmicas o de rollo.'
+                            "
+                        />
                     </h2>
                     <Segmented
                         v-model="modo"
@@ -880,23 +938,16 @@ function typeName(asset: PrintAsset): string {
                         ]"
                         aria-label="Tipo de impresión"
                     />
-                    <p class="text-xs text-muted-foreground">
-                        <template v-if="modo === 'hoja'"
-                            >Acomoda varias etiquetas por hoja según los
-                            márgenes de la plantilla.</template
-                        >
-                        <template v-else
-                            >Cada página mide lo mismo que la etiqueta: para
-                            impresoras térmicas o de rollo.</template
-                        >
-                    </p>
                 </section>
 
                 <section
                     v-if="modo === 'hoja' && layout && layout.fits && plantilla"
                     class="space-y-2"
                 >
-                    <h2 class="text-sm font-semibold text-foreground">
+                    <h2
+                        class="flex items-center gap-2 text-sm font-semibold text-foreground"
+                    >
+                        <IconTile :icon="Grid3x3" tone="lilac" size="sm" />
                         Posición inicial
                     </h2>
                     <StartPositionPicker
@@ -912,15 +963,16 @@ function typeName(asset: PrintAsset): string {
                     <div class="flex items-center justify-between gap-3">
                         <label
                             for="copias"
-                            class="text-sm font-semibold text-foreground"
-                            >Copias por activo</label
+                            class="flex items-center gap-2 text-sm font-semibold text-foreground"
+                            ><IconTile :icon="Copy" tone="peach" size="sm" />
+                            Copias</label
                         >
                         <div
-                            class="flex items-center rounded-md border border-border"
+                            class="flex items-center overflow-hidden rounded-xl border border-border"
                         >
                             <button
                                 type="button"
-                                class="flex size-8 items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-40"
+                                class="flex size-10 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
                                 aria-label="Menos copias"
                                 :disabled="copias <= 1"
                                 @click="copias--"
@@ -933,7 +985,7 @@ function typeName(asset: PrintAsset): string {
                                 type="number"
                                 min="1"
                                 max="100"
-                                class="h-8 w-12 [appearance:textfield] border-x border-border bg-transparent text-center text-sm tabular-nums outline-none focus-visible:bg-muted/50 [&::-webkit-inner-spin-button]:appearance-none"
+                                class="h-10 w-12 [appearance:textfield] border-x border-border bg-transparent text-center text-sm tabular-nums outline-none focus-visible:bg-muted/50 [&::-webkit-inner-spin-button]:appearance-none"
                                 @change="
                                     copias = Math.min(
                                         100,
@@ -943,7 +995,7 @@ function typeName(asset: PrintAsset): string {
                             />
                             <button
                                 type="button"
-                                class="flex size-8 items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-40"
+                                class="flex size-10 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
                                 aria-label="Más copias"
                                 :disabled="copias >= 100"
                                 @click="copias++"
@@ -954,16 +1006,19 @@ function typeName(asset: PrintAsset): string {
                     </div>
                     <label
                         v-if="modo === 'hoja'"
-                        class="flex items-center justify-between gap-3 text-sm text-foreground"
+                        class="flex min-h-11 items-center justify-between gap-3 text-sm text-foreground"
                     >
-                        Marcas de corte
+                        <span class="flex items-center gap-2">
+                            <Scissors class="size-4 text-muted-foreground" />
+                            Marcas de corte
+                        </span>
                         <Switch v-model="guias" aria-label="Marcas de corte" />
                     </label>
                     <div v-if="reprintOf" class="space-y-1.5">
                         <label
                             for="motivo"
                             class="text-sm font-semibold text-foreground"
-                            >Motivo de la reimpresión</label
+                            >Motivo</label
                         >
                         <input
                             id="motivo"
@@ -971,18 +1026,26 @@ function typeName(asset: PrintAsset): string {
                             type="text"
                             maxlength="500"
                             placeholder="Ej. etiqueta dañada o despegada"
-                            class="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                            class="h-11 w-full rounded-xl border border-input bg-transparent px-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                         />
                     </div>
                 </section>
 
                 <div
-                    class="rounded-lg bg-muted/60 px-3 py-2.5 text-sm"
+                    class="rounded-xl px-3 py-2.5 text-sm"
+                    :class="
+                        count > 0 && plantilla && layout?.fits
+                            ? 'bg-p-rose/60'
+                            : 'bg-muted/60'
+                    "
                     aria-live="polite"
                 >
                     <template v-if="count > 0 && plantilla && layout?.fits">
                         <p class="font-medium text-foreground">
-                            {{ totalLabels }}
+                            <span
+                                class="text-2xl font-semibold text-p-rose-ink tabular-nums"
+                                >{{ totalLabels }}</span
+                            >
                             {{ totalLabels === 1 ? 'etiqueta' : 'etiquetas' }} ·
                             {{ totalPages }}
                             {{
@@ -999,25 +1062,24 @@ function typeName(asset: PrintAsset): string {
                             v-if="modo === 'hoja' && freeAfter > 0"
                             class="text-xs text-muted-foreground"
                         >
-                            Quedarán {{ freeAfter }} etiquetas libres en la
-                            última hoja: la próxima vez empieza en la posición
-                            {{ layout.perPage - freeAfter + 1 }}.
+                            Quedan {{ freeAfter }} libres; la próxima empieza en
+                            la posición {{ layout.perPage - freeAfter + 1 }}.
                         </p>
                     </template>
                     <p
                         v-else-if="layout && !layout.fits"
                         class="text-destructive"
                     >
-                        La etiqueta no cabe en la hoja de esta plantilla.
+                        La etiqueta no cabe en la hoja.
                     </p>
                     <p v-else class="text-muted-foreground">
-                        Selecciona al menos un activo.
+                        Elige al menos un activo.
                     </p>
                 </div>
 
                 <div v-if="canPrint" class="space-y-2">
                     <Button
-                        class="w-full"
+                        class="h-11 w-full rounded-xl"
                         :disabled="count === 0 || (!plantilla && !reprintOf)"
                         @click="printOpen"
                     >
@@ -1026,22 +1088,24 @@ function typeName(asset: PrintAsset): string {
                     <div class="grid grid-cols-2 gap-2">
                         <Button
                             variant="outline"
+                            class="h-11 rounded-xl"
                             :disabled="
                                 count === 0 || (!plantilla && !reprintOf)
                             "
                             @click="downloadPdf"
                         >
-                            <Download class="size-4" /> Descargar PDF
+                            <Download class="size-4" /> PDF
                         </Button>
                         <DropdownMenu>
                             <DropdownMenuTrigger as-child>
                                 <Button
                                     variant="outline"
+                                    class="h-11 rounded-xl"
                                     :disabled="
                                         count === 0 ||
                                         (!plantilla && !reprintOf)
                                     "
-                                    >Más formatos</Button
+                                    ><Ellipsis class="size-4" /> Más</Button
                                 >
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" class="w-64">
@@ -1081,15 +1145,20 @@ function typeName(asset: PrintAsset): string {
                         </DropdownMenu>
                     </div>
                     <p
-                        class="text-[11px] leading-relaxed text-muted-foreground"
+                        class="flex items-center justify-center gap-1.5 text-xs text-muted-foreground"
                     >
-                        Al imprimir desde el navegador elige escala 100 % y
-                        márgenes «Ninguno». El ZPL usa QR estándar (sin estilos)
-                        y omite logotipos.
+                        Escala 100 %, márgenes «Ninguno»
+                        <HelpTip
+                            text="Al imprimir desde el navegador elige escala 100 % y márgenes «Ninguno». El ZPL usa QR estándar (sin estilos) y omite logotipos."
+                        />
                     </p>
                 </div>
-                <p v-else class="text-sm text-muted-foreground">
-                    No tienes permiso para imprimir etiquetas.
+                <p
+                    v-else
+                    class="flex items-center gap-2 text-sm text-muted-foreground"
+                >
+                    <Lock class="size-4" />
+                    Sin permiso para imprimir.
                 </p>
             </aside>
         </div>

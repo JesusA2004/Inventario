@@ -156,14 +156,11 @@ function destroy() {
 <template>
     <Head title="Áreas / departamentos" />
 
-    <div class="flex flex-col gap-6">
-        <PageHeader
-            title="Áreas / departamentos"
-            description="Departamentos internos a los que pertenecen los activos"
-        >
+    <div class="flex w-full flex-col gap-5 md:gap-6">
+        <PageHeader title="Áreas / departamentos" :count="departments.length">
             <template #actions>
-                <Button @click="openCreate">
-                    <Plus class="mr-1 size-4" />
+                <Button class="h-11 rounded-xl px-5" @click="openCreate">
+                    <Plus class="size-4" />
                     Nueva área
                 </Button>
             </template>
@@ -179,7 +176,6 @@ function destroy() {
             v-if="departments.length === 0"
             :icon="MapPin"
             title="Todavía no hay áreas registradas"
-            description="Crea la primera área para poder asignar activos y responsables."
         >
             <template #action>
                 <Button @click="openCreate">
@@ -191,7 +187,7 @@ function destroy() {
 
         <div
             v-else
-            class="overflow-x-auto rounded-xl border border-border bg-card"
+            class="overflow-x-auto rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
         >
             <Table>
                 <TableHeader>

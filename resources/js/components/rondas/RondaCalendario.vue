@@ -112,18 +112,24 @@ function dotClass(color: string): string {
 </script>
 
 <template>
-    <section class="rounded-lg border border-border bg-card">
+    <section
+        class="overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
+    >
         <header
-            class="flex items-center justify-between gap-2 border-b border-border px-3 py-2"
+            class="flex items-center justify-between gap-2 border-b border-border px-4 py-3"
         >
-            <h2 class="text-sm font-semibold">{{ title }}</h2>
+            <h2 class="text-lg font-semibold">{{ title }}</h2>
             <div class="flex items-center gap-1">
-                <Button variant="outline" size="sm" @click="goToday"
+                <Button
+                    variant="outline"
+                    class="h-10 rounded-xl"
+                    @click="goToday"
                     >Hoy</Button
                 >
                 <Button
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
+                    class="size-10 rounded-xl"
                     aria-label="Mes anterior"
                     @click="shift(-1)"
                 >
@@ -131,7 +137,8 @@ function dotClass(color: string): string {
                 </Button>
                 <Button
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
+                    class="size-10 rounded-xl"
                     aria-label="Mes siguiente"
                     @click="shift(1)"
                 >
@@ -145,7 +152,7 @@ function dotClass(color: string): string {
             <div
                 class="grid grid-cols-7 border-b border-border text-xs text-muted-foreground"
             >
-                <div v-for="w in weekdays" :key="w" class="px-2 py-1.5">
+                <div v-for="w in weekdays" :key="w" class="px-2.5 py-2">
                     {{ w }}
                 </div>
             </div>
@@ -155,7 +162,7 @@ function dotClass(color: string): string {
                     :key="d.iso"
                     :class="
                         cn(
-                            'min-h-28 border-border p-1.5',
+                            'min-h-28 border-border p-1.5 transition-colors hover:bg-p-lemon/30 2xl:min-h-32',
                             index % 7 !== 6 && 'border-r',
                             index < days.length - 7 && 'border-b',
                             !d.inMonth && 'bg-muted/40',
@@ -168,7 +175,7 @@ function dotClass(color: string): string {
                                 cn(
                                     'inline-flex size-6 items-center justify-center rounded-full text-xs tabular-nums',
                                     d.isToday
-                                        ? 'bg-primary font-semibold text-primary-foreground'
+                                        ? 'bg-p-lemon font-semibold text-p-lemon-ink ring-2 ring-p-lemon-ink/40'
                                         : d.inMonth
                                           ? 'text-foreground'
                                           : 'text-muted-foreground',
@@ -188,7 +195,7 @@ function dotClass(color: string): string {
                                 :title="`${r.folio} · ${r.nombre} · ${r.estado.label}`"
                                 :class="
                                     cn(
-                                        'flex items-center gap-1 truncate rounded border px-1 py-0.5 text-[11px] leading-tight hover:opacity-80',
+                                        'flex items-center gap-1 truncate rounded-md border px-1.5 py-0.5 text-[11px] leading-tight transition-transform hover:-translate-y-px hover:opacity-90',
                                         dotClass(r.estado.color),
                                     )
                                 "
@@ -223,7 +230,7 @@ function dotClass(color: string): string {
                 v-if="agenda.length === 0"
                 class="px-3 py-8 text-center text-sm text-muted-foreground"
             >
-                No hay rondas programadas en este mes.
+                Sin rondas este mes
             </p>
             <div
                 v-for="d in agenda"
@@ -235,7 +242,7 @@ function dotClass(color: string): string {
                         cn(
                             'bg-muted/50 px-3 py-1.5 text-xs font-medium capitalize',
                             d.isToday
-                                ? 'text-primary'
+                                ? 'text-p-lemon-ink'
                                 : 'text-muted-foreground',
                         )
                     "
@@ -247,7 +254,7 @@ function dotClass(color: string): string {
                     v-for="r in d.rondas"
                     :key="r.id"
                     :href="`/rondas/${r.id}`"
-                    class="flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-accent/50"
+                    class="flex min-h-14 items-center justify-between gap-3 px-3 py-2.5 transition-colors hover:bg-p-lemon/40"
                 >
                     <div class="min-w-0">
                         <p class="truncate text-sm font-medium">

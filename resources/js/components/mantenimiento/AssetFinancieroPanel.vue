@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import { ReceiptText } from '@lucide/vue';
 import { computed } from 'vue';
+import IconTile from '@/components/IconTile.vue';
 import DepreciacionChart from '@/components/mantenimiento/DepreciacionChart.vue';
 import { formatDate, formatMoney } from '@/components/mantenimiento/formato';
 import StatusBadge from '@/components/StatusBadge.vue';
@@ -43,7 +45,7 @@ const garantiaDetalle = computed(() => {
 
 <template>
     <section
-        class="rounded-[20px] border border-border bg-card"
+        class="rounded-[20px] border border-border bg-card shadow-[var(--shadow-soft)]"
         aria-labelledby="titulo-financiero"
     >
         <header
@@ -51,8 +53,9 @@ const garantiaDetalle = computed(() => {
         >
             <h2
                 id="titulo-financiero"
-                class="font-semibold tracking-[-0.01em] text-foreground"
+                class="flex items-center gap-2.5 font-semibold tracking-[-0.01em] text-foreground"
             >
+                <IconTile :icon="ReceiptText" tone="mint" size="sm" />
                 Compra y garantía
             </h2>
             <StatusBadge
@@ -84,7 +87,7 @@ const garantiaDetalle = computed(() => {
                     <div class="min-w-0">
                         <dt class="text-sm text-muted-foreground">Costó</dt>
                         <dd
-                            class="truncate text-xl font-semibold tracking-[-0.02em] text-foreground tabular-nums"
+                            class="truncate text-xl font-semibold tracking-[-0.02em] text-p-sky-ink tabular-nums"
                         >
                             {{
                                 formatMoney(
@@ -97,7 +100,7 @@ const garantiaDetalle = computed(() => {
                     <div class="min-w-0">
                         <dt class="text-sm text-muted-foreground">Vale hoy</dt>
                         <dd
-                            class="truncate text-xl font-semibold tracking-[-0.02em] text-foreground tabular-nums"
+                            class="truncate text-xl font-semibold tracking-[-0.02em] text-p-mint-ink tabular-nums"
                         >
                             {{
                                 dep.calculable
@@ -116,11 +119,11 @@ const garantiaDetalle = computed(() => {
                             <template v-if="dep.calculable">
                                 {{ dep.porcentaje_depreciado }} %
                                 <span
-                                    class="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
+                                    class="h-2 flex-1 overflow-hidden rounded-full bg-p-slate"
                                     aria-hidden="true"
                                 >
                                     <span
-                                        class="block h-full rounded-full bg-primary"
+                                        class="block h-full rounded-full bg-p-peach-ink/70 transition-[width] duration-700"
                                         :style="{
                                             width: `${Math.min(100, dep.porcentaje_depreciado ?? 0)}%`,
                                         }"

@@ -1,10 +1,22 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { MoreHorizontal, Package, Plus, QrCode } from '@lucide/vue';
+import {
+    Building2,
+    Cpu,
+    Link2,
+    MoreHorizontal,
+    Pencil,
+    Plus,
+    QrCode,
+    SearchX,
+    Tag,
+    Trash2,
+} from '@lucide/vue';
 import { computed, ref } from 'vue';
 import Combobox from '@/components/Combobox.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import FilterBar from '@/components/FilterBar.vue';
+import IconTile from '@/components/IconTile.vue';
 import InputError from '@/components/InputError.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Pager from '@/components/Pager.vue';
@@ -136,23 +148,24 @@ function submitDecommission() {
 
     <div class="flex flex-col gap-6">
         <PageHeader
-            title="Piezas y refacciones"
-            description="Componentes en almacén o ensamblados en un activo"
+            title="Piezas"
+            :count="parts.total"
+            description="Sueltas o ensambladas en un activo"
             help-text="'Ensamblada' significa que la pieza forma parte física de un activo (RAM, SSD, cargador...) y aparece en su pestaña Piezas. Si no está ensamblada, existe suelta en almacén."
         >
             <template #actions>
-                <Link href="/piezas/crear">
-                    <Button>
-                        <Plus class="mr-1 size-4" />
+                <Button as-child class="h-11 rounded-xl px-5">
+                    <Link href="/piezas/crear">
+                        <Plus class="size-[18px]" />
                         Nueva pieza
-                    </Button>
-                </Link>
+                    </Link>
+                </Button>
             </template>
         </PageHeader>
 
         <FilterBar
             :search="search"
-            search-placeholder="Buscar por clave, nombre o número de parte..."
+            search-placeholder="Clave, nombre o número de parte"
             :active-filters-count="activeFiltersCount"
             @update:search="applySearch"
             @clear="clearFilters"
@@ -183,116 +196,171 @@ function submitDecommission() {
 
         <EmptyState
             v-if="parts.data.length === 0"
-            :icon="Package"
-            title="Todavía no hay piezas registradas"
-            description="Registra la primera pieza o refacción de tu almacén."
+            :icon="search || activeFiltersCount ? SearchX : undefined"
+            :title="
+                search || activeFiltersCount
+                    ? 'Nada coincide con la búsqueda'
+                    : 'Aún no hay piezas'
+            "
         >
             <template #action>
-                <Link href="/piezas/crear">
-                    <Button>
-                        <Plus class="mr-1 size-4" />
+                <Button
+                    v-if="search || activeFiltersCount"
+                    variant="ghost"
+                    class="h-11 rounded-xl"
+                    @click="clearFilters"
+                >
+                    Quitar filtros
+                </Button>
+                <Button v-else as-child class="h-11 rounded-xl px-6">
+                    <Link href="/piezas/crear">
+                        <Plus class="size-4" />
                         Nueva pieza
-                    </Button>
-                </Link>
+                    </Link>
+                </Button>
             </template>
         </EmptyState>
 
         <template v-else>
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <div
+            <ul
+                class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+            >
+                <li
                     v-for="part in parts.data"
                     :key="part.id"
-                    class="rounded-xl border border-border bg-card p-4"
+                    class="group flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] transition-shadow duration-200 hover:shadow-[var(--shadow-lift)]"
+                    :class="!part.in_inventory && 'opacity-70'"
                 >
-                    <div class="flex items-start justify-between gap-2">
-                        <div class="min-w-0">
+                    <div class="flex items-start gap-3">
+                        <IconTile
+                            :icon="Cpu"
+                            tone="lilac"
+                            class="transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3"
+                        />
+                        <div class="min-w-0 flex-1">
                             <p class="truncate font-medium text-foreground">
                                 {{ part.name }}
                             </p>
-                            <p class="font-mono text-xs text-muted-foreground">
+                            <p
+                                class="truncate font-mono text-xs text-muted-foreground"
+                            >
                                 {{ part.internal_code }}
                             </p>
                         </div>
+                        <span
+                            v-if="part.quantity > 1"
+                            class="shrink-0 rounded-full bg-p-lilac px-2 py-0.5 text-xs font-semibold text-p-lilac-ink tabular-nums"
+                            :aria-label="`Cantidad ${part.quantity}`"
+                            >×{{ part.quantity }}</span
+                        >
                         <DropdownMenu>
                             <DropdownMenuTrigger as-child>
                                 <Button
                                     variant="ghost"
                                     size="icon"
-                                    class="size-8 shrink-0"
-                                    ><MoreHorizontal class="size-4"
+                                    class="-mt-1 -mr-1 size-11 shrink-0 rounded-xl"
+                                    :aria-label="`Acciones de ${part.name}`"
+                                    ><MoreHorizontal class="size-5"
                                 /></Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                <DropdownMenuItem as-child>
+                            <DropdownMenuContent
+                                align="end"
+                                class="w-52 rounded-2xl p-1.5"
+                            >
+                                <DropdownMenuItem
+                                    as-child
+                                    class="min-h-11 gap-3 rounded-xl px-3"
+                                >
                                     <Link
                                         :href="`/piezas/${part.public_id}/editar`"
-                                        >Editar</Link
+                                        ><Pencil />Editar</Link
                                     >
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                     v-if="part.needs_label"
                                     as-child
+                                    class="min-h-11 gap-3 rounded-xl px-3"
                                 >
                                     <a
                                         :href="`/piezas/${part.public_id}/qr/descargar`"
-                                        >Descargar QR</a
+                                        ><QrCode />Descargar QR</a
                                     >
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                     v-if="part.in_inventory"
-                                    class="text-destructive focus:text-destructive"
+                                    variant="destructive"
+                                    class="min-h-11 gap-3 rounded-xl px-3"
                                     @click="decommissionPart = part"
                                 >
+                                    <Trash2 />
                                     Dar de baja
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </div>
 
-                    <div class="mt-3 flex flex-wrap items-center gap-1.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
                         <StatusBadge
                             :label="part.status.label"
                             :color="part.status.color"
                         />
-                        <Badge v-if="part.assembled" variant="outline"
-                            >Ensamblada</Badge
-                        >
-                        <Badge v-if="!part.in_inventory" variant="secondary"
-                            >Fuera de inventario</Badge
-                        >
-                        <Badge v-if="part.needs_label" variant="outline"
-                            ><QrCode class="mr-1 size-3" />QR</Badge
+                        <StatusBadge
+                            v-if="part.assembled"
+                            label="Ensamblada"
+                            color="violet"
+                        />
+                        <StatusBadge
+                            v-if="!part.in_inventory"
+                            label="Fuera de inventario"
+                            color="gray"
+                        />
+                        <Badge
+                            v-if="part.needs_label"
+                            variant="outline"
+                            class="gap-1 rounded-full"
+                            ><QrCode class="size-3" />QR</Badge
                         >
                     </div>
 
-                    <div class="mt-3 space-y-1 text-sm text-muted-foreground">
-                        <p v-if="part.company">
-                            {{ part.company.name }}
-                            <span v-if="part.branch">
-                                · {{ part.branch.name }}</span
+                    <ul
+                        class="mt-auto grid gap-1.5 border-t border-border pt-3 text-sm text-muted-foreground"
+                    >
+                        <li
+                            v-if="part.company"
+                            class="flex min-w-0 items-center gap-2"
+                        >
+                            <Building2 class="size-4 shrink-0 text-ink-3" />
+                            <span class="truncate"
+                                >{{ part.company.name
+                                }}<template v-if="part.branch">
+                                    · {{ part.branch.name }}</template
+                                ></span
                             >
-                        </p>
-                        <p v-if="part.brand">{{ part.brand.name }}</p>
-                        <p v-if="part.relatedAsset?.public_id">
-                            Vinculada a
+                        </li>
+                        <li
+                            v-if="part.brand"
+                            class="flex min-w-0 items-center gap-2"
+                        >
+                            <Tag class="size-4 shrink-0 text-ink-3" />
+                            <span class="truncate">{{ part.brand.name }}</span>
+                        </li>
+                        <li
+                            v-if="part.relatedAsset?.public_id"
+                            class="flex min-w-0 items-center gap-2"
+                        >
+                            <Link2 class="size-4 shrink-0 text-ink-3" />
                             <Link
                                 :href="`/activos/${part.relatedAsset.public_id}`"
-                                class="font-mono hover:underline"
+                                class="truncate font-mono text-primary hover:underline dark:text-ring"
                             >
                                 {{ part.relatedAsset.internal_code }}
                             </Link>
-                        </p>
-                        <p>Cantidad: {{ part.quantity }}</p>
-                    </div>
-                </div>
-            </div>
+                        </li>
+                    </ul>
+                </li>
+            </ul>
 
-            <div class="flex items-center justify-between">
-                <p class="text-sm text-muted-foreground">
-                    {{ parts.total }} piezas
-                </p>
-                <Pager :links="parts.links" />
-            </div>
+            <Pager :links="parts.links" />
         </template>
     </div>
 

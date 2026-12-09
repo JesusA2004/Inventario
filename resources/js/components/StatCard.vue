@@ -13,6 +13,8 @@ const props = withDefaults(
         hint?: string;
         /** Un tono pastel o los nombres anteriores (default, positive…). */
         tone?: Tone | 'default' | 'positive' | 'warning' | 'destructive';
+        /** Se levanta al pasar el cursor (sólo si lleva a algún lado). */
+        interactive?: boolean;
     }>(),
     {
         tone: 'default',
@@ -26,7 +28,8 @@ const pastel = computed<Tone>(
 
 <template>
     <div
-        class="lift group relative overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5"
+        :class="{ lift: interactive }"
+        class="group relative overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5"
     >
         <!-- Mancha de color en la esquina: el tono del dato, sin texto extra. -->
         <span

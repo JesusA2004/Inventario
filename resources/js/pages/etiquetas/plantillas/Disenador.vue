@@ -4,14 +4,20 @@ import {
     ArrowLeft,
     Copy,
     Eye,
+    FileText,
+    LayoutTemplate,
     MoreHorizontal,
+    Palette,
+    QrCode,
     Redo2,
+    Save,
     Star,
     Trash2,
     Undo2,
 } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
+import IconTile from '@/components/IconTile.vue';
 import AssetPreviewPicker from '@/components/labels/editor/AssetPreviewPicker.vue';
 import DesignerCanvas from '@/components/labels/editor/DesignerCanvas.vue';
 import ElementInspector from '@/components/labels/editor/ElementInspector.vue';
@@ -27,6 +33,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Spinner } from '@/components/ui/spinner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { createDesigner, DesignerKey } from '@/lib/labels/designer';
 import { formatMm, sheetLayout } from '@/lib/labels/layout';
@@ -232,15 +239,16 @@ onBeforeUnmount(() => {
     <Head :title="`Diseñador · ${d.state.nombre}`" />
 
     <div
-        class="-m-4 flex h-[calc(100svh-4rem)] min-h-[560px] flex-col overflow-hidden bg-background sm:-m-6"
+        class="-mx-4 -mt-4 flex h-[calc(100svh-4rem)] min-h-[560px] flex-col overflow-hidden bg-background sm:-mx-6 sm:-mt-6 md:-mb-8 lg:-mx-8"
     >
         <!-- Barra superior -->
         <header
-            class="flex h-12 shrink-0 items-center gap-2 border-b border-border px-2 sm:px-3"
+            class="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-card px-2 sm:px-3"
         >
             <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
+                class="size-10 rounded-xl"
                 as-child
                 aria-label="Volver a plantillas"
             >
@@ -249,20 +257,31 @@ onBeforeUnmount(() => {
                 /></Link>
             </Button>
             <div class="flex min-w-0 items-center gap-2">
+                <IconTile
+                    :icon="LayoutTemplate"
+                    tone="rose"
+                    size="sm"
+                    class="hidden md:grid"
+                />
                 <input
                     v-model="d.state.nombre"
                     type="text"
                     maxlength="120"
                     aria-label="Nombre de la plantilla"
-                    class="h-8 w-56 min-w-0 truncate rounded-md border border-transparent bg-transparent px-2 text-sm font-semibold text-foreground outline-none hover:border-border focus-visible:border-ring"
+                    class="h-9 w-56 min-w-0 truncate rounded-lg border border-transparent bg-transparent px-2 text-sm font-semibold text-foreground transition-colors outline-none hover:border-border focus-visible:border-ring"
                 />
                 <span
-                    class="hidden shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums md:inline"
+                    class="hidden shrink-0 rounded-full bg-p-rose px-2 py-0.5 font-mono text-[11px] text-p-rose-ink tabular-nums md:inline"
                     >{{ formatMm(d.state.ancho_mm) }} ×
                     {{ formatMm(d.state.alto_mm) }} mm</span
                 >
                 <span
-                    class="hidden shrink-0 text-[11px] text-muted-foreground lg:inline"
+                    class="hidden shrink-0 rounded-full px-2 py-0.5 text-[11px] lg:inline"
+                    :class="
+                        layout.fits
+                            ? 'bg-muted text-muted-foreground'
+                            : 'bg-p-peach text-p-peach-ink'
+                    "
                     >{{
                         layout.fits
                             ? `${layout.perPage} por hoja`
@@ -275,7 +294,7 @@ onBeforeUnmount(() => {
                 >
                     Partir de
                     <select
-                        class="h-7 rounded-md border border-border bg-background px-1.5 text-xs text-foreground outline-none focus-visible:border-ring"
+                        class="h-8 rounded-lg border border-border bg-background px-1.5 text-xs text-foreground outline-none focus-visible:border-ring"
                         aria-label="Plantilla base"
                         @change="
                             router.get('/etiquetas/plantillas/crear', {
@@ -299,21 +318,23 @@ onBeforeUnmount(() => {
                 </label>
                 <span
                     v-if="d.state.es_predeterminada"
-                    class="hidden shrink-0 items-center gap-1 text-[11px] text-muted-foreground lg:inline-flex"
-                    ><Star class="size-3" /> Predeterminada</span
+                    class="hidden shrink-0 items-center gap-1 rounded-full bg-p-lemon px-2 py-0.5 text-[11px] text-p-lemon-ink lg:inline-flex"
+                    ><Star class="size-3 fill-current" /> Predeterminada</span
                 >
             </div>
 
             <div class="ml-auto flex items-center gap-1.5">
                 <span
                     v-if="d.dirty.value"
-                    class="mr-1 hidden text-[11px] text-muted-foreground sm:inline"
+                    class="mr-1 hidden items-center gap-1.5 rounded-full bg-p-peach px-2 py-0.5 text-[11px] text-p-peach-ink sm:inline-flex"
                     aria-live="polite"
-                    >Cambios sin guardar</span
+                    ><span class="size-1.5 rounded-full bg-current" /> Sin
+                    guardar</span
                 >
                 <Button
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
+                    class="size-9 rounded-lg"
                     :disabled="!d.canUndo.value"
                     aria-label="Deshacer (Ctrl+Z)"
                     title="Deshacer (Ctrl+Z)"
@@ -323,7 +344,8 @@ onBeforeUnmount(() => {
                 </Button>
                 <Button
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
+                    class="size-9 rounded-lg"
                     :disabled="!d.canRedo.value"
                     aria-label="Rehacer (Ctrl+Y)"
                     title="Rehacer (Ctrl+Y)"
@@ -339,7 +361,7 @@ onBeforeUnmount(() => {
                 <Button
                     variant="outline"
                     size="sm"
-                    class="h-8"
+                    class="h-9 rounded-xl"
                     @click="printPreview"
                 >
                     <Eye class="size-4" />
@@ -352,7 +374,8 @@ onBeforeUnmount(() => {
                     <DropdownMenuTrigger as-child>
                         <Button
                             variant="ghost"
-                            size="icon-sm"
+                            size="icon"
+                            class="size-9 rounded-lg"
                             aria-label="Más acciones"
                         >
                             <MoreHorizontal class="size-4" />
@@ -380,17 +403,19 @@ onBeforeUnmount(() => {
                 </DropdownMenu>
                 <Button
                     size="sm"
-                    class="h-8"
+                    class="h-9 rounded-xl px-4"
                     :disabled="saving"
                     title="Guardar (Ctrl+S)"
                     @click="save"
                 >
+                    <Spinner v-if="saving" />
+                    <Save v-else class="size-4" />
                     {{
                         saving
                             ? 'Guardando…'
                             : esNueva
                               ? 'Guardar plantilla'
-                              : 'Guardar cambios'
+                              : 'Guardar'
                     }}
                 </Button>
             </div>
@@ -419,15 +444,18 @@ onBeforeUnmount(() => {
             >
                 <Tabs v-model="tab" class="flex min-h-0 flex-1 flex-col gap-0">
                     <div class="border-b border-border p-2">
-                        <TabsList class="grid h-8 w-full grid-cols-3">
+                        <TabsList
+                            class="grid h-9 w-full grid-cols-3 rounded-xl"
+                        >
                             <TabsTrigger value="diseno" class="text-xs"
-                                >Diseño</TabsTrigger
+                                ><Palette class="size-3.5" />
+                                Diseño</TabsTrigger
                             >
                             <TabsTrigger value="qr" class="text-xs"
-                                >QR</TabsTrigger
+                                ><QrCode class="size-3.5" /> QR</TabsTrigger
                             >
                             <TabsTrigger value="hoja" class="text-xs"
-                                >Hoja</TabsTrigger
+                                ><FileText class="size-3.5" /> Hoja</TabsTrigger
                             >
                         </TabsList>
                     </div>

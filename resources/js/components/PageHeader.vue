@@ -27,9 +27,7 @@ const tone = computed(() => props.tone ?? meta.value.tone);
 </script>
 
 <template>
-    <div
-        class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
-    >
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div class="flex min-w-0 items-center gap-3.5">
             <IconTile :icon="icon" :tone="tone" size="lg" class="tile-pop" />
             <div class="min-w-0">
@@ -54,7 +52,10 @@ const tone = computed(() => props.tone ?? meta.value.tone);
                 </p>
             </div>
         </div>
-        <div v-if="$slots.actions" class="flex flex-wrap items-center gap-2">
+        <div
+            v-if="$slots.actions"
+            class="ml-auto flex flex-wrap items-center gap-2"
+        >
             <slot name="actions" />
         </div>
     </div>

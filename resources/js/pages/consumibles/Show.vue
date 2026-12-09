@@ -19,6 +19,7 @@ import {
 import MovimientoSheet from '@/components/consumibles/MovimientoSheet.vue';
 import StockIndicador from '@/components/consumibles/StockIndicador.vue';
 import EmptyState from '@/components/EmptyState.vue';
+import IconTile from '@/components/IconTile.vue';
 import Pager from '@/components/Pager.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Badge } from '@/components/ui/badge';
@@ -38,6 +39,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { useCan } from '@/composables/useCan';
+import { usePageMeta } from '@/composables/usePageMeta';
 import type { Paginated } from '@/types/assets';
 import type {
     ConsumibleDetalle,
@@ -114,50 +116,59 @@ const kardexExportUrl = computed(
 const almacenesConExistencia = computed(
     () => props.existencias.filter((e) => e.cantidad > 0).length,
 );
+const meta = usePageMeta();
 </script>
 
 <template>
     <Head :title="`${consumible.sku} · ${consumible.nombre}`" />
 
-    <div class="flex flex-col gap-6">
+    <div class="flex w-full flex-col gap-5 md:gap-6">
         <div
             class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between"
         >
-            <div class="space-y-1.5">
-                <p class="font-mono text-sm text-muted-foreground">
-                    {{ consumible.sku }}
-                </p>
-                <div class="flex flex-wrap items-center gap-2">
-                    <h1
-                        class="text-2xl font-semibold tracking-tight text-foreground"
+            <div class="flex min-w-0 items-start gap-3.5">
+                <IconTile
+                    :icon="meta.icon"
+                    :tone="meta.tone"
+                    size="lg"
+                    class="tile-pop"
+                />
+                <div class="min-w-0 space-y-1.5">
+                    <p class="font-mono text-sm text-muted-foreground">
+                        {{ consumible.sku }}
+                    </p>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1
+                            class="text-2xl font-semibold tracking-tight text-foreground"
+                        >
+                            {{ consumible.nombre }}
+                        </h1>
+                        <StatusBadge
+                            v-if="consumible.bajo_stock"
+                            label="Bajo mínimo"
+                            color="red"
+                        />
+                        <Badge v-if="!consumible.activo" variant="secondary"
+                            >Inactivo</Badge
+                        >
+                    </div>
+                    <p class="text-sm text-muted-foreground">
+                        {{ consumible.company?.name }} ·
+                        {{ consumible.unidad_label }}
+                        <span v-if="consumible.categoria">
+                            · {{ consumible.categoria }}</span
+                        >
+                        <span v-if="consumible.marca">
+                            · {{ consumible.marca }}</span
+                        >
+                    </p>
+                    <p
+                        v-if="consumible.descripcion"
+                        class="max-w-2xl text-sm whitespace-pre-line text-muted-foreground"
                     >
-                        {{ consumible.nombre }}
-                    </h1>
-                    <StatusBadge
-                        v-if="consumible.bajo_stock"
-                        label="Bajo mínimo"
-                        color="red"
-                    />
-                    <Badge v-if="!consumible.activo" variant="secondary"
-                        >Inactivo</Badge
-                    >
+                        {{ consumible.descripcion }}
+                    </p>
                 </div>
-                <p class="text-sm text-muted-foreground">
-                    {{ consumible.company?.name }} ·
-                    {{ consumible.unidad_label }}
-                    <span v-if="consumible.categoria">
-                        · {{ consumible.categoria }}</span
-                    >
-                    <span v-if="consumible.marca">
-                        · {{ consumible.marca }}</span
-                    >
-                </p>
-                <p
-                    v-if="consumible.descripcion"
-                    class="max-w-2xl text-sm whitespace-pre-line text-muted-foreground"
-                >
-                    {{ consumible.descripcion }}
-                </p>
             </div>
 
             <div
@@ -285,7 +296,7 @@ const almacenesConExistencia = computed(
 
             <div
                 v-else
-                class="overflow-x-auto rounded-lg border border-border bg-card"
+                class="overflow-x-auto rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
             >
                 <table class="w-full text-sm">
                     <thead
@@ -426,12 +437,12 @@ const almacenesConExistencia = computed(
                 v-if="kardex.data.length === 0"
                 :icon="History"
                 title="Sin movimientos"
-                description="Cada entrada, salida, ajuste o transferencia quedará registrada aquí y no se puede borrar."
+                description="Aquí verás entradas y salidas."
             />
 
             <div
                 v-else
-                class="overflow-x-auto rounded-lg border border-border bg-card"
+                class="overflow-x-auto rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
             >
                 <table class="w-full text-sm">
                     <thead

@@ -6,6 +6,7 @@ import {
     discardPendingPhotos,
     stashPendingPhotos,
 } from '@/components/assets/photos/pendingPhotos';
+import PageHeader from '@/components/PageHeader.vue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { useCan } from '@/composables/useCan';
@@ -117,12 +118,8 @@ function submit(createAnother: boolean) {
 <template>
     <Head title="Nuevo activo" />
 
-    <div class="mx-auto flex w-full max-w-4xl flex-col gap-5 pb-20 md:pb-0">
-        <h1
-            class="text-2xl font-semibold tracking-[-0.03em] text-foreground sm:text-3xl"
-        >
-            Nuevo activo
-        </h1>
+    <div class="flex w-full flex-col gap-5 pb-20 md:pb-0">
+        <PageHeader title="Nuevo activo" />
 
         <AssetForm
             :form="form"

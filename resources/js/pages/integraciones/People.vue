@@ -2,20 +2,39 @@
 import type { RequestPayload } from '@inertiajs/core';
 import { Head, Link, router } from '@inertiajs/vue3';
 import {
-    ArrowRight,
+    ArrowDownToLine,
+    ArrowLeftRight,
+    ArrowUpFromLine,
+    BellRing,
+    Boxes,
     CheckCircle2,
     CircleAlert,
     CircleDashed,
+    Clock,
+    Info,
+    Landmark,
+    MapPin,
     PackageCheck,
+    PlugZap,
     RefreshCw,
+    RotateCcw,
     Send,
+    Settings2,
     ShieldCheck,
+    Terminal,
+    TriangleAlert,
     Undo2,
+    UsersRound,
 } from '@lucide/vue';
+import type { LucideIcon } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import EmptyState from '@/components/EmptyState.vue';
+import IconTile from '@/components/IconTile.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Pager from '@/components/Pager.vue';
+import PersonAvatar from '@/components/PersonAvatar.vue';
+import StatCard from '@/components/StatCard.vue';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import {
     Sheet,
@@ -29,6 +48,7 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useCan } from '@/composables/useCan';
+import type { Tone } from '@/lib/tones';
 import type { Paginated } from '@/types/assets';
 
 type Verificacion = { nombre: string; ok: boolean; detalle: string };
@@ -133,11 +153,7 @@ const { can } = useCan();
 const puedeGestionar = computed(() => can('gestionar-integraciones'));
 const ocupado = ref<string | null>(null);
 
-function accion(
-    url: string,
-    clave: string,
-    data: RequestPayload = {},
-) {
+function accion(url: string, clave: string, data: RequestPayload = {}) {
     ocupado.value = clave;
     router.post(url, data, {
         preserveScroll: true,
@@ -176,6 +192,66 @@ const textoConexion = {
     error: 'Con problemas',
     pendiente: 'Sin verificar',
     apagada: 'Desactivada',
+};
+
+const tonoConexion = computed<Tone>(
+    () =>
+        ({ ok: 'mint', error: 'rose', pendiente: 'lemon', apagada: 'slate' })[
+            estadoConexion.value
+        ] as Tone,
+);
+const colorConexion = computed(
+    () =>
+        ({ ok: 'green', error: 'red', pendiente: 'amber', apagada: 'gray' })[
+            estadoConexion.value
+        ],
+);
+
+function estadoEvento(e: Evento): string {
+    if (e.resultado) {
+        return resultadoEvento[e.resultado] ?? e.resultado;
+    }
+
+    return e.estado === 'pendiente' ? 'En cola' : e.estado;
+}
+
+function colorEvento(e: Evento): string {
+    return (
+        {
+            enviado: 'green',
+            error: 'red',
+            descartado: 'gray',
+            pendiente: 'blue',
+        }[e.estado] ?? 'gray'
+    );
+}
+
+function colaborador(e: Evento): string {
+    return e.colaborador
+        ? (props.nombresColaboradores[e.colaborador] ??
+              `People #${e.colaborador}`)
+        : '—';
+}
+
+function reintentar(e: Evento) {
+    accion(`/integraciones/people/eventos/${e.id}/reintentar`, 'retry');
+}
+
+function descartar(e: Evento) {
+    accion(`/integraciones/people/eventos/${e.id}/descartar`, 'discard');
+}
+
+const iconoSync: Record<string, LucideIcon> = {
+    exitosa: CheckCircle2,
+    con_avisos: TriangleAlert,
+    fallida: CircleAlert,
+    en_curso: RefreshCw,
+};
+const tonoSync: Record<string, Tone> = {
+    exitosa: 'mint',
+    con_avisos: 'lemon',
+    fallida: 'rose',
+    en_curso: 'sky',
 };
 
 const tipoEvento: Record<string, string> = {
@@ -262,21 +338,24 @@ function filtrarEventos(valor: string) {
 <template>
     <Head title="Integración con People" />
 
-    <div class="flex flex-col gap-6">
+    <div class="flex w-full flex-col gap-5 md:gap-6">
         <PageHeader
-            title="Integración con People"
-            description="People es la fuente oficial de empresas, sucursales y colaboradores. Inventario le informa cada asignación para que genere las responsivas."
+            title="People"
+            description="Directorio y asignaciones"
+            help-text="People es la fuente oficial de empresas, sucursales y colaboradores. Inventario le informa cada asignación para que genere las responsivas."
         >
             <template v-if="puedeGestionar" #actions>
                 <Button
                     variant="outline"
+                    class="h-11 flex-1 rounded-xl sm:h-10 sm:flex-none"
                     :disabled="ocupado !== null"
                     @click="accion('/integraciones/people/probar', 'probar')"
                 >
                     <ShieldCheck class="size-4" />
-                    Probar conexión
+                    Probar
                 </Button>
                 <Button
+                    class="h-11 flex-1 rounded-xl sm:h-10 sm:flex-none"
                     :disabled="ocupado !== null || !config.activa"
                     @click="accion('/integraciones/people/sincronizar', 'sync')"
                 >
@@ -287,311 +366,314 @@ function filtrarEventos(valor: string) {
                                 ocupado === 'sync',
                         }"
                     />
-                    {{
-                        ocupado === 'sync'
-                            ? 'Sincronizando…'
-                            : 'Sincronizar ahora'
-                    }}
+                    {{ ocupado === 'sync' ? 'Sincronizando…' : 'Sincronizar' }}
                 </Button>
             </template>
         </PageHeader>
 
-        <!-- Flujo entre sistemas: qué viaja en cada dirección y su estado -->
+        <!-- Estado de la conexión y flujo entre sistemas -->
         <section
             aria-label="Flujo de datos entre People e Inventario"
-            class="grid gap-px overflow-hidden rounded-lg border bg-border lg:grid-cols-[1fr_auto_1fr]"
+            class="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5 lg:flex-row lg:items-center"
         >
-            <div class="bg-card p-5">
-                <div class="flex items-baseline justify-between gap-3">
-                    <h2 class="text-sm font-semibold">Mr. Lana People</h2>
-                    <span class="truncate text-xs text-muted-foreground">
-                        {{ config.api_url ?? 'Sin URL configurada' }}
-                    </span>
-                </div>
-                <dl class="mt-4 grid grid-cols-3 gap-4">
-                    <div>
-                        <dt class="text-xs text-muted-foreground">Empresas</dt>
-                        <dd class="mt-0.5 text-xl font-semibold tabular-nums">
-                            {{ conteos.empresas
-                            }}<span
-                                class="text-sm font-normal text-muted-foreground"
-                                >/{{ conteos.empresas_total }}</span
-                            >
-                        </dd>
+            <div class="flex min-w-0 items-center gap-3 lg:flex-1">
+                <IconTile
+                    :icon="
+                        estadoConexion === 'ok'
+                            ? CheckCircle2
+                            : estadoConexion === 'error'
+                              ? CircleAlert
+                              : CircleDashed
+                    "
+                    :tone="tonoConexion"
+                />
+                <div class="min-w-0">
+                    <div role="status">
+                        <StatusBadge
+                            :label="textoConexion[estadoConexion]"
+                            :color="colorConexion"
+                        />
                     </div>
-                    <div>
-                        <dt class="text-xs text-muted-foreground">
-                            Sucursales
-                        </dt>
-                        <dd class="mt-0.5 text-xl font-semibold tabular-nums">
-                            {{ conteos.sucursales
-                            }}<span
-                                class="text-sm font-normal text-muted-foreground"
-                                >/{{ conteos.sucursales_total }}</span
-                            >
-                        </dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs text-muted-foreground">
-                            Colaboradores activos
-                        </dt>
-                        <dd class="mt-0.5 text-xl font-semibold tabular-nums">
-                            {{ conteos.colaboradores_activos }}
-                        </dd>
-                    </div>
-                </dl>
-                <p class="mt-3 text-xs text-muted-foreground">
-                    Vinculados por ID de People.
-                    {{ conteos.colaboradores_baja }} con baja ·
-                    {{ conteos.responsables_locales }} responsables capturados a
-                    mano.
-                </p>
-            </div>
-
-            <div
-                class="flex flex-row items-center justify-center gap-6 bg-card px-6 py-4 lg:flex-col lg:py-5"
-            >
-                <div
-                    class="flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium"
-                    :class="{
-                        'border-emerald-600/30 text-emerald-700 dark:text-emerald-400':
-                            estadoConexion === 'ok',
-                        'border-destructive/40 text-destructive':
-                            estadoConexion === 'error',
-                        'text-muted-foreground':
-                            estadoConexion === 'pendiente' ||
-                            estadoConexion === 'apagada',
-                    }"
-                    role="status"
-                >
-                    <CheckCircle2
-                        v-if="estadoConexion === 'ok'"
-                        class="size-3.5"
-                    />
-                    <CircleAlert
-                        v-else-if="estadoConexion === 'error'"
-                        class="size-3.5"
-                    />
-                    <CircleDashed v-else class="size-3.5" />
-                    {{ textoConexion[estadoConexion] }}
-                </div>
-                <div class="flex flex-col gap-2 text-xs text-muted-foreground">
-                    <span class="flex items-center gap-1.5">
-                        <ArrowRight class="size-3.5" /> Directorio cada 15 min
-                    </span>
-                    <span class="flex items-center gap-1.5">
-                        <ArrowRight class="size-3.5 rotate-180" /> Asignaciones
-                        al instante
-                    </span>
-                    <span class="flex items-center gap-1.5">
-                        <ArrowRight class="size-3.5" />
-                        Avisos de baja
-                        {{ config.webhook ? 'activos' : 'sin configurar' }}
-                    </span>
-                </div>
-            </div>
-
-            <div class="bg-card p-5">
-                <div class="flex items-baseline justify-between gap-3">
-                    <h2 class="text-sm font-semibold">Inventario → People</h2>
-                    <Button
-                        v-if="puedeGestionar && conteos.eventos_pendientes > 0"
-                        size="sm"
-                        variant="ghost"
-                        class="h-7"
-                        :disabled="ocupado !== null"
-                        @click="
-                            accion('/integraciones/people/enviar', 'enviar')
-                        "
+                    <p
+                        class="mt-1 truncate text-xs text-muted-foreground"
+                        :title="config.api_url ?? undefined"
                     >
-                        <Send class="size-3.5" /> Enviar ahora
-                    </Button>
+                        {{ config.api_url ?? 'Sin URL configurada' }}
+                    </p>
                 </div>
-                <dl class="mt-4 grid grid-cols-3 gap-4">
-                    <div>
-                        <dt class="text-xs text-muted-foreground">
-                            Enviados 24 h
-                        </dt>
-                        <dd class="mt-0.5 text-xl font-semibold tabular-nums">
-                            {{ conteos.eventos_enviados_24h }}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs text-muted-foreground">En cola</dt>
-                        <dd class="mt-0.5 text-xl font-semibold tabular-nums">
-                            {{ conteos.eventos_pendientes }}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs text-muted-foreground">
-                            Por revisar
-                        </dt>
-                        <dd
-                            class="mt-0.5 text-xl font-semibold tabular-nums"
-                            :class="{
-                                'text-destructive': conteos.eventos_error > 0,
-                            }"
-                        >
-                            {{ conteos.eventos_error }}
-                        </dd>
-                    </div>
-                </dl>
-                <p class="mt-3 text-xs text-muted-foreground">
-                    Cada asignación, transferencia o devolución se reintenta
-                    hasta que People la confirma.
-                </p>
             </div>
+            <ul class="flex flex-wrap gap-2 text-xs">
+                <li
+                    class="inline-flex items-center gap-1.5 rounded-full bg-p-aqua px-3 py-1.5 text-p-aqua-ink"
+                >
+                    <ArrowDownToLine class="size-3.5" /> Directorio cada 15 min
+                </li>
+                <li
+                    class="inline-flex items-center gap-1.5 rounded-full bg-p-sky px-3 py-1.5 text-p-sky-ink"
+                >
+                    <ArrowUpFromLine class="size-3.5" /> Asignaciones al
+                    instante
+                </li>
+                <li
+                    class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5"
+                    :class="
+                        config.webhook
+                            ? 'bg-p-mint text-p-mint-ink'
+                            : 'bg-p-slate text-p-slate-ink'
+                    "
+                >
+                    <BellRing class="size-3.5" />
+                    Avisos de baja
+                    {{ config.webhook ? 'activos' : 'sin configurar' }}
+                </li>
+            </ul>
+            <Button
+                v-if="puedeGestionar && conteos.eventos_pendientes > 0"
+                variant="outline"
+                class="h-11 rounded-xl sm:h-10"
+                :disabled="ocupado !== null"
+                @click="accion('/integraciones/people/enviar', 'enviar')"
+            >
+                <Send class="size-4" /> Enviar cola
+            </Button>
+        </section>
+
+        <!-- Números -->
+        <section
+            aria-label="Resumen"
+            class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 xl:grid-cols-6"
+        >
+            <StatCard
+                title="Empresas"
+                :value="`${conteos.empresas}/${conteos.empresas_total}`"
+                :icon="Landmark"
+                tone="peach"
+            />
+            <StatCard
+                title="Sucursales"
+                :value="`${conteos.sucursales}/${conteos.sucursales_total}`"
+                :icon="MapPin"
+                tone="lilac"
+            />
+            <StatCard
+                title="Colaboradores"
+                :value="conteos.colaboradores_activos"
+                :hint="`${conteos.colaboradores_baja} con baja · ${conteos.responsables_locales} a mano`"
+                :icon="UsersRound"
+                tone="aqua"
+            />
+            <StatCard
+                title="Enviados 24 h"
+                :value="conteos.eventos_enviados_24h"
+                :icon="Send"
+                tone="mint"
+            />
+            <StatCard
+                title="En cola"
+                :value="conteos.eventos_pendientes"
+                :icon="Clock"
+                tone="sky"
+            />
+            <StatCard
+                title="Por revisar"
+                :value="conteos.eventos_error"
+                :icon="CircleAlert"
+                :tone="conteos.eventos_error > 0 ? 'rose' : 'slate'"
+            />
         </section>
 
         <div
             v-if="!config.activa"
-            class="rounded-lg border border-dashed p-5 text-sm"
+            class="flex items-center gap-3 rounded-2xl border border-dashed border-border bg-card/60 p-4"
         >
-            <p class="font-medium">La integración está desactivada.</p>
-            <p class="mt-1 text-muted-foreground">
-                Configura el .env y vuelve a cargar: los pasos están en la
-                pestaña «Configuración». Mientras tanto, los responsables se
-                capturan a mano en Inventario.
-            </p>
+            <IconTile :icon="PlugZap" tone="slate" />
+            <div class="min-w-0 text-sm">
+                <p class="font-medium">Integración desactivada</p>
+                <p class="text-muted-foreground">
+                    Pasos en la pestaña Configuración.
+                </p>
+            </div>
         </div>
 
-        <Tabs default-value="devoluciones">
-            <TabsList>
-                <TabsTrigger value="devoluciones">
-                    Devoluciones por baja
+        <Tabs default-value="devoluciones" class="w-full gap-4">
+            <TabsList
+                class="h-auto w-full justify-start gap-1 overflow-x-auto rounded-2xl p-1 sm:w-fit"
+            >
+                <TabsTrigger
+                    value="devoluciones"
+                    class="h-10 flex-none gap-2 rounded-xl px-3"
+                >
+                    <Undo2 class="size-4" />
+                    Devoluciones
                     <span
                         v-if="conteos.devoluciones_pendientes"
-                        class="ml-1.5 rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground tabular-nums"
+                        class="rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground tabular-nums"
                         >{{ conteos.devoluciones_pendientes }}</span
                     >
                 </TabsTrigger>
-                <TabsTrigger value="eventos">Eventos enviados</TabsTrigger>
-                <TabsTrigger value="sincronizaciones"
-                    >Sincronizaciones</TabsTrigger
+                <TabsTrigger
+                    value="eventos"
+                    class="h-10 flex-none gap-2 rounded-xl px-3"
                 >
-                <TabsTrigger value="configuracion">Configuración</TabsTrigger>
+                    <Send class="size-4" />
+                    Eventos
+                </TabsTrigger>
+                <TabsTrigger
+                    value="sincronizaciones"
+                    class="h-10 flex-none gap-2 rounded-xl px-3"
+                >
+                    <RefreshCw class="size-4" />
+                    Sincronizaciones
+                </TabsTrigger>
+                <TabsTrigger
+                    value="configuracion"
+                    class="h-10 flex-none gap-2 rounded-xl px-3"
+                >
+                    <Settings2 class="size-4" />
+                    Configuración
+                </TabsTrigger>
             </TabsList>
 
             <!-- Devoluciones -->
-            <TabsContent value="devoluciones" class="mt-4">
+            <TabsContent value="devoluciones" class="flex flex-col gap-3">
                 <EmptyState
                     v-if="devoluciones.length === 0"
                     :icon="PackageCheck"
                     title="Sin devoluciones por baja"
-                    description="Cuando un colaborador cause baja en People, sus activos regresarán aquí al stock de la empresa para confirmar que se recibieron."
+                    description="Aquí llegan los equipos de quien cause baja en People."
                 />
-                <ul v-else class="divide-y rounded-lg border bg-card">
+                <ul v-else class="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
                     <li
                         v-for="dev in devoluciones"
                         :key="dev.id"
-                        class="grid gap-3 p-4 md:grid-cols-[minmax(0,14rem)_1fr_auto] md:items-start"
+                        class="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
                     >
-                        <div class="min-w-0">
-                            <p class="truncate font-medium">
-                                {{ dev.responsable?.nombre ?? 'Colaborador' }}
-                            </p>
-                            <p class="text-xs text-muted-foreground">
-                                {{
-                                    [
-                                        dev.responsable?.numero_empleado,
-                                        dev.responsable?.puesto,
-                                    ]
-                                        .filter(Boolean)
-                                        .join(', ') || 'Sin puesto'
-                                }}
-                            </p>
-                            <p class="mt-1 text-xs text-muted-foreground">
-                                {{ dev.folio }} · baja {{ d(dev.fecha_baja) }}
-                            </p>
-                        </div>
-                        <div class="min-w-0">
-                            <ul class="flex flex-wrap gap-1.5">
-                                <li
-                                    v-for="a in dev.activos"
-                                    :key="a.asset_id"
-                                    class="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs"
-                                    :class="{
-                                        'border-destructive/40 text-destructive':
-                                            dev.recepcion[a.asset_id] &&
-                                            !dev.recepcion[a.asset_id].recibido,
-                                    }"
+                        <div class="flex items-start gap-3">
+                            <PersonAvatar
+                                :name="dev.responsable?.nombre ?? 'Colaborador'"
+                                :muted="dev.estado === 'recibida'"
+                            />
+                            <div class="min-w-0 flex-1">
+                                <p class="truncate font-medium">
+                                    {{
+                                        dev.responsable?.nombre ?? 'Colaborador'
+                                    }}
+                                </p>
+                                <p
+                                    class="truncate text-xs text-muted-foreground"
                                 >
-                                    <Link
-                                        :href="`/activos/${a.public_id}`"
-                                        class="font-mono font-medium hover:underline"
-                                        >{{ a.codigo }}</Link
-                                    >
-                                    <span class="text-muted-foreground">{{
-                                        a.nombre
-                                    }}</span>
-                                </li>
-                            </ul>
-                            <p
-                                v-if="dev.prestamos.length"
-                                class="mt-2 text-xs text-amber-700 dark:text-amber-400"
+                                    {{
+                                        [
+                                            dev.responsable?.numero_empleado,
+                                            dev.responsable?.puesto,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(', ') || 'Sin puesto'
+                                    }}
+                                </p>
+                                <p class="text-xs text-muted-foreground">
+                                    {{ dev.folio }} · baja
+                                    {{ d(dev.fecha_baja) }}
+                                </p>
+                            </div>
+                            <StatusBadge
+                                :label="
+                                    dev.estado === 'recibida'
+                                        ? 'Recibida'
+                                        : dev.estado === 'con_faltantes'
+                                          ? 'Con faltantes'
+                                          : 'Por recibir'
+                                "
+                                :color="
+                                    dev.estado === 'recibida'
+                                        ? 'green'
+                                        : dev.estado === 'con_faltantes'
+                                          ? 'red'
+                                          : 'amber'
+                                "
+                                class="shrink-0"
+                            />
+                        </div>
+
+                        <ul class="flex flex-wrap gap-1.5">
+                            <li
+                                v-for="a in dev.activos"
+                                :key="a.asset_id"
+                                class="inline-flex max-w-full items-center gap-1.5 rounded-lg px-2 py-1 text-xs"
+                                :class="
+                                    dev.recepcion[a.asset_id] &&
+                                    !dev.recepcion[a.asset_id].recibido
+                                        ? 'bg-p-rose text-p-rose-ink'
+                                        : 'bg-p-sky text-p-sky-ink'
+                                "
                             >
-                                Tenía {{ dev.prestamos.length }} préstamo(s)
+                                <Link
+                                    :href="`/activos/${a.public_id}`"
+                                    class="font-mono font-medium hover:underline"
+                                    >{{ a.codigo }}</Link
+                                >
+                                <span class="truncate opacity-80">{{
+                                    a.nombre
+                                }}</span>
+                            </li>
+                        </ul>
+
+                        <p
+                            v-if="dev.prestamos.length"
+                            class="flex items-start gap-2 rounded-xl bg-p-lemon px-3 py-2 text-xs text-p-lemon-ink"
+                        >
+                            <ArrowLeftRight class="mt-0.5 size-3.5 shrink-0" />
+                            <span>
+                                {{ dev.prestamos.length }} préstamo(s)
                                 abierto(s):
                                 {{
                                     dev.prestamos
                                         .map((p) => p.codigo)
                                         .join(', ')
-                                }}. Ciérralos en Préstamos.
-                            </p>
-                        </div>
-                        <div class="flex items-center gap-3 md:justify-end">
+                                }}
+                            </span>
+                        </p>
+
+                        <div
+                            class="mt-auto flex flex-wrap items-center justify-between gap-2"
+                        >
                             <span
                                 v-if="dev.estado === 'recibida'"
                                 class="text-xs text-muted-foreground"
-                                >Recibida {{ f(dev.recibida_en)
+                                >{{ f(dev.recibida_en)
                                 }}<template v-if="dev.receptor">
-                                    por {{ dev.receptor }}</template
+                                    · {{ dev.receptor }}</template
                                 ></span
                             >
-                            <template v-else>
-                                <span
-                                    class="text-xs font-medium"
-                                    :class="
-                                        dev.estado === 'con_faltantes'
-                                            ? 'text-destructive'
-                                            : 'text-amber-700 dark:text-amber-400'
-                                    "
-                                    >{{
-                                        dev.estado === 'con_faltantes'
-                                            ? 'Con faltantes'
-                                            : 'Pendiente de recibir'
-                                    }}</span
-                                >
-                                <Button
-                                    v-if="
-                                        dev.estado === 'pendiente' &&
-                                        (can('gestionar-integraciones') ||
-                                            can('editar-activos'))
-                                    "
-                                    size="sm"
-                                    @click="abrirRecepcion(dev)"
-                                >
-                                    <Undo2 class="size-3.5" /> Registrar
-                                    recepción
-                                </Button>
-                            </template>
+                            <Button
+                                v-if="
+                                    dev.estado === 'pendiente' &&
+                                    (can('gestionar-integraciones') ||
+                                        can('editar-activos'))
+                                "
+                                class="h-11 w-full rounded-xl sm:ml-auto sm:h-10 sm:w-auto"
+                                @click="abrirRecepcion(dev)"
+                            >
+                                <Undo2 class="size-4" /> Registrar recepción
+                            </Button>
                         </div>
                     </li>
                 </ul>
                 <p
                     v-if="pendientes.length"
-                    class="mt-2 text-xs text-muted-foreground"
+                    class="flex items-center gap-1.5 text-xs text-muted-foreground"
                 >
-                    Los activos ya están en stock sin responsable; registrar la
-                    recepción confirma que físicamente regresaron.
+                    <Info class="size-3.5 shrink-0" />
+                    Ya están en stock; registrar la recepción confirma que
+                    regresaron.
                 </p>
             </TabsContent>
 
             <!-- Eventos -->
-            <TabsContent value="eventos" class="mt-4 space-y-3">
+            <TabsContent value="eventos" class="flex flex-col gap-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div
-                        class="inline-flex rounded-md border p-0.5 text-sm"
+                        class="inline-flex max-w-full overflow-x-auto rounded-xl border border-border bg-card p-1 text-sm"
                         role="group"
                         aria-label="Filtrar eventos"
                     >
@@ -604,10 +686,10 @@ function filtrarEventos(valor: string) {
                             ]"
                             :key="op.v"
                             type="button"
-                            class="rounded px-3 py-1 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            class="h-10 shrink-0 rounded-lg px-3 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                             :class="
                                 filtroEventos === op.v
-                                    ? 'bg-secondary font-medium'
+                                    ? 'bg-p-sky font-medium text-p-sky-ink'
                                     : 'text-muted-foreground hover:text-foreground'
                             "
                             :aria-pressed="filtroEventos === op.v"
@@ -618,8 +700,8 @@ function filtrarEventos(valor: string) {
                     </div>
                     <Button
                         v-if="puedeGestionar && conteos.eventos_error > 0"
-                        size="sm"
                         variant="outline"
+                        class="h-11 rounded-xl sm:h-10"
                         @click="
                             accion(
                                 '/integraciones/people/eventos/reintentar',
@@ -627,210 +709,265 @@ function filtrarEventos(valor: string) {
                             )
                         "
                     >
-                        Reintentar todos los errores
+                        <RotateCcw class="size-4" />
+                        Reintentar errores
                     </Button>
                 </div>
 
-                <div
-                    v-if="eventos.data.length"
-                    class="overflow-x-auto rounded-lg border bg-card"
-                >
-                    <table class="w-full text-sm">
-                        <thead
-                            class="border-b text-left text-xs text-muted-foreground"
-                        >
-                            <tr>
-                                <th class="px-3 py-2 font-medium">
-                                    Movimiento
-                                </th>
-                                <th class="px-3 py-2 font-medium">Activo</th>
-                                <th class="px-3 py-2 font-medium">
-                                    Colaborador
-                                </th>
-                                <th class="px-3 py-2 font-medium">Ocurrió</th>
-                                <th class="px-3 py-2 font-medium">
-                                    Estado en People
-                                </th>
-                                <th class="px-3 py-2">
-                                    <span class="sr-only">Acciones</span>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y">
-                            <tr
-                                v-for="e in eventos.data"
-                                :key="e.id"
-                                class="align-top"
+                <template v-if="eventos.data.length">
+                    <!-- Escritorio: tabla -->
+                    <div
+                        class="hidden overflow-x-auto rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)] md:block"
+                    >
+                        <table class="w-full text-sm">
+                            <thead
+                                class="border-b text-left text-xs text-muted-foreground"
                             >
-                                <td
-                                    class="px-3 py-2 font-medium whitespace-nowrap"
+                                <tr>
+                                    <th class="px-4 py-3 font-medium">
+                                        Movimiento
+                                    </th>
+                                    <th class="px-4 py-3 font-medium">
+                                        Activo
+                                    </th>
+                                    <th class="px-4 py-3 font-medium">
+                                        Colaborador
+                                    </th>
+                                    <th class="px-4 py-3 font-medium">
+                                        Ocurrió
+                                    </th>
+                                    <th class="px-4 py-3 font-medium">
+                                        En People
+                                    </th>
+                                    <th class="px-4 py-3">
+                                        <span class="sr-only">Acciones</span>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y">
+                                <tr
+                                    v-for="e in eventos.data"
+                                    :key="e.id"
+                                    class="align-top"
                                 >
-                                    {{ tipoEvento[e.tipo] ?? e.tipo }}
-                                </td>
-                                <td class="px-3 py-2">
-                                    <Link
-                                        v-if="e.asset"
-                                        :href="`/activos/${e.asset.public_id}`"
-                                        class="hover:underline"
+                                    <td
+                                        class="px-4 py-3 font-medium whitespace-nowrap"
                                     >
-                                        <span class="font-mono text-xs">{{
-                                            e.asset.code
-                                        }}</span>
+                                        {{ tipoEvento[e.tipo] ?? e.tipo }}
+                                    </td>
+                                    <td class="px-4 py-3">
+                                        <Link
+                                            v-if="e.asset"
+                                            :href="`/activos/${e.asset.public_id}`"
+                                            class="hover:underline"
+                                        >
+                                            <span class="font-mono text-xs">{{
+                                                e.asset.code
+                                            }}</span>
+                                            <span
+                                                class="block text-xs text-muted-foreground"
+                                                >{{ e.asset.name }}</span
+                                            >
+                                        </Link>
+                                    </td>
+                                    <td class="px-4 py-3">
+                                        {{ colaborador(e) }}
+                                    </td>
+                                    <td
+                                        class="px-4 py-3 whitespace-nowrap text-muted-foreground tabular-nums"
+                                    >
+                                        {{ f(e.ocurrido_en) }}
+                                    </td>
+                                    <td class="px-4 py-3">
+                                        <StatusBadge
+                                            :label="estadoEvento(e)"
+                                            :color="colorEvento(e)"
+                                        />
                                         <span
-                                            class="block text-xs text-muted-foreground"
-                                            >{{ e.asset.name }}</span
-                                        >
-                                    </Link>
-                                </td>
-                                <td class="px-3 py-2">
-                                    {{
-                                        e.colaborador
-                                            ? (nombresColaboradores[
-                                                  e.colaborador
-                                              ] ?? `People #${e.colaborador}`)
-                                            : '—'
-                                    }}
-                                </td>
-                                <td
-                                    class="px-3 py-2 whitespace-nowrap text-muted-foreground tabular-nums"
-                                >
-                                    {{ f(e.ocurrido_en) }}
-                                </td>
-                                <td class="px-3 py-2">
-                                    <span
-                                        class="font-medium"
-                                        :class="{
-                                            'text-emerald-700 dark:text-emerald-400':
-                                                e.estado === 'enviado',
-                                            'text-destructive':
-                                                e.estado === 'error',
-                                            'text-muted-foreground':
-                                                e.estado === 'descartado',
-                                        }"
-                                    >
-                                        {{
-                                            e.resultado
-                                                ? (resultadoEvento[
-                                                      e.resultado
-                                                  ] ?? e.resultado)
-                                                : e.estado === 'pendiente'
-                                                  ? 'En cola'
-                                                  : e.estado
-                                        }}
-                                    </span>
-                                    <span
-                                        v-if="
-                                            e.estado === 'pendiente' &&
-                                            e.intentos
-                                        "
-                                        class="block text-xs text-muted-foreground"
-                                    >
-                                        Intento {{ e.intentos }}, siguiente
-                                        {{ f(e.proximo_intento_en) }}
-                                    </span>
-                                    <span
-                                        v-if="
-                                            e.ultimo_error &&
-                                            e.estado !== 'enviado'
-                                        "
-                                        class="block max-w-sm truncate text-xs text-muted-foreground"
-                                        :title="e.ultimo_error"
-                                    >
-                                        {{ e.ultimo_error }}
-                                    </span>
-                                </td>
-                                <td
-                                    class="px-3 py-2 text-right whitespace-nowrap"
-                                >
-                                    <template
-                                        v-if="
-                                            puedeGestionar &&
-                                            e.estado === 'error'
-                                        "
-                                    >
-                                        <Button
-                                            size="sm"
-                                            variant="ghost"
-                                            class="h-7"
-                                            @click="
-                                                accion(
-                                                    `/integraciones/people/eventos/${e.id}/reintentar`,
-                                                    'retry',
-                                                )
+                                            v-if="
+                                                e.estado === 'pendiente' &&
+                                                e.intentos
                                             "
-                                            >Reintentar</Button
+                                            class="mt-1 block text-xs text-muted-foreground"
                                         >
-                                        <Button
-                                            size="sm"
-                                            variant="ghost"
-                                            class="h-7 text-muted-foreground"
-                                            @click="
-                                                accion(
-                                                    `/integraciones/people/eventos/${e.id}/descartar`,
-                                                    'discard',
-                                                )
+                                            Intento {{ e.intentos }}, siguiente
+                                            {{ f(e.proximo_intento_en) }}
+                                        </span>
+                                        <span
+                                            v-if="
+                                                e.ultimo_error &&
+                                                e.estado !== 'enviado'
                                             "
-                                            >Descartar</Button
+                                            class="mt-1 block max-w-sm truncate text-xs text-muted-foreground"
+                                            :title="e.ultimo_error"
                                         >
-                                    </template>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                                            {{ e.ultimo_error }}
+                                        </span>
+                                    </td>
+                                    <td
+                                        class="px-4 py-3 text-right whitespace-nowrap"
+                                    >
+                                        <template
+                                            v-if="
+                                                puedeGestionar &&
+                                                e.estado === 'error'
+                                            "
+                                        >
+                                            <Button
+                                                size="sm"
+                                                variant="ghost"
+                                                @click="reintentar(e)"
+                                                >Reintentar</Button
+                                            >
+                                            <Button
+                                                size="sm"
+                                                variant="ghost"
+                                                class="text-muted-foreground"
+                                                @click="descartar(e)"
+                                                >Descartar</Button
+                                            >
+                                        </template>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Celular: tarjetas -->
+                    <ul class="grid gap-3 md:hidden">
+                        <li
+                            v-for="e in eventos.data"
+                            :key="e.id"
+                            class="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
+                        >
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="min-w-0">
+                                    <p class="font-medium">
+                                        {{ tipoEvento[e.tipo] ?? e.tipo }}
+                                    </p>
+                                    <p
+                                        class="text-xs text-muted-foreground tabular-nums"
+                                    >
+                                        {{ f(e.ocurrido_en) }}
+                                    </p>
+                                </div>
+                                <StatusBadge
+                                    :label="estadoEvento(e)"
+                                    :color="colorEvento(e)"
+                                    class="shrink-0"
+                                />
+                            </div>
+                            <div class="flex items-center gap-2 text-sm">
+                                <PersonAvatar
+                                    v-if="e.colaborador"
+                                    :name="colaborador(e)"
+                                    size="sm"
+                                />
+                                <span class="truncate">{{
+                                    colaborador(e)
+                                }}</span>
+                            </div>
+                            <Link
+                                v-if="e.asset"
+                                :href="`/activos/${e.asset.public_id}`"
+                                class="flex min-h-11 items-center gap-2 rounded-xl bg-p-sky px-3 text-sm text-p-sky-ink"
+                            >
+                                <Boxes class="size-4 shrink-0" />
+                                <span class="font-mono text-xs font-medium">{{
+                                    e.asset.code
+                                }}</span>
+                                <span class="truncate opacity-80">{{
+                                    e.asset.name
+                                }}</span>
+                            </Link>
+                            <p
+                                v-if="e.ultimo_error && e.estado !== 'enviado'"
+                                class="line-clamp-2 text-xs text-muted-foreground"
+                            >
+                                {{ e.ultimo_error }}
+                            </p>
+                            <div
+                                v-if="puedeGestionar && e.estado === 'error'"
+                                class="grid grid-cols-2 gap-2"
+                            >
+                                <Button
+                                    variant="outline"
+                                    class="h-11 rounded-xl"
+                                    @click="reintentar(e)"
+                                    >Reintentar</Button
+                                >
+                                <Button
+                                    variant="ghost"
+                                    class="h-11 rounded-xl text-muted-foreground"
+                                    @click="descartar(e)"
+                                    >Descartar</Button
+                                >
+                            </div>
+                        </li>
+                    </ul>
+                </template>
                 <EmptyState
                     v-else
                     :icon="Send"
-                    title="No hay eventos en esta vista"
-                    description="Se crean al asignar, transferir o devolver activos de colaboradores de People."
+                    title="Sin eventos aquí"
+                    description="Se crean al asignar, transferir o devolver."
                 />
                 <Pager :links="eventos.links" />
             </TabsContent>
 
             <!-- Sincronizaciones -->
-            <TabsContent value="sincronizaciones" class="mt-4 space-y-3">
-                <p class="text-xs text-muted-foreground">
-                    Último corte incremental: {{ f(marcaIncremental) }}. Todos
-                    los días a las 03:10 se recorre el directorio completo.
+            <TabsContent value="sincronizaciones" class="flex flex-col gap-3">
+                <p
+                    class="flex items-center gap-1.5 text-xs text-muted-foreground"
+                >
+                    <Clock class="size-3.5 shrink-0" />
+                    Último corte: {{ f(marcaIncremental) }} · completa a diario
+                    a las 03:10
                 </p>
-                <ol class="divide-y rounded-lg border bg-card">
+                <EmptyState
+                    v-if="!sincronizaciones.length"
+                    :icon="RefreshCw"
+                    title="Aún no se ha sincronizado"
+                />
+                <ol v-else class="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
                     <li
                         v-for="s in sincronizaciones"
                         :key="s.id"
-                        class="grid gap-2 p-4 md:grid-cols-[12rem_1fr]"
+                        class="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
                     >
-                        <div>
-                            <p
-                                class="text-sm font-medium"
-                                :class="{
-                                    'text-destructive': s.estado === 'fallida',
-                                    'text-amber-700 dark:text-amber-400':
-                                        s.estado === 'con_avisos',
-                                }"
+                        <div class="flex items-start gap-3">
+                            <IconTile
+                                :icon="iconoSync[s.estado] ?? RefreshCw"
+                                :tone="tonoSync[s.estado] ?? 'sky'"
+                                size="sm"
+                            />
+                            <div class="min-w-0 flex-1">
+                                <p class="font-medium">
+                                    {{
+                                        {
+                                            exitosa: 'Exitosa',
+                                            con_avisos: 'Con avisos',
+                                            fallida: 'Fallida',
+                                            en_curso: 'En curso',
+                                        }[s.estado] ?? s.estado
+                                    }}
+                                </p>
+                                <p
+                                    class="text-xs text-muted-foreground tabular-nums"
+                                >
+                                    {{ f(s.iniciada_en) }}
+                                </p>
+                            </div>
+                            <span
+                                class="shrink-0 text-right text-xs text-muted-foreground"
                             >
-                                {{
-                                    {
-                                        exitosa: 'Exitosa',
-                                        con_avisos: 'Con avisos',
-                                        fallida: 'Fallida',
-                                        en_curso: 'En curso',
-                                    }[s.estado] ?? s.estado
-                                }}
-                            </p>
-                            <p
-                                class="text-xs text-muted-foreground tabular-nums"
-                            >
-                                {{ f(s.iniciada_en) }}
-                            </p>
-                            <p class="text-xs text-muted-foreground">
                                 {{
                                     {
                                         completa: 'Completa',
                                         incremental: 'Incremental',
                                         colaborador: 'Un colaborador',
                                     }[s.tipo] ?? s.tipo
-                                }},
-                                {{
+                                }}<br />{{
                                     {
                                         programada: 'programada',
                                         manual: s.usuario
@@ -842,7 +979,7 @@ function filtrarEventos(valor: string) {
                                 }}<template v-if="s.duracion_s !== null"
                                     >, {{ s.duracion_s }} s</template
                                 >
-                            </p>
+                            </span>
                         </div>
                         <div class="min-w-0 text-sm">
                             <p v-if="s.error" class="text-destructive">
@@ -850,17 +987,17 @@ function filtrarEventos(valor: string) {
                             </p>
                             <dl
                                 v-if="Object.keys(s.resumen).length"
-                                class="flex flex-wrap gap-x-5 gap-y-1"
+                                class="flex flex-wrap gap-1.5"
                             >
                                 <div
                                     v-for="(valor, clave) in s.resumen"
                                     :key="clave"
-                                    class="flex gap-1.5"
+                                    class="flex gap-1.5 rounded-lg bg-muted px-2 py-1 text-xs"
                                 >
                                     <dt class="text-muted-foreground">
                                         {{ etiquetaResumen[clave] ?? clave }}
                                     </dt>
-                                    <dd class="font-medium tabular-nums">
+                                    <dd class="font-semibold tabular-nums">
                                         {{ valor }}
                                     </dd>
                                 </div>
@@ -876,7 +1013,7 @@ function filtrarEventos(valor: string) {
                                 class="mt-2 text-xs"
                             >
                                 <summary
-                                    class="cursor-pointer text-muted-foreground"
+                                    class="flex min-h-11 cursor-pointer items-center text-muted-foreground md:min-h-0"
                                 >
                                     {{ s.avisos.length }} aviso(s)
                                 </summary>
@@ -888,34 +1025,30 @@ function filtrarEventos(valor: string) {
                             </details>
                         </div>
                     </li>
-                    <li
-                        v-if="!sincronizaciones.length"
-                        class="p-4 text-sm text-muted-foreground"
-                    >
-                        Aún no se ha sincronizado.
-                    </li>
                 </ol>
             </TabsContent>
 
             <!-- Configuración -->
             <TabsContent
                 value="configuracion"
-                class="mt-4 grid gap-6 lg:grid-cols-2"
+                class="grid gap-4 lg:grid-cols-2"
             >
-                <section class="space-y-3">
-                    <h3 class="text-sm font-semibold">Verificación</h3>
-                    <ul
-                        v-if="ultimaPrueba"
-                        class="divide-y rounded-lg border bg-card text-sm"
-                    >
+                <section
+                    class="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]"
+                >
+                    <div class="flex items-center gap-3">
+                        <IconTile :icon="ShieldCheck" tone="mint" />
+                        <h2 class="text-lg font-semibold">Verificación</h2>
+                    </div>
+                    <ul v-if="ultimaPrueba" class="divide-y text-sm">
                         <li
                             v-for="v in ultimaPrueba.verificaciones"
                             :key="v.nombre"
-                            class="flex gap-3 p-3"
+                            class="flex gap-3 py-3"
                         >
                             <CheckCircle2
                                 v-if="v.ok"
-                                class="mt-0.5 size-4 shrink-0 text-emerald-600"
+                                class="mt-0.5 size-4 shrink-0 text-p-mint-ink"
                                 aria-label="Correcto"
                             />
                             <CircleAlert
@@ -932,24 +1065,28 @@ function filtrarEventos(valor: string) {
                                 </p>
                             </div>
                         </li>
-                        <li class="p-3 text-xs text-muted-foreground">
+                        <li class="pt-3 text-xs text-muted-foreground">
                             Verificado {{ f(ultimaPrueba.en) }}
                         </li>
                     </ul>
                     <p v-else class="text-sm text-muted-foreground">
-                        Usa «Probar conexión» para verificar URL, token y
-                        habilidades.
+                        Usa «Probar» para verificar URL, token y habilidades.
                     </p>
                 </section>
-                <section class="space-y-3 text-sm">
-                    <h3 class="font-semibold">Puesta en marcha</h3>
+                <section
+                    class="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-5 text-sm shadow-[var(--shadow-soft)]"
+                >
+                    <div class="flex items-center gap-3">
+                        <IconTile :icon="Terminal" tone="slate" />
+                        <h2 class="text-lg font-semibold">Puesta en marcha</h2>
+                    </div>
                     <ol
                         class="list-decimal space-y-3 pl-5 text-muted-foreground"
                     >
                         <li>
                             En el servidor de People, emite el token:
                             <code
-                                class="mt-1 block rounded bg-muted px-2 py-1.5 font-mono text-xs text-foreground"
+                                class="mt-1 block overflow-x-auto rounded-lg bg-muted px-2 py-1.5 font-mono text-xs text-foreground"
                                 >php artisan integraciones:clientes emitir
                                 inventario --nombre="Inventario MR LANA"
                                 --perfil=inventario --todas-las-empresas</code
@@ -958,7 +1095,7 @@ function filtrarEventos(valor: string) {
                         <li>
                             En el .env de Inventario:
                             <code
-                                class="mt-1 block rounded bg-muted px-2 py-1.5 font-mono text-xs whitespace-pre text-foreground"
+                                class="mt-1 block overflow-x-auto rounded-lg bg-muted px-2 py-1.5 font-mono text-xs whitespace-pre text-foreground"
                                 >PEOPLE_INTEGRACION_ACTIVA=true
                                 PEOPLE_API_URL=https://people.mr-lana.com/api/integracion/v1
                                 PEOPLE_API_TOKEN=ppl_int_…
@@ -969,7 +1106,7 @@ function filtrarEventos(valor: string) {
                         <li>
                             En el .env de People, para los avisos de baja:
                             <code
-                                class="mt-1 block rounded bg-muted px-2 py-1.5 font-mono text-xs whitespace-pre text-foreground"
+                                class="mt-1 block overflow-x-auto rounded-lg bg-muted px-2 py-1.5 font-mono text-xs whitespace-pre text-foreground"
                                 >INVENTARIO_WEBHOOK_ACTIVO=true
                                 INVENTARIO_WEBHOOK_URL={{
                                     config.webhook_url
@@ -986,7 +1123,7 @@ function filtrarEventos(valor: string) {
                         </li>
                     </ol>
                     <p class="text-xs text-muted-foreground">
-                        Avisos recibidos recientemente: {{ webhooks.length
+                        Avisos recibidos: {{ webhooks.length
                         }}<template v-if="webhooks[0]"
                             >, el último {{ f(webhooks[0].created_at) }} ({{
                                 webhooks[0].evento
@@ -1007,15 +1144,15 @@ function filtrarEventos(valor: string) {
                 <SheetTitle>Registrar recepción</SheetTitle>
                 <SheetDescription>
                     {{ recibiendo?.responsable?.nombre }},
-                    {{ recibiendo?.folio }}. Marca cada equipo que regresó
-                    físicamente.
+                    {{ recibiendo?.folio }}. Marca lo que regresó.
                 </SheetDescription>
             </SheetHeader>
             <div class="flex-1 space-y-3 overflow-y-auto px-4">
                 <div
                     v-for="(fila, i) in filas"
                     :key="fila.asset_id"
-                    class="space-y-2 rounded-lg border p-3"
+                    class="space-y-3 rounded-2xl border border-border p-3"
+                    :class="{ 'bg-p-rose/40': !fila.recibido }"
                 >
                     <div class="flex items-center justify-between gap-3">
                         <div class="min-w-0">
@@ -1032,7 +1169,9 @@ function filtrarEventos(valor: string) {
                                 >
                             </p>
                         </div>
-                        <label class="flex items-center gap-2 text-sm">
+                        <label
+                            class="flex min-h-11 shrink-0 items-center gap-2 text-sm"
+                        >
                             <Switch
                                 v-model="fila.recibido"
                                 :aria-label="`Recibido ${recibiendo?.activos[i]?.codigo}`"
@@ -1042,25 +1181,37 @@ function filtrarEventos(valor: string) {
                     </div>
                     <div
                         v-if="fila.recibido"
-                        class="inline-flex rounded-md border p-0.5 text-xs"
+                        class="grid grid-cols-3 gap-1 rounded-xl border border-border p-1 text-xs"
                         role="radiogroup"
                         aria-label="Condición"
                     >
                         <button
                             v-for="c in [
-                                { v: 'bueno', l: 'Buen estado' },
-                                { v: 'regular', l: 'Regular' },
-                                { v: 'danado', l: 'Dañado' },
+                                {
+                                    v: 'bueno',
+                                    l: 'Bueno',
+                                    t: 'bg-p-mint text-p-mint-ink',
+                                },
+                                {
+                                    v: 'regular',
+                                    l: 'Regular',
+                                    t: 'bg-p-lemon text-p-lemon-ink',
+                                },
+                                {
+                                    v: 'danado',
+                                    l: 'Dañado',
+                                    t: 'bg-p-rose text-p-rose-ink',
+                                },
                             ] as const"
                             :key="c.v"
                             type="button"
                             role="radio"
                             :aria-checked="fila.condicion === c.v"
-                            class="rounded px-2.5 py-1"
+                            class="h-10 rounded-lg px-2.5 transition-colors"
                             :class="
                                 fila.condicion === c.v
-                                    ? 'bg-secondary font-medium'
-                                    : 'text-muted-foreground'
+                                    ? `${c.t} font-medium`
+                                    : 'text-muted-foreground hover:bg-muted'
                             "
                             @click="fila.condicion = c.v"
                         >
@@ -1076,17 +1227,20 @@ function filtrarEventos(valor: string) {
                                 ? 'Nota (opcional)'
                                 : '¿Qué pasó con el equipo?'
                         "
-                        class="h-8 w-full rounded-md border bg-transparent px-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                        class="h-11 w-full rounded-xl border border-border bg-transparent px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     />
                 </div>
                 <Textarea
                     v-model="notasRecepcion"
-                    placeholder="Notas generales de la devolución (opcional)"
+                    placeholder="Notas generales (opcional)"
                     rows="2"
                 />
             </div>
             <SheetFooter>
-                <Button :disabled="ocupado !== null" @click="guardarRecepcion"
+                <Button
+                    class="h-11 rounded-xl"
+                    :disabled="ocupado !== null"
+                    @click="guardarRecepcion"
                     >Guardar recepción</Button
                 >
             </SheetFooter>

@@ -80,10 +80,7 @@ function submit() {
     <Head :title="`Editar ${part.internal_code}`" />
 
     <div class="flex w-full flex-col gap-6 pb-24">
-        <PageHeader
-            :title="`Editar ${part.internal_code}`"
-            :description="part.name"
-        />
+        <PageHeader :title="part.name" :description="part.internal_code" />
         <PartForm
             :form="form"
             :form-options="formOptions"
@@ -92,10 +89,15 @@ function submit() {
     </div>
 
     <div
-        class="sticky bottom-0 -mx-4 flex justify-end border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-t-xl sm:border sm:px-6"
+        class="sticky bottom-0 z-20 -mx-4 flex justify-end border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-t-2xl sm:border sm:px-6"
     >
-        <Button type="button" :disabled="form.processing" @click="submit">
-            <Spinner v-if="form.processing" class="mr-1" />
+        <Button
+            type="button"
+            class="h-11 w-full rounded-xl px-8 sm:w-auto"
+            :disabled="form.processing"
+            @click="submit"
+        >
+            <Spinner v-if="form.processing" />
             Guardar cambios
         </Button>
     </div>

@@ -7,6 +7,7 @@ import {
 } from '@lucide/vue';
 import type { Component } from 'vue';
 import { computed } from 'vue';
+import EmptyState from '@/components/EmptyState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 
 type Movement = {
@@ -74,7 +75,7 @@ const events = computed<Event[]>(() => {
             key: `m-${movement.id}`,
             ...parse(movement.created_at),
             icon: ArrowRightLeft,
-            tone: 'bg-primary/10 text-primary',
+            tone: 'bg-p-sky text-p-sky-ink',
             title: movement.type_label,
             change:
                 movement.old_value || movement.new_value
@@ -99,8 +100,8 @@ const events = computed<Event[]>(() => {
             ...parse(review.reviewed_at),
             icon: ClipboardCheck,
             tone: issues.length
-                ? 'bg-[#C98306]/12 text-[#C98306]'
-                : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+                ? 'bg-p-lemon text-p-lemon-ink'
+                : 'bg-p-mint text-p-mint-ink',
             title: `Revisión · ${review.physical_status}`,
             detail: issues.length
                 ? `Con ${issues.join(' y ')}. ${review.notes ?? ''}`.trim()
@@ -114,7 +115,7 @@ const events = computed<Event[]>(() => {
             key: `l-${loan.id}`,
             ...parse(loan.loan_date),
             icon: UsersRound,
-            tone: 'bg-muted text-muted-foreground',
+            tone: 'bg-p-peach text-p-peach-ink',
             title: `Préstamo a ${loan.assigned_to ?? 'sin asignar'}`,
             detail: loan.reason,
             chip: loan.status,
@@ -135,19 +136,18 @@ function formatWhen(event: Event): string {
 </script>
 
 <template>
-    <div
+    <EmptyState
         v-if="events.length === 0"
-        class="flex flex-col items-center gap-3 rounded-[20px] border border-dashed border-border px-6 py-12 text-center"
-    >
-        <History class="size-7 text-muted-foreground" />
-        <p class="text-sm text-muted-foreground">Sin movimientos todavía.</p>
-    </div>
+        title="Sin movimientos todavía"
+        :icon="History"
+        tone="sky"
+    />
 
     <ol v-else class="relative">
         <li
             v-for="(event, i) in events"
             :key="event.key"
-            class="relative flex gap-4 pb-6 last:pb-0"
+            class="group relative flex gap-4 pb-6 last:pb-0"
         >
             <span
                 v-if="i < events.length - 1"
@@ -155,7 +155,7 @@ function formatWhen(event: Event): string {
                 aria-hidden="true"
             />
             <span
-                class="relative flex size-10 shrink-0 items-center justify-center rounded-xl"
+                class="relative flex size-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-3"
                 :class="event.tone"
             >
                 <component :is="event.icon" class="size-[18px]" />

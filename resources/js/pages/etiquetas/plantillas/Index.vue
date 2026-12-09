@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import {
+    Clock,
     Copy,
+    EyeOff,
+    LayoutTemplate,
     MoreHorizontal,
     Pencil,
     Plus,
@@ -84,24 +87,34 @@ function updated(value?: string | null): string {
 <template>
     <Head title="Plantillas de etiqueta" />
 
-    <div class="flex flex-col gap-6">
+    <div class="flex w-full flex-col gap-6">
         <PageHeader
             title="Plantillas de etiqueta"
-            description="Diseños reutilizables para tus hojas adhesivas y rollos térmicos"
+            description="Diseños para hojas y rollos"
+            :icon="LayoutTemplate"
+            :count="plantillas.length"
             help-text="Cada plantilla define el tamaño de la etiqueta, su diseño (QR, textos, logotipo) y cómo se acomodan en la hoja: papel, márgenes y separación. La predeterminada es la que se propone al imprimir."
         >
             <template #actions>
-                <Button variant="outline" as-child>
-                    <Link href="/etiquetas"
-                        ><Printer class="size-4" /> Ir al centro de
-                        impresión</Link
+                <div class="flex items-center gap-2">
+                    <Button
+                        variant="outline"
+                        as-child
+                        class="h-11 flex-1 rounded-xl sm:flex-none"
                     >
-                </Button>
-                <Button as-child>
-                    <Link href="/etiquetas/plantillas/crear"
-                        ><Plus class="size-4" /> Nueva plantilla</Link
+                        <Link href="/etiquetas"
+                            ><Printer class="size-4" /> Imprimir</Link
+                        >
+                    </Button>
+                    <Button
+                        as-child
+                        class="h-11 flex-1 rounded-xl px-5 sm:flex-none"
                     >
-                </Button>
+                        <Link href="/etiquetas/plantillas/crear"
+                            ><Plus class="size-4" /> Nueva plantilla</Link
+                        >
+                    </Button>
+                </div>
             </template>
         </PageHeader>
 
@@ -109,12 +122,12 @@ function updated(value?: string | null): string {
             v-if="plantillas.length === 0"
             :icon="Tags"
             title="Aún no hay plantillas"
-            description="Crea tu primera plantilla a partir de uno de los diseños base."
+            description="Parte de un diseño base."
         >
             <template #action>
-                <Button as-child
+                <Button as-child class="h-11 rounded-xl"
                     ><Link href="/etiquetas/plantillas/crear"
-                        >Crear plantilla</Link
+                        ><Plus class="size-4" /> Crear plantilla</Link
                     ></Button
                 >
             </template>
@@ -127,12 +140,12 @@ function updated(value?: string | null): string {
             <li
                 v-for="p in plantillas"
                 :key="p.id ?? p.nombre"
-                class="group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-foreground/20"
+                class="lift group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
                 :class="!p.activo ? 'opacity-70' : ''"
             >
                 <Link
                     :href="`/etiquetas/plantillas/${p.id}/editar`"
-                    class="relative flex h-48 items-center justify-center bg-muted/50 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                    class="relative flex h-48 items-center justify-center bg-p-rose/40 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                     :aria-label="`Editar ${p.nombre}`"
                     style="
                         background-image: radial-gradient(
@@ -148,6 +161,7 @@ function updated(value?: string | null): string {
                     "
                 >
                     <LabelThumb
+                        class="transition-transform duration-300 group-hover:scale-[1.04]"
                         :ancho="p.ancho_mm"
                         :alto="p.alto_mm"
                         :radio="p.radio_mm"
@@ -159,15 +173,15 @@ function updated(value?: string | null): string {
                     />
                     <span
                         v-if="p.es_predeterminada"
-                        class="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-md bg-background/95 px-1.5 py-0.5 text-[11px] font-medium text-foreground shadow-[0_0_0_1px_var(--border)]"
+                        class="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-p-lemon px-2 py-0.5 text-[11px] font-medium text-p-lemon-ink"
                     >
-                        <Star class="size-3 fill-current text-primary" />
+                        <Star class="size-3 fill-current" />
                         Predeterminada
                     </span>
                     <span
                         v-if="!p.activo"
-                        class="absolute top-2.5 right-2.5 rounded-md bg-background/95 px-1.5 py-0.5 text-[11px] text-muted-foreground shadow-[0_0_0_1px_var(--border)]"
-                        >No disponible para imprimir</span
+                        class="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-p-slate px-2 py-0.5 text-[11px] text-p-slate-ink"
+                        ><EyeOff class="size-3" /> Oculta al imprimir</span
                     >
                 </Link>
 
@@ -190,17 +204,19 @@ function updated(value?: string | null): string {
                         </p>
                         <p
                             v-if="p.descripcion"
-                            class="mt-1.5 line-clamp-2 text-xs text-muted-foreground"
+                            class="mt-1.5 line-clamp-1 text-xs text-muted-foreground"
+                            :title="p.descripcion"
                         >
                             {{ p.descripcion }}
                         </p>
                         <p
                             v-if="p.updated_at"
-                            class="mt-1.5 text-[11px] text-muted-foreground/80"
+                            class="mt-1.5 flex items-center gap-1 text-[11px] text-muted-foreground/80"
                         >
-                            Actualizada el {{ updated(p.updated_at)
+                            <Clock class="size-3" />
+                            {{ updated(p.updated_at)
                             }}<template v-if="p.editado_por">
-                                por {{ p.editado_por }}</template
+                                · {{ p.editado_por }}</template
                             >
                         </p>
                     </div>
@@ -208,7 +224,8 @@ function updated(value?: string | null): string {
                         <DropdownMenuTrigger as-child>
                             <Button
                                 variant="ghost"
-                                size="icon-sm"
+                                size="icon"
+                                class="size-10 shrink-0 rounded-xl"
                                 :aria-label="`Acciones de ${p.nombre}`"
                             >
                                 <MoreHorizontal class="size-4" />

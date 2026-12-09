@@ -10,7 +10,10 @@ import {
 } from '@lucide/vue';
 import type { LucideIcon } from '@lucide/vue';
 import { computed } from 'vue';
+import IconTile from '@/components/IconTile.vue';
 import { Button } from '@/components/ui/button';
+import { toneBg, toneInk } from '@/lib/tones';
+import type { Tone } from '@/lib/tones';
 import { cn } from '@/lib/utils';
 import type { ResultadoEscaneoValor, RondaActivo } from '@/types/rondas';
 
@@ -32,40 +35,13 @@ const props = defineProps<{
 
 defineEmits<{ retry: [] }>();
 
-const styles: Record<
-    FeedbackKind,
-    { icon: LucideIcon; box: string; icon_class: string }
-> = {
-    verificado: {
-        icon: CircleCheck,
-        box: 'border-emerald-300 bg-emerald-50 dark:border-emerald-500/30 dark:bg-emerald-500/10',
-        icon_class: 'text-emerald-600 dark:text-emerald-400',
-    },
-    duplicado: {
-        icon: RotateCcw,
-        box: 'border-border bg-muted/60',
-        icon_class: 'text-muted-foreground',
-    },
-    fuera_de_ruta: {
-        icon: MapPinned,
-        box: 'border-sky-300 bg-sky-50 dark:border-sky-500/30 dark:bg-sky-500/10',
-        icon_class: 'text-sky-700 dark:text-sky-400',
-    },
-    no_reconocido: {
-        icon: CircleX,
-        box: 'border-red-300 bg-red-50 dark:border-red-500/30 dark:bg-red-500/10',
-        icon_class: 'text-red-600 dark:text-red-400',
-    },
-    ronda_cerrada: {
-        icon: Lock,
-        box: 'border-border bg-muted/60',
-        icon_class: 'text-muted-foreground',
-    },
-    error: {
-        icon: WifiOff,
-        box: 'border-red-300 bg-red-50 dark:border-red-500/30 dark:bg-red-500/10',
-        icon_class: 'text-red-600 dark:text-red-400',
-    },
+const styles: Record<FeedbackKind, { icon: LucideIcon; tone: Tone }> = {
+    verificado: { icon: CircleCheck, tone: 'mint' },
+    duplicado: { icon: RotateCcw, tone: 'slate' },
+    fuera_de_ruta: { icon: MapPinned, tone: 'sky' },
+    no_reconocido: { icon: CircleX, tone: 'rose' },
+    ronda_cerrada: { icon: Lock, tone: 'slate' },
+    error: { icon: WifiOff, tone: 'rose' },
 };
 
 const style = computed(() => styles[props.feedback.kind] ?? styles.error);
@@ -78,19 +54,21 @@ const asset = computed(() => props.feedback.activo?.asset ?? null);
         aria-live="assertive"
         :class="
             cn(
-                'flex items-start gap-3 rounded-lg border p-3',
+                'flex items-start gap-3 rounded-2xl p-3',
                 'animate-in duration-200 zoom-in-95 fade-in motion-reduce:animate-none',
-                style.box,
+                toneBg[style.tone],
             )
         "
     >
-        <component
-            :is="style.icon"
-            :class="cn('mt-0.5 size-6 shrink-0', style.icon_class)"
-            aria-hidden="true"
+        <IconTile
+            :icon="style.icon"
+            :tone="style.tone"
+            class="tile-pop bg-card/70 dark:bg-card/40"
         />
         <div class="min-w-0 flex-1">
-            <p class="text-sm font-semibold">{{ feedback.title }}</p>
+            <p class="font-semibold" :class="toneInk[style.tone]">
+                {{ feedback.title }}
+            </p>
             <template v-if="asset">
                 <p class="mt-0.5 truncate text-sm">
                     <span class="font-mono text-xs">{{
@@ -126,7 +104,7 @@ const asset = computed(() => props.feedback.activo?.asset ?? null);
             v-if="feedback.retryable"
             size="sm"
             variant="outline"
-            class="h-10 shrink-0"
+            class="h-11 shrink-0 rounded-xl"
             @click="$emit('retry')"
         >
             <CircleAlert />

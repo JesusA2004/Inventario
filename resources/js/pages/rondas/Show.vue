@@ -2,21 +2,35 @@
 import { Head, Link, router, setLayoutProps, useForm } from '@inertiajs/vue3';
 import {
     Ban,
+    Boxes,
+    CalendarCheck,
+    CalendarClock,
     CircleCheck,
     CircleX,
     Download,
+    Ellipsis,
     ExternalLink,
     Flag,
+    History,
+    Hourglass,
     Lock,
+    MapPin,
     MapPinned,
+    NotebookPen,
     Play,
+    Repeat,
     RotateCcw,
     ScanLine,
+    Shapes,
+    Timer,
     TriangleAlert,
+    UserRound,
 } from '@lucide/vue';
 import type { LucideIcon } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import EmptyState from '@/components/EmptyState.vue';
+import IconTile from '@/components/IconTile.vue';
 import InputError from '@/components/InputError.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import {
@@ -25,7 +39,9 @@ import {
     formatFechaHora,
     formatHora,
 } from '@/components/rondas/format';
+import ProgressRing from '@/components/rondas/ProgressRing.vue';
 import RondaProgreso from '@/components/rondas/RondaProgreso.vue';
+import StatCard from '@/components/StatCard.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -37,9 +53,18 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { statusColorClass } from '@/lib/statusColors';
+import type { Tone } from '@/lib/tones';
 import { cn } from '@/lib/utils';
 import type {
     EnumValue,
@@ -178,10 +203,10 @@ const resultadoIcon: Record<string, LucideIcon> = {
 };
 
 const toneText: Record<string, string> = {
-    green: 'text-emerald-700 dark:text-emerald-400',
-    blue: 'text-sky-700 dark:text-sky-400',
-    red: 'text-red-700 dark:text-red-400',
-    amber: 'text-amber-700 dark:text-amber-400',
+    green: 'text-p-mint-ink',
+    blue: 'text-p-sky-ink',
+    red: 'text-p-rose-ink',
+    amber: 'text-p-lemon-ink',
     slate: 'text-muted-foreground',
     gray: 'text-muted-foreground',
 };
@@ -209,6 +234,56 @@ const escaneosPorDia = computed(() => {
     return groups;
 });
 
+const datos = computed<
+    Array<{ label: string; value: string; icon: LucideIcon; tone: Tone }>
+>(() => [
+    {
+        label: 'Responsable',
+        value: props.ronda.responsable?.name ?? '—',
+        icon: UserRound,
+        tone: 'peach',
+    },
+    {
+        label: 'Programada',
+        value: [
+            formatFecha(props.ronda.programada_para),
+            props.ronda.hora_inicio_programada,
+        ]
+            .filter(Boolean)
+            .join(' '),
+        icon: CalendarClock,
+        tone: 'sky',
+    },
+    {
+        label: 'Límite',
+        value: props.ronda.fecha_limite
+            ? formatFecha(props.ronda.fecha_limite)
+            : 'Mismo día',
+        icon: CalendarCheck,
+        tone: 'lemon',
+    },
+    {
+        label: 'Inicio',
+        value: formatFechaHora(props.ronda.iniciada_en),
+        icon: Play,
+        tone: 'mint',
+    },
+    {
+        label: props.ronda.cancelada_en ? 'Cancelación' : 'Cierre',
+        value: formatFechaHora(
+            props.ronda.completada_en ?? props.ronda.cancelada_en,
+        ),
+        icon: props.ronda.cancelada_en ? Ban : Flag,
+        tone: props.ronda.cancelada_en ? 'rose' : 'aqua',
+    },
+    {
+        label: 'Duración',
+        value: formatDuracion(props.ronda.duracion_min),
+        icon: Timer,
+        tone: 'lilac',
+    },
+]);
+
 const lectoresUnicos = computed(
     () => new Set(props.escaneos.map((e) => e.usuario).filter(Boolean)).size,
 );
@@ -217,233 +292,265 @@ const lectoresUnicos = computed(
 <template>
     <Head :title="`${ronda.folio} · ${ronda.nombre}`" />
 
-    <div class="flex flex-col gap-5">
+    <div class="flex w-full flex-col gap-6">
         <PageHeader :title="ronda.nombre">
             <template #actions>
-                <template v-if="permisos.ejecutar">
-                    <Button v-if="!ronda.iniciada_en" @click="iniciar">
-                        <Play />
-                        Iniciar ronda
-                    </Button>
-                    <Button v-else as-child>
-                        <Link :href="`/rondas/${ronda.id}/ejecutar`">
-                            <ScanLine />
-                            Continuar ronda
-                        </Link>
-                    </Button>
-                    <Button variant="outline" @click="completarOpen = true">
-                        <Flag />
-                        Completar ronda
-                    </Button>
-                </template>
-                <Button variant="outline" as-child>
-                    <a
-                        :href="`/rondas/${ronda.id}/pdf`"
-                        target="_blank"
-                        rel="noopener"
-                    >
-                        <Download />
-                        Descargar PDF
-                    </a>
-                </Button>
-                <Button
-                    v-if="permisos.cancelar"
-                    variant="ghost"
-                    class="text-destructive hover:text-destructive"
-                    @click="cancelarOpen = true"
-                >
-                    <Ban />
-                    Cancelar ronda
-                </Button>
+                <div class="flex items-center gap-2">
+                    <template v-if="permisos.ejecutar">
+                        <Button
+                            v-if="!ronda.iniciada_en"
+                            class="h-11 flex-1 rounded-xl px-5 sm:flex-none"
+                            @click="iniciar"
+                        >
+                            <Play />
+                            Iniciar ronda
+                        </Button>
+                        <Button
+                            v-else
+                            as-child
+                            class="h-11 flex-1 rounded-xl px-5 sm:flex-none"
+                        >
+                            <Link :href="`/rondas/${ronda.id}/ejecutar`">
+                                <ScanLine />
+                                Continuar ronda
+                            </Link>
+                        </Button>
+                        <Button
+                            variant="outline"
+                            class="h-11 rounded-xl"
+                            @click="completarOpen = true"
+                        >
+                            <Flag />
+                            Completar
+                        </Button>
+                    </template>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger as-child>
+                            <Button
+                                variant="outline"
+                                class="size-11 shrink-0 rounded-xl"
+                                aria-label="Más acciones"
+                            >
+                                <Ellipsis />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                            align="end"
+                            class="w-56 rounded-2xl p-1.5"
+                        >
+                            <DropdownMenuItem as-child>
+                                <a
+                                    :href="`/rondas/${ronda.id}/pdf`"
+                                    target="_blank"
+                                    rel="noopener"
+                                >
+                                    <Download />
+                                    Descargar PDF
+                                </a>
+                            </DropdownMenuItem>
+                            <template v-if="permisos.cancelar">
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                    variant="destructive"
+                                    @click="cancelarOpen = true"
+                                >
+                                    <Ban />
+                                    Cancelar ronda
+                                </DropdownMenuItem>
+                            </template>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
             </template>
         </PageHeader>
 
-        <!-- Encabezado de datos -->
-        <section class="rounded-lg border border-border bg-card">
+        <!-- Resumen: avance + datos -->
+        <section
+            class="relative overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-6"
+        >
+            <span
+                aria-hidden="true"
+                class="pointer-events-none absolute -top-16 -left-16 size-48 rounded-full bg-p-lemon opacity-70 blur-3xl"
+            />
             <div
-                class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-4 py-2.5 text-sm"
+                class="relative flex flex-col items-center gap-6 sm:flex-row sm:items-start"
             >
-                <span class="font-mono text-xs">{{ ronda.folio }}</span>
-                <StatusBadge
-                    :label="ronda.estado.label"
-                    :color="ronda.estado.color"
+                <ProgressRing
+                    :value="ronda.totales.escaneados"
+                    :max="ronda.totales.esperados"
+                    :size="128"
                 />
-                <span
-                    v-if="
-                        ronda.fuera_de_plazo &&
-                        ronda.estado.value !== 'vencida' &&
-                        ronda.estado.value !== 'cancelada'
-                    "
-                    class="text-xs text-amber-700 dark:text-amber-400"
-                    >{{
-                        ronda.completada_en
-                            ? 'Completada fuera de plazo'
-                            : 'Fuera de plazo'
-                    }}</span
-                >
-                <span class="text-muted-foreground">
-                    {{ ronda.company }} · {{ ronda.branch
-                    }}<span v-if="ronda.department">
-                        · {{ ronda.department }}</span
-                    >
-                </span>
-            </div>
-            <dl
-                class="grid grid-cols-2 gap-x-6 gap-y-3 px-4 py-3 text-sm sm:grid-cols-3 lg:grid-cols-6"
-            >
-                <div>
-                    <dt class="text-xs text-muted-foreground">Responsable</dt>
-                    <dd class="truncate font-medium">
-                        {{ ronda.responsable?.name ?? '—' }}
-                    </dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-muted-foreground">Programada</dt>
-                    <dd class="font-medium tabular-nums">
-                        {{ formatFecha(ronda.programada_para) }}
-                        <span v-if="ronda.hora_inicio_programada">{{
-                            ronda.hora_inicio_programada
-                        }}</span>
-                    </dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-muted-foreground">Fecha límite</dt>
-                    <dd class="font-medium tabular-nums">
-                        {{
-                            ronda.fecha_limite
-                                ? formatFecha(ronda.fecha_limite)
-                                : 'Mismo día'
-                        }}
-                    </dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-muted-foreground">Inicio</dt>
-                    <dd class="font-medium tabular-nums">
-                        {{ formatFechaHora(ronda.iniciada_en) }}
-                    </dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-muted-foreground">
-                        {{ ronda.cancelada_en ? 'Cancelación' : 'Cierre' }}
-                    </dt>
-                    <dd class="font-medium tabular-nums">
-                        {{
-                            formatFechaHora(
-                                ronda.completada_en ?? ronda.cancelada_en,
-                            )
-                        }}
-                    </dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-muted-foreground">Duración</dt>
-                    <dd class="font-medium tabular-nums">
-                        {{ formatDuracion(ronda.duracion_min) }}
-                    </dd>
-                </div>
-            </dl>
-
-            <!-- KPIs -->
-            <dl
-                class="grid grid-cols-2 border-t border-border sm:grid-cols-5 [&>div]:border-border [&>div]:px-4 [&>div]:py-3 sm:[&>div:not(:last-child)]:border-r max-sm:[&>div:not(:nth-last-child(-n+1))]:border-b max-sm:[&>div:nth-child(odd)]:border-r"
-            >
-                <div>
-                    <dt class="text-xs text-muted-foreground">Esperados</dt>
-                    <dd class="text-xl font-semibold tabular-nums">
-                        {{ ronda.totales.esperados }}
-                    </dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-muted-foreground">Localizados</dt>
-                    <dd class="text-xl font-semibold tabular-nums">
-                        {{ ronda.totales.escaneados }}
-                        <span class="text-sm font-normal text-muted-foreground"
-                            >{{ ronda.totales.porcentaje }}%</span
+                <div class="flex w-full min-w-0 flex-1 flex-col gap-4">
+                    <div class="flex flex-wrap items-center gap-2 text-sm">
+                        <span
+                            class="rounded-full bg-muted px-2.5 py-0.5 font-mono text-xs"
+                            >{{ ronda.folio }}</span
                         >
-                    </dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-muted-foreground">
-                        {{ abierta ? 'Pendientes' : 'No localizados' }}
-                    </dt>
-                    <dd
-                        :class="
-                            cn(
-                                'text-xl font-semibold tabular-nums',
-                                !abierta &&
-                                    ronda.totales.no_localizados > 0 &&
-                                    'text-red-700 dark:text-red-400',
-                            )
-                        "
+                        <StatusBadge
+                            :label="ronda.estado.label"
+                            :color="ronda.estado.color"
+                        />
+                        <StatusBadge
+                            v-if="
+                                ronda.fuera_de_plazo &&
+                                ronda.estado.value !== 'vencida' &&
+                                ronda.estado.value !== 'cancelada'
+                            "
+                            :label="
+                                ronda.completada_en
+                                    ? 'Completada fuera de plazo'
+                                    : 'Fuera de plazo'
+                            "
+                            color="orange"
+                        />
+                        <span
+                            class="inline-flex min-w-0 items-center gap-1 text-muted-foreground"
+                        >
+                            <MapPin class="size-4 shrink-0" />
+                            <span class="truncate"
+                                >{{ ronda.company }} · {{ ronda.branch
+                                }}<span v-if="ronda.department">
+                                    · {{ ronda.department }}</span
+                                ></span
+                            >
+                        </span>
+                    </div>
+                    <dl
+                        class="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3 2xl:grid-cols-6"
                     >
-                        {{
-                            abierta
-                                ? ronda.totales.pendientes
-                                : ronda.totales.no_localizados
-                        }}
-                    </dd>
+                        <div
+                            v-for="d in datos"
+                            :key="d.label"
+                            class="flex min-w-0 items-center gap-2.5"
+                        >
+                            <IconTile :icon="d.icon" :tone="d.tone" size="sm" />
+                            <div class="min-w-0">
+                                <dt
+                                    class="truncate text-xs text-muted-foreground"
+                                >
+                                    {{ d.label }}
+                                </dt>
+                                <dd class="truncate font-medium tabular-nums">
+                                    {{ d.value }}
+                                </dd>
+                            </div>
+                        </div>
+                    </dl>
+                    <RondaProgreso :totales="ronda.totales" />
                 </div>
-                <div>
-                    <dt class="text-xs text-muted-foreground">Fuera de ruta</dt>
-                    <dd class="text-xl font-semibold tabular-nums">
-                        {{ ronda.totales.fuera_de_ruta }}
-                    </dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-muted-foreground">Incidencias</dt>
-                    <dd
-                        :class="
-                            cn(
-                                'text-xl font-semibold tabular-nums',
-                                incidencias > 0 &&
-                                    'text-amber-700 dark:text-amber-400',
-                            )
-                        "
-                    >
-                        {{ incidencias }}
-                    </dd>
-                </div>
-            </dl>
-            <div class="border-t border-border px-4 py-3">
-                <RondaProgreso :totales="ronda.totales" />
-            </div>
-
-            <div
-                v-if="
-                    ronda.notas ||
-                    ronda.motivo_cancelacion ||
-                    ronda.alcance_tipos.length ||
-                    ronda.recurrencia.value !== 'ninguna'
-                "
-                class="space-y-1 border-t border-border px-4 py-3 text-sm"
-            >
-                <p v-if="ronda.motivo_cancelacion">
-                    <span class="text-muted-foreground"
-                        >Motivo de cancelación:</span
-                    >
-                    {{ ronda.motivo_cancelacion }}
-                </p>
-                <p v-if="ronda.notas" class="whitespace-pre-line">
-                    <span class="text-muted-foreground">Instrucciones:</span>
-                    {{ ronda.notas }}
-                </p>
-                <p v-if="ronda.alcance_tipos.length">
-                    <span class="text-muted-foreground">Tipos incluidos:</span>
-                    {{ ronda.alcance_tipos.join(', ') }}
-                </p>
-                <p v-if="ronda.recurrencia.value !== 'ninguna'">
-                    <span class="text-muted-foreground">Repetición:</span>
-                    {{ ronda.recurrencia.label }}
-                </p>
             </div>
         </section>
 
-        <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <!-- Números -->
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+            <StatCard
+                title="Esperados"
+                :value="ronda.totales.esperados"
+                :icon="Boxes"
+                tone="sky"
+            />
+            <StatCard
+                title="Localizados"
+                :value="ronda.totales.escaneados"
+                :hint="`${ronda.totales.porcentaje}%`"
+                :icon="CircleCheck"
+                tone="mint"
+            />
+            <StatCard
+                :title="abierta ? 'Pendientes' : 'No localizados'"
+                :value="
+                    abierta
+                        ? ronda.totales.pendientes
+                        : ronda.totales.no_localizados
+                "
+                :icon="abierta ? Hourglass : CircleX"
+                :tone="
+                    !abierta && ronda.totales.no_localizados > 0
+                        ? 'rose'
+                        : 'slate'
+                "
+            />
+            <StatCard
+                title="Fuera de ruta"
+                :value="ronda.totales.fuera_de_ruta"
+                :icon="MapPinned"
+                tone="lilac"
+            />
+            <StatCard
+                title="Incidencias"
+                :value="incidencias"
+                :icon="TriangleAlert"
+                :tone="incidencias > 0 ? 'peach' : 'slate'"
+                class="col-span-2 sm:col-span-1"
+            />
+        </div>
+
+        <!-- Notas -->
+        <section
+            v-if="
+                ronda.notas ||
+                ronda.motivo_cancelacion ||
+                ronda.alcance_tipos.length ||
+                ronda.recurrencia.value !== 'ninguna'
+            "
+            class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+        >
+            <div
+                v-if="ronda.motivo_cancelacion"
+                class="flex gap-3 rounded-2xl border border-border bg-card p-4 text-sm"
+            >
+                <IconTile :icon="Ban" tone="rose" size="sm" />
+                <div class="min-w-0">
+                    <p class="text-xs text-muted-foreground">Motivo</p>
+                    <p>{{ ronda.motivo_cancelacion }}</p>
+                </div>
+            </div>
+            <div
+                v-if="ronda.notas"
+                class="flex gap-3 rounded-2xl border border-border bg-card p-4 text-sm sm:col-span-2"
+            >
+                <IconTile :icon="NotebookPen" tone="peach" size="sm" />
+                <div class="min-w-0">
+                    <p class="text-xs text-muted-foreground">Instrucciones</p>
+                    <p class="whitespace-pre-line">{{ ronda.notas }}</p>
+                </div>
+            </div>
+            <div
+                v-if="ronda.alcance_tipos.length"
+                class="flex gap-3 rounded-2xl border border-border bg-card p-4 text-sm"
+            >
+                <IconTile :icon="Shapes" tone="lilac" size="sm" />
+                <div class="min-w-0">
+                    <p class="text-xs text-muted-foreground">Tipos</p>
+                    <p>{{ ronda.alcance_tipos.join(', ') }}</p>
+                </div>
+            </div>
+            <div
+                v-if="ronda.recurrencia.value !== 'ninguna'"
+                class="flex gap-3 rounded-2xl border border-border bg-card p-4 text-sm"
+            >
+                <IconTile :icon="Repeat" tone="aqua" size="sm" />
+                <div class="min-w-0">
+                    <p class="text-xs text-muted-foreground">Repetición</p>
+                    <p>{{ ronda.recurrencia.label }}</p>
+                </div>
+            </div>
+        </section>
+
+        <div
+            class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_24rem] 2xl:grid-cols-[minmax(0,1fr)_28rem]"
+        >
             <!-- Activos -->
-            <section class="min-w-0 rounded-lg border border-border bg-card">
+            <section
+                class="min-w-0 overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
+            >
                 <header
-                    class="flex flex-wrap items-center gap-1.5 border-b border-border px-3 py-2"
+                    class="flex flex-wrap items-center gap-1.5 border-b border-border px-4 py-3"
                 >
-                    <h2 class="mr-2 text-sm font-semibold">Activos</h2>
+                    <h2 class="mr-2 flex items-center gap-2 font-semibold">
+                        <IconTile :icon="Boxes" tone="sky" size="sm" />
+                        Activos
+                    </h2>
                     <button
                         v-for="f in filtros"
                         :key="f.key"
@@ -451,184 +558,267 @@ const lectoresUnicos = computed(
                         :aria-pressed="filtro === f.key"
                         :class="
                             cn(
-                                'inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs',
+                                'inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs transition-colors',
                                 filtro === f.key
-                                    ? 'bg-accent font-medium text-accent-foreground'
-                                    : 'text-muted-foreground hover:text-foreground',
+                                    ? 'bg-p-lemon font-medium text-p-lemon-ink'
+                                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                             )
                         "
                         @click="filtro = f.key"
                     >
                         {{ f.label }}
-                        <span class="tabular-nums">{{ f.count }}</span>
+                        <span class="font-semibold tabular-nums">{{
+                            f.count
+                        }}</span>
                     </button>
                 </header>
 
-                <p
-                    v-if="activosFiltrados.length === 0"
-                    class="p-8 text-center text-sm text-muted-foreground"
-                >
-                    {{
-                        activos.length === 0
-                            ? 'Esta ronda no tiene activos en su alcance.'
-                            : 'Ningún activo en este filtro.'
-                    }}
-                </p>
-                <div v-else class="overflow-x-auto">
-                    <table class="w-full text-sm">
-                        <thead>
-                            <tr
-                                class="border-b border-border text-left text-xs text-muted-foreground"
-                            >
-                                <th class="px-3 py-2 font-medium">Activo</th>
-                                <th class="px-3 py-2 font-medium">Estado</th>
-                                <th
-                                    class="hidden px-3 py-2 font-medium md:table-cell"
-                                >
-                                    Condición
-                                </th>
-                                <th class="px-3 py-2 font-medium">
-                                    Registrado por
-                                </th>
-                                <th
-                                    class="hidden px-3 py-2 font-medium sm:table-cell"
-                                >
-                                    Ubicación
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-border">
-                            <tr
-                                v-for="a in activosFiltrados"
-                                :key="a.id"
-                                class="align-top"
-                            >
-                                <td class="max-w-80 px-3 py-2">
+                <div v-if="activosFiltrados.length === 0" class="p-4">
+                    <EmptyState
+                        :icon="Boxes"
+                        :title="
+                            activos.length === 0
+                                ? 'Sin activos en su alcance'
+                                : 'Nada en este filtro'
+                        "
+                    />
+                </div>
+                <template v-else>
+                    <!-- Celular: tarjetas -->
+                    <ul class="divide-y divide-border md:hidden">
+                        <li
+                            v-for="a in activosFiltrados"
+                            :key="a.id"
+                            class="flex flex-col gap-2 px-4 py-3"
+                        >
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
                                     <Link
                                         v-if="a.asset"
                                         :href="`/activos/${a.asset.public_id}`"
                                         class="font-mono text-xs hover:underline"
                                         >{{ a.asset.internal_code }}</Link
                                     >
-                                    <p class="truncate">{{ a.asset?.name }}</p>
-                                    <p
-                                        class="truncate text-xs text-muted-foreground"
-                                    >
-                                        {{ a.asset?.area ?? 'Sin área'
-                                        }}<span
-                                            v-if="
-                                                !a.esperado && a.asset?.sucursal
-                                            "
-                                        >
-                                            · asignado a
-                                            {{ a.asset.sucursal }}</span
-                                        >
+                                    <p class="truncate font-medium">
+                                        {{ a.asset?.name }}
                                     </p>
-                                    <p
-                                        v-if="a.comentario"
-                                        class="mt-1 text-xs text-foreground/80"
-                                    >
-                                        “{{ a.comentario }}”
-                                    </p>
-                                </td>
-                                <td class="px-3 py-2">
-                                    <StatusBadge
-                                        :label="a.estado.label"
-                                        :color="a.estado.color"
-                                    />
-                                </td>
-                                <td class="hidden px-3 py-2 md:table-cell">
-                                    <span
-                                        v-if="a.condicion"
-                                        :class="toneText[a.condicion.color]"
-                                        >{{ a.condicion.label }}</span
-                                    >
-                                    <span v-else class="text-muted-foreground"
-                                        >—</span
-                                    >
-                                </td>
-                                <td class="px-3 py-2 whitespace-nowrap">
-                                    <template v-if="a.escaneado_por">
-                                        <p>{{ a.escaneado_por }}</p>
-                                        <p
-                                            class="text-xs text-muted-foreground tabular-nums"
-                                        >
-                                            {{
-                                                formatFechaHora(a.escaneado_en)
-                                            }}
-                                        </p>
-                                    </template>
-                                    <span v-else class="text-muted-foreground"
-                                        >—</span
-                                    >
-                                </td>
-                                <td
-                                    class="hidden px-3 py-2 whitespace-nowrap sm:table-cell"
+                                </div>
+                                <StatusBadge
+                                    :label="a.estado.label"
+                                    :color="a.estado.color"
+                                />
+                            </div>
+                            <div
+                                class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"
+                            >
+                                <span class="inline-flex items-center gap-1">
+                                    <MapPin class="size-3.5" />
+                                    {{ a.asset?.area ?? 'Sin área' }}
+                                </span>
+                                <span
+                                    v-if="a.escaneado_por"
+                                    class="inline-flex items-center gap-1"
                                 >
-                                    <a
-                                        v-if="a.maps_url"
-                                        :href="a.maps_url"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        class="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                                    <UserRound class="size-3.5" />
+                                    {{ a.escaneado_por }}
+                                </span>
+                                <span
+                                    v-if="a.condicion"
+                                    :class="toneText[a.condicion.color]"
+                                    >{{ a.condicion.label }}</span
+                                >
+                                <a
+                                    v-if="a.maps_url"
+                                    :href="a.maps_url"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="inline-flex min-h-11 items-center gap-1 text-primary"
+                                >
+                                    <MapPinned class="size-3.5" />
+                                    Mapa
+                                </a>
+                            </div>
+                            <p
+                                v-if="a.comentario"
+                                class="text-xs text-foreground/80"
+                            >
+                                “{{ a.comentario }}”
+                            </p>
+                        </li>
+                    </ul>
+                    <div class="hidden overflow-x-auto md:block">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr
+                                    class="border-b border-border text-left text-xs text-muted-foreground"
+                                >
+                                    <th class="px-4 py-2.5 font-medium">
+                                        Activo
+                                    </th>
+                                    <th class="px-3 py-2 font-medium">
+                                        Estado
+                                    </th>
+                                    <th
+                                        class="hidden px-3 py-2 font-medium md:table-cell"
                                     >
-                                        Ver en mapa
-                                        <ExternalLink class="size-3" />
-                                        <span class="sr-only"
-                                            >(abre Google Maps)</span
+                                        Condición
+                                    </th>
+                                    <th class="px-3 py-2 font-medium">
+                                        Registrado por
+                                    </th>
+                                    <th
+                                        class="hidden px-3 py-2 font-medium sm:table-cell"
+                                    >
+                                        Ubicación
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-border">
+                                <tr
+                                    v-for="a in activosFiltrados"
+                                    :key="a.id"
+                                    class="align-top transition-colors hover:bg-p-lemon/40"
+                                >
+                                    <td class="max-w-80 px-3 py-2">
+                                        <Link
+                                            v-if="a.asset"
+                                            :href="`/activos/${a.asset.public_id}`"
+                                            class="font-mono text-xs hover:underline"
+                                            >{{ a.asset.internal_code }}</Link
                                         >
-                                    </a>
-                                    <span
-                                        v-if="a.precision_m"
-                                        class="block text-xs text-muted-foreground"
-                                        >±{{
-                                            Math.round(a.precision_m)
-                                        }}
-                                        m</span
+                                        <p class="truncate">
+                                            {{ a.asset?.name }}
+                                        </p>
+                                        <p
+                                            class="truncate text-xs text-muted-foreground"
+                                        >
+                                            {{ a.asset?.area ?? 'Sin área'
+                                            }}<span
+                                                v-if="
+                                                    !a.esperado &&
+                                                    a.asset?.sucursal
+                                                "
+                                            >
+                                                · asignado a
+                                                {{ a.asset.sucursal }}</span
+                                            >
+                                        </p>
+                                        <p
+                                            v-if="a.comentario"
+                                            class="mt-1 text-xs text-foreground/80"
+                                        >
+                                            “{{ a.comentario }}”
+                                        </p>
+                                    </td>
+                                    <td class="px-3 py-2">
+                                        <StatusBadge
+                                            :label="a.estado.label"
+                                            :color="a.estado.color"
+                                        />
+                                    </td>
+                                    <td class="hidden px-3 py-2 md:table-cell">
+                                        <span
+                                            v-if="a.condicion"
+                                            :class="toneText[a.condicion.color]"
+                                            >{{ a.condicion.label }}</span
+                                        >
+                                        <span
+                                            v-else
+                                            class="text-muted-foreground"
+                                            >—</span
+                                        >
+                                    </td>
+                                    <td class="px-3 py-2 whitespace-nowrap">
+                                        <template v-if="a.escaneado_por">
+                                            <p>{{ a.escaneado_por }}</p>
+                                            <p
+                                                class="text-xs text-muted-foreground tabular-nums"
+                                            >
+                                                {{
+                                                    formatFechaHora(
+                                                        a.escaneado_en,
+                                                    )
+                                                }}
+                                            </p>
+                                        </template>
+                                        <span
+                                            v-else
+                                            class="text-muted-foreground"
+                                            >—</span
+                                        >
+                                    </td>
+                                    <td
+                                        class="hidden px-3 py-2 whitespace-nowrap sm:table-cell"
                                     >
-                                    <span
-                                        v-if="!a.maps_url"
-                                        class="text-muted-foreground"
-                                        >—</span
-                                    >
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                                        <a
+                                            v-if="a.maps_url"
+                                            :href="a.maps_url"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                                        >
+                                            Ver en mapa
+                                            <ExternalLink class="size-3" />
+                                            <span class="sr-only"
+                                                >(abre Google Maps)</span
+                                            >
+                                        </a>
+                                        <span
+                                            v-if="a.precision_m"
+                                            class="block text-xs text-muted-foreground"
+                                            >±{{
+                                                Math.round(a.precision_m)
+                                            }}
+                                            m</span
+                                        >
+                                        <span
+                                            v-if="!a.maps_url"
+                                            class="text-muted-foreground"
+                                            >—</span
+                                        >
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </template>
             </section>
 
             <!-- Bitácora -->
             <section
-                class="min-w-0 rounded-lg border border-border bg-card"
+                class="min-w-0 overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
                 aria-labelledby="bitacora"
             >
-                <header class="border-b border-border px-3 py-2">
-                    <h2 id="bitacora" class="text-sm font-semibold">
-                        Bitácora de lecturas
-                    </h2>
-                    <p class="text-xs text-muted-foreground">
-                        {{ totalEscaneos }}
-                        {{ totalEscaneos === 1 ? 'registro' : 'registros' }}
-                        <span v-if="lectoresUnicos > 0">
-                            · {{ lectoresUnicos }}
-                            {{
-                                lectoresUnicos === 1 ? 'persona' : 'personas'
-                            }}</span
-                        >
-                        <span v-if="totalEscaneos > escaneos.length">
-                            · se muestran los {{ escaneos.length }} más
-                            recientes</span
-                        >
-                    </p>
-                </header>
-                <p
-                    v-if="escaneos.length === 0"
-                    class="p-8 text-center text-sm text-muted-foreground"
+                <header
+                    class="flex items-center gap-2.5 border-b border-border px-4 py-3"
                 >
-                    Todavía no hay lecturas. Aquí aparecerá quién escaneó cada
-                    activo y a qué hora.
-                </p>
+                    <IconTile :icon="History" tone="lilac" size="sm" />
+                    <div class="min-w-0">
+                        <h2 id="bitacora" class="font-semibold">Lecturas</h2>
+                        <p class="truncate text-xs text-muted-foreground">
+                            {{ totalEscaneos }}
+                            {{ totalEscaneos === 1 ? 'registro' : 'registros' }}
+                            <span v-if="lectoresUnicos > 0">
+                                · {{ lectoresUnicos }}
+                                {{
+                                    lectoresUnicos === 1
+                                        ? 'persona'
+                                        : 'personas'
+                                }}</span
+                            >
+                            <span v-if="totalEscaneos > escaneos.length">
+                                · últimas {{ escaneos.length }}</span
+                            >
+                        </p>
+                    </div>
+                </header>
+                <div v-if="escaneos.length === 0" class="p-4">
+                    <EmptyState
+                        :icon="History"
+                        tone="lilac"
+                        title="Sin lecturas todavía"
+                    />
+                </div>
                 <div v-else class="max-h-[44rem] overflow-y-auto">
                     <div v-for="g in escaneosPorDia" :key="g.dia">
                         <p
@@ -646,19 +836,23 @@ const lectoresUnicos = computed(
                                     class="w-14 shrink-0 pt-0.5 font-mono text-[11px] text-muted-foreground tabular-nums"
                                     >{{ formatHora(e.created_at, true) }}</span
                                 >
-                                <component
-                                    :is="
-                                        resultadoIcon[e.resultado.value] ??
-                                        CircleCheck
-                                    "
+                                <span
                                     :class="
                                         cn(
-                                            'mt-0.5 size-4 shrink-0',
-                                            toneText[e.resultado.color],
+                                            'grid size-7 shrink-0 place-items-center rounded-lg',
+                                            statusColorClass(e.resultado.color),
                                         )
                                     "
                                     aria-hidden="true"
-                                />
+                                >
+                                    <component
+                                        :is="
+                                            resultadoIcon[e.resultado.value] ??
+                                            CircleCheck
+                                        "
+                                        class="size-4"
+                                    />
+                                </span>
                                 <div class="min-w-0 flex-1 text-sm">
                                     <p class="leading-tight">
                                         <span class="font-medium">{{
@@ -723,21 +917,27 @@ const lectoresUnicos = computed(
         <!-- Serie -->
         <section
             v-if="serie.length > 1"
-            class="rounded-lg border border-border bg-card"
+            class="rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
         >
-            <h2 class="border-b border-border px-3 py-2 text-sm font-semibold">
-                Serie ({{ ronda.recurrencia.label.toLowerCase() }})
+            <h2
+                class="flex items-center gap-2.5 border-b border-border px-4 py-3 font-semibold"
+            >
+                <IconTile :icon="Repeat" tone="aqua" size="sm" />
+                Serie
+                <span class="text-sm font-normal text-muted-foreground">{{
+                    ronda.recurrencia.label.toLowerCase()
+                }}</span>
             </h2>
-            <ul class="flex flex-wrap gap-1.5 p-3">
+            <ul class="flex flex-wrap gap-2 p-4">
                 <li v-for="s in serie" :key="s.id">
                     <Link
                         :href="`/rondas/${s.id}`"
                         :aria-current="s.id === ronda.id ? 'page' : undefined"
                         :class="
                             cn(
-                                'inline-flex items-center gap-2 rounded-md border px-2 py-1 text-xs hover:bg-accent/50',
+                                'lift inline-flex min-h-11 items-center gap-2 rounded-xl border bg-background px-3 py-1.5 text-xs',
                                 s.id === ronda.id
-                                    ? 'border-primary'
+                                    ? 'border-primary bg-p-lemon/50'
                                     : 'border-border',
                             )
                         "

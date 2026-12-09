@@ -192,14 +192,11 @@ function destroy() {
 <template>
     <Head title="Sucursales" />
 
-    <div class="flex flex-col gap-6">
-        <PageHeader
-            title="Sucursales"
-            description="Ubicaciones físicas de cada empresa"
-        >
+    <div class="flex w-full flex-col gap-5 md:gap-6">
+        <PageHeader title="Sucursales" :count="branches.length">
             <template #actions>
-                <Button @click="openCreate">
-                    <Plus class="mr-1 size-4" />
+                <Button class="h-11 rounded-xl px-5" @click="openCreate">
+                    <Plus class="size-4" />
                     Nueva sucursal
                 </Button>
             </template>
@@ -233,7 +230,6 @@ function destroy() {
             v-if="branches.length === 0"
             :icon="Building2"
             title="Todavía no hay sucursales registradas"
-            description="Crea la primera sucursal para poder ubicar activos y responsables."
         >
             <template #action>
                 <Button @click="openCreate">
@@ -245,7 +241,7 @@ function destroy() {
 
         <div
             v-else
-            class="overflow-x-auto rounded-xl border border-border bg-card"
+            class="overflow-x-auto rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
         >
             <Table>
                 <TableHeader>

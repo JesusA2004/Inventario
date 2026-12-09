@@ -127,10 +127,11 @@ const activeFiltersCount = computed(
 <template>
     <Head title="Movimientos de consumibles" />
 
-    <div class="flex flex-col gap-6">
+    <div class="flex w-full flex-col gap-5 md:gap-6">
         <PageHeader
             title="Movimientos de consumibles"
-            description="Entradas, salidas, ajustes y transferencias de todos los almacenes"
+            description="Entradas, salidas y ajustes"
+            :count="movimientos.total"
             help-text="Los movimientos no se editan ni se eliminan. Si hubo un error, registra un ajuste desde la ficha del consumible explicando el motivo."
         />
 
@@ -195,7 +196,7 @@ const activeFiltersCount = computed(
 
         <template v-else>
             <div
-                class="overflow-x-auto rounded-lg border border-border bg-card"
+                class="overflow-x-auto rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
             >
                 <table class="w-full text-sm">
                     <thead

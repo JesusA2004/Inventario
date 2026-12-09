@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { Head, router, setLayoutProps, useForm } from '@inertiajs/vue3';
-import { FileText, Trash2 } from '@lucide/vue';
+import { FileText, Images, Trash2 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import AssetForm from '@/components/assets/AssetForm.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import IconTile from '@/components/IconTile.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { financialDefaults } from '@/types/asset-financials';
@@ -133,37 +135,45 @@ function destroyFile() {
 <template>
     <Head :title="`Editar ${asset.internal_code}`" />
 
-    <div class="mx-auto flex w-full max-w-4xl flex-col gap-5 pb-20 md:pb-0">
+    <div class="flex w-full flex-col gap-5 pb-20 md:pb-0">
         <div class="min-w-0">
-            <h1
-                class="truncate text-2xl font-semibold tracking-[-0.03em] text-foreground sm:text-3xl"
-            >
-                {{ asset.name }}
-            </h1>
-            <p class="font-mono text-sm text-muted-foreground">
+            <PageHeader
+                :title="asset.name"
+                :description="asset.internal_code"
+            />
+            <p class="mt-1 font-mono text-sm text-muted-foreground sm:hidden">
                 {{ asset.internal_code }}
             </p>
         </div>
 
         <section
             v-if="asset.files.length"
-            class="space-y-3 rounded-[20px] border border-border bg-card p-4 sm:p-6"
+            class="space-y-4 rounded-[20px] border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-6"
             aria-labelledby="archivos-actuales"
         >
             <h2
                 id="archivos-actuales"
-                class="text-base font-semibold tracking-[-0.02em] text-foreground"
+                class="flex items-center gap-3 text-base font-semibold tracking-[-0.02em] text-foreground"
             >
+                <IconTile :icon="Images" tone="sky" />
                 Ya guardado
+                <span
+                    class="text-sm font-normal text-muted-foreground tabular-nums"
+                    >{{ asset.files.length }}</span
+                >
             </h2>
-            <ul v-if="photoFiles.length" class="flex flex-wrap gap-2">
+            <ul v-if="photoFiles.length" class="flex flex-wrap gap-2.5">
                 <li v-for="file in photoFiles" :key="file.id" class="relative">
-                    <a :href="file.url" target="_blank" class="block">
+                    <a
+                        :href="file.url"
+                        target="_blank"
+                        class="group block overflow-hidden rounded-2xl"
+                    >
                         <img
                             :src="file.url"
                             :alt="file.original_name"
                             loading="lazy"
-                            class="size-20 rounded-2xl object-cover"
+                            class="size-20 object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none sm:size-24"
                         />
                     </a>
                     <button
@@ -176,20 +186,21 @@ function destroyFile() {
                     </button>
                 </li>
             </ul>
-            <ul v-if="documentFiles.length" class="space-y-2">
+            <ul
+                v-if="documentFiles.length"
+                class="grid gap-2 md:grid-cols-2 2xl:grid-cols-3"
+            >
                 <li
                     v-for="file in documentFiles"
                     :key="file.id"
-                    class="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-border pr-1 pl-3 text-sm"
+                    class="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-border pr-1 pl-2 text-sm transition-colors hover:bg-p-aqua/40"
                 >
                     <a
                         :href="file.url"
                         target="_blank"
                         class="flex min-w-0 items-center gap-2 hover:underline"
                     >
-                        <FileText
-                            class="size-4 shrink-0 text-muted-foreground"
-                        />
+                        <IconTile :icon="FileText" tone="aqua" size="sm" />
                         <span class="truncate">{{ file.original_name }}</span>
                     </a>
                     <Button

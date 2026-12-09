@@ -1,9 +1,19 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
-import { ShieldCheck } from '@lucide/vue';
+import {
+    Crown,
+    Eye,
+    PencilLine,
+    SearchCheck,
+    ShieldCheck,
+    Sparkles,
+    UsersRound,
+    Wrench,
+} from '@lucide/vue';
+import type { LucideIcon } from '@lucide/vue';
+import IconTile from '@/components/IconTile.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import type { Tone } from '@/lib/tones';
 
 type Role = {
     name: string;
@@ -19,6 +29,20 @@ defineProps<{
 defineOptions({
     layout: { breadcrumbs: [{ title: 'Roles y permisos', href: '/roles' }] },
 });
+
+const roleIcons: Record<string, LucideIcon> = {
+    superadministrador: Crown,
+    sistemas: Wrench,
+    auditor: SearchCheck,
+    consulta: Eye,
+};
+
+const roleTones: Record<string, Tone> = {
+    superadministrador: 'lilac',
+    sistemas: 'sky',
+    auditor: 'peach',
+    consulta: 'mint',
+};
 
 const permissionLabels: Record<string, string> = {
     'ver-activos': 'Ver activos',
@@ -42,44 +66,65 @@ const permissionLabels: Record<string, string> = {
 <template>
     <Head title="Roles y permisos" />
 
-    <div class="flex flex-col gap-6">
-        <PageHeader
-            title="Roles y permisos"
-            description="Los roles determinan qué puede hacer cada usuario en el sistema"
-        />
+    <div class="flex w-full flex-col gap-5 md:gap-6">
+        <PageHeader title="Roles y permisos" :count="roles.length" />
 
-        <div class="grid gap-4 sm:grid-cols-2">
-            <Card v-for="role in roles" :key="role.name">
-                <CardHeader
-                    class="flex flex-row items-center justify-between space-y-0"
-                >
-                    <CardTitle class="flex items-center gap-2 text-base">
-                        <ShieldCheck class="size-4 text-primary" />
-                        {{ role.label }}
-                    </CardTitle>
-                    <Badge variant="outline"
-                        >{{ role.users_count }} usuario(s)</Badge
-                    >
-                </CardHeader>
-                <CardContent>
-                    <div
-                        v-if="role.name === 'superadministrador'"
-                        class="text-sm text-muted-foreground"
-                    >
-                        Acceso total a todos los módulos del sistema.
-                    </div>
-                    <div v-else class="flex flex-wrap gap-1.5">
-                        <Badge
-                            v-for="permission in role.permissions"
-                            :key="permission"
-                            variant="secondary"
-                            class="font-normal"
+        <div class="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
+            <article
+                v-for="role in roles"
+                :key="role.name"
+                class="lift flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]"
+            >
+                <header class="flex items-center gap-3">
+                    <IconTile
+                        :icon="roleIcons[role.name] ?? ShieldCheck"
+                        :tone="roleTones[role.name] ?? 'slate'"
+                        size="lg"
+                    />
+                    <div class="min-w-0 flex-1">
+                        <h2 class="truncate font-semibold text-foreground">
+                            {{ role.label }}
+                        </h2>
+                        <p
+                            class="flex items-center gap-1 text-sm text-muted-foreground tabular-nums"
                         >
-                            {{ permissionLabels[permission] ?? permission }}
-                        </Badge>
+                            <UsersRound class="size-3.5" aria-hidden="true" />
+                            {{ role.users_count }}
+                            {{
+                                role.users_count === 1 ? 'usuario' : 'usuarios'
+                            }}
+                        </p>
                     </div>
-                </CardContent>
-            </Card>
+                </header>
+                <p
+                    v-if="role.name === 'superadministrador'"
+                    class="flex items-center gap-2 rounded-xl bg-p-lilac px-3 py-2.5 text-sm font-medium text-p-lilac-ink"
+                >
+                    <Sparkles class="size-4" aria-hidden="true" />
+                    Acceso total
+                </p>
+                <ul v-else class="flex flex-wrap gap-1.5">
+                    <li
+                        v-for="permission in role.permissions"
+                        :key="permission"
+                        class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium"
+                        :class="
+                            permission.startsWith('ver-')
+                                ? 'bg-p-sky text-p-sky-ink'
+                                : 'bg-p-mint text-p-mint-ink'
+                        "
+                    >
+                        <component
+                            :is="
+                                permission.startsWith('ver-') ? Eye : PencilLine
+                            "
+                            class="size-3"
+                            aria-hidden="true"
+                        />
+                        {{ permissionLabels[permission] ?? permission }}
+                    </li>
+                </ul>
+            </article>
         </div>
     </div>
 </template>

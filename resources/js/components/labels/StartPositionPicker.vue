@@ -54,7 +54,7 @@ const col = computed(
 <template>
     <div class="space-y-2">
         <div
-            class="inline-grid gap-[3px] rounded-md bg-muted/60 p-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            class="inline-grid max-w-full gap-[3px] overflow-x-auto rounded-xl bg-p-lilac/50 p-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
             :style="{ gridTemplateColumns: `repeat(${columns}, ${cellW.w}px)` }"
             role="slider"
             tabindex="0"
@@ -75,8 +75,8 @@ const col = computed(
                     n < model
                         ? 'border-transparent bg-[repeating-linear-gradient(135deg,var(--border)_0_2px,transparent_2px_4px)]'
                         : n === model
-                          ? 'border-primary bg-primary'
-                          : 'border-border bg-background hover:border-primary/60'
+                          ? 'border-p-lilac-ink bg-p-lilac-ink'
+                          : 'border-border bg-background hover:border-p-lilac-ink/60'
                 "
                 :style="{ width: `${cellW.w}px`, height: `${cellW.h}px` }"
                 :aria-label="`Empezar en la etiqueta ${n}`"
@@ -84,12 +84,9 @@ const col = computed(
             />
         </div>
         <p class="text-xs text-muted-foreground">
-            <template v-if="model === 1"
-                >Hoja nueva: empieza en la primera etiqueta.</template
-            >
+            <template v-if="model === 1">Hoja nueva</template>
             <template v-else>
-                Empieza en la etiqueta {{ model }} (fila {{ row }}, columna
-                {{ col }}); las {{ model - 1 }} anteriores se dejan en blanco.
+                Etiqueta {{ model }} · fila {{ row }}, columna {{ col }}
             </template>
         </p>
     </div>

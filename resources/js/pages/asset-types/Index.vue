@@ -1,13 +1,38 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { MoreHorizontal, Plus, Shapes } from '@lucide/vue';
+import {
+    Cable,
+    Camera,
+    Cpu,
+    HardDrive,
+    Keyboard,
+    Laptop,
+    Monitor,
+    MoreHorizontal,
+    Mouse,
+    Package,
+    Pencil,
+    Plus,
+    Power,
+    Printer,
+    Router,
+    Server,
+    Shapes,
+    Smartphone,
+    Tablet,
+    Trash2,
+    Tv,
+} from '@lucide/vue';
+import type { LucideIcon } from '@lucide/vue';
 import { ref } from 'vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import FilterBar from '@/components/FilterBar.vue';
+import HelpTip from '@/components/HelpTip.vue';
+import IconTile from '@/components/IconTile.vue';
 import InputError from '@/components/InputError.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import { Badge } from '@/components/ui/badge';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -33,14 +58,8 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import type { Tone } from '@/lib/tones';
+import { cn } from '@/lib/utils';
 
 type AssetType = {
     id: number;
@@ -65,6 +84,33 @@ defineOptions({
 });
 
 const search = ref(props.filters.q ?? '');
+
+const cardTones: Tone[] = ['lilac', 'sky', 'mint', 'peach', 'aqua', 'rose'];
+
+/* Ícono por palabra clave del nombre, código o ícono guardado. */
+const iconRules: [RegExp, LucideIcon][] = [
+    [/lap|port[aá]til|notebook/, Laptop],
+    [/monitor|pantalla|display/, Monitor],
+    [/tel|cel|phone|m[oó]vil|smart/, Smartphone],
+    [/tablet|ipad/, Tablet],
+    [/impres|printer|multifun/, Printer],
+    [/server|servidor|nas/, Server],
+    [/router|switch|red|wifi|access|ap\b|modem|m[oó]dem/, Router],
+    [/teclado|keyboard/, Keyboard],
+    [/mouse|rat[oó]n/, Mouse],
+    [/c[aá]mara|camera|cctv|dvr/, Camera],
+    [/disco|ssd|hdd|usb|memoria/, HardDrive],
+    [/tv|televis|proyector/, Tv],
+    [/cable|cargador|adaptador/, Cable],
+    [/cpu|desktop|escritorio|pc|equipo|torre/, Cpu],
+];
+
+function iconFor(assetType: AssetType): LucideIcon {
+    const text =
+        `${assetType.icon ?? ''} ${assetType.name} ${assetType.code}`.toLowerCase();
+
+    return iconRules.find(([pattern]) => pattern.test(text))?.[1] ?? Package;
+}
 
 function applySearch(value: string) {
     search.value = value;
@@ -152,14 +198,11 @@ function destroy() {
 <template>
     <Head title="Tipos de activo" />
 
-    <div class="flex flex-col gap-6">
-        <PageHeader
-            title="Tipos de activo"
-            description="Categorías de equipo utilizadas al registrar un activo"
-        >
+    <div class="flex w-full flex-col gap-5 md:gap-6">
+        <PageHeader title="Tipos de activo" :count="assetTypes.length">
             <template #actions>
-                <Button @click="openCreate">
-                    <Plus class="mr-1 size-4" />
+                <Button class="h-11 rounded-xl px-5" @click="openCreate">
+                    <Plus class="size-4" />
                     Nuevo tipo
                 </Button>
             </template>
@@ -173,127 +216,149 @@ function destroy() {
 
         <EmptyState
             v-if="assetTypes.length === 0"
-            :icon="Shapes"
-            title="Todavía no hay tipos de activo"
-            description="Crea el primer tipo (por ejemplo, Laptop o Monitor) para poder registrar equipos."
+            :title="search ? 'Sin resultados' : 'Aún no hay tipos de activo'"
+            :description="search ? undefined : 'Por ejemplo, Laptop o Monitor.'"
         >
-            <template #action>
+            <template v-if="!search" #action>
                 <Button @click="openCreate">
-                    <Plus class="mr-1 size-4" />
+                    <Plus class="size-4" />
                     Nuevo tipo
                 </Button>
             </template>
         </EmptyState>
 
-        <div
+        <ul
             v-else
-            class="overflow-x-auto rounded-xl border border-border bg-card"
+            class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
         >
-            <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Tipo</TableHead>
-                        <TableHead>Código</TableHead>
-                        <TableHead>Activos</TableHead>
-                        <TableHead>Estado</TableHead>
-                        <TableHead class="w-10" />
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    <TableRow
-                        v-for="assetType in assetTypes"
-                        :key="assetType.id"
-                    >
-                        <TableCell class="font-medium text-foreground">{{
-                            assetType.name
-                        }}</TableCell>
-                        <TableCell class="font-mono text-sm">{{
-                            assetType.code
-                        }}</TableCell>
-                        <TableCell>{{ assetType.assets_count }}</TableCell>
-                        <TableCell>
-                            <Badge
-                                :variant="
-                                    assetType.active ? 'default' : 'secondary'
-                                "
+            <li
+                v-for="(assetType, index) in assetTypes"
+                :key="assetType.id"
+                :class="
+                    cn(
+                        'lift flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]',
+                        !assetType.active && 'opacity-70',
+                    )
+                "
+            >
+                <button
+                    type="button"
+                    class="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    @click="openEdit(assetType)"
+                >
+                    <IconTile
+                        :icon="iconFor(assetType)"
+                        :tone="
+                            assetType.active
+                                ? cardTones[index % cardTones.length]
+                                : 'slate'
+                        "
+                        size="lg"
+                    />
+                    <span class="min-w-0 flex-1">
+                        <span
+                            class="block truncate font-semibold text-foreground"
+                        >
+                            {{ assetType.name }}
+                        </span>
+                        <span
+                            class="mt-1 flex flex-wrap items-center gap-1.5 text-xs"
+                        >
+                            <span
+                                class="rounded-md bg-muted px-1.5 py-0.5 font-mono text-muted-foreground"
+                                >{{ assetType.code }}</span
                             >
-                                {{ assetType.active ? 'Activo' : 'Inactivo' }}
-                            </Badge>
-                        </TableCell>
-                        <TableCell>
-                            <DropdownMenu>
-                                <DropdownMenuTrigger as-child>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        class="size-8"
-                                    >
-                                        <MoreHorizontal class="size-4" />
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                    <DropdownMenuItem
-                                        @click="openEdit(assetType)"
-                                        >Editar</DropdownMenuItem
-                                    >
-                                    <DropdownMenuItem
-                                        @click="toggleActive(assetType)"
-                                    >
-                                        {{
-                                            assetType.active
-                                                ? 'Desactivar'
-                                                : 'Activar'
-                                        }}
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                        class="text-destructive focus:text-destructive"
-                                        @click="confirmDelete = assetType"
-                                    >
-                                        Eliminar
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </TableCell>
-                    </TableRow>
-                </TableBody>
-            </Table>
-        </div>
+                            <span
+                                class="inline-flex items-center gap-1 rounded-full bg-p-sky px-2 py-0.5 font-semibold text-p-sky-ink tabular-nums"
+                                :title="`${assetType.assets_count} activos`"
+                            >
+                                <Laptop class="size-3" aria-hidden="true" />
+                                {{ assetType.assets_count }}
+                            </span>
+                            <StatusBadge
+                                v-if="!assetType.active"
+                                label="Inactivo"
+                                color="gray"
+                            />
+                        </span>
+                    </span>
+                </button>
+                <DropdownMenu>
+                    <DropdownMenuTrigger as-child>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            class="size-11 shrink-0 rounded-xl"
+                            :aria-label="`Opciones de ${assetType.name}`"
+                        >
+                            <MoreHorizontal class="size-5" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                        <DropdownMenuItem @click="openEdit(assetType)">
+                            <Pencil class="size-4" />
+                            Editar
+                        </DropdownMenuItem>
+                        <DropdownMenuItem @click="toggleActive(assetType)">
+                            <Power class="size-4" />
+                            {{ assetType.active ? 'Desactivar' : 'Activar' }}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            class="text-destructive focus:text-destructive"
+                            @click="confirmDelete = assetType"
+                        >
+                            <Trash2 class="size-4" />
+                            Eliminar
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </li>
+        </ul>
     </div>
 
     <Dialog v-model:open="dialogOpen">
-        <DialogContent class="sm:max-w-sm">
+        <DialogContent class="sm:max-w-md">
             <DialogHeader>
-                <DialogTitle>{{
-                    editing ? 'Editar tipo de activo' : 'Nuevo tipo de activo'
-                }}</DialogTitle>
+                <DialogTitle class="flex items-center gap-3">
+                    <IconTile :icon="Shapes" tone="lilac" size="sm" />
+                    {{ editing ? 'Editar tipo' : 'Nuevo tipo' }}
+                </DialogTitle>
             </DialogHeader>
 
             <form class="space-y-4" @submit.prevent="submit">
-                <div class="grid gap-2">
-                    <Label for="type-name">Nombre</Label>
-                    <Input
-                        id="type-name"
-                        v-model="form.name"
-                        autofocus
-                        placeholder="Ej. Laptop"
-                    />
-                    <InputError :message="form.errors.name" />
+                <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_7.5rem]">
+                    <div class="grid gap-2">
+                        <Label for="type-name">Nombre</Label>
+                        <Input
+                            id="type-name"
+                            v-model="form.name"
+                            autofocus
+                            placeholder="Ej. Laptop"
+                            class="h-11"
+                        />
+                        <InputError :message="form.errors.name" />
+                    </div>
+                    <div class="grid gap-2">
+                        <Label for="type-code">Código</Label>
+                        <Input
+                            id="type-code"
+                            v-model="form.code"
+                            maxlength="10"
+                            class="h-11 uppercase"
+                            placeholder="Ej. LAP"
+                        />
+                        <InputError :message="form.errors.code" />
+                    </div>
                 </div>
                 <div class="grid gap-2">
-                    <Label for="type-code">Código corto</Label>
-                    <Input
-                        id="type-code"
-                        v-model="form.code"
-                        maxlength="10"
-                        class="uppercase"
-                        placeholder="Ej. LAP"
-                    />
-                    <InputError :message="form.errors.code" />
-                </div>
-                <div class="grid gap-2">
-                    <Label>Perfil de responsiva</Label>
+                    <Label class="flex items-center gap-1.5">
+                        Perfil de responsiva
+                        <HelpTip
+                            text="Define el título de la responsiva de este tipo (p. ej. «Responsiva de dispositivo móvil»)."
+                        />
+                    </Label>
                     <Select v-model="form.responsibility_profile">
-                        <SelectTrigger class="w-full">
+                        <SelectTrigger class="h-11 w-full">
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -306,29 +371,27 @@ function destroy() {
                             </SelectItem>
                         </SelectContent>
                     </Select>
-                    <p class="text-xs text-muted-foreground">
-                        Determina el título de la responsiva de equipo generada
-                        para este tipo (p. ej. "Responsiva de dispositivo
-                        móvil").
-                    </p>
                     <InputError :message="form.errors.responsibility_profile" />
                 </div>
 
-                <div
-                    class="flex items-center justify-between rounded-lg border border-border p-3"
+                <label
+                    class="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-border p-3"
                 >
-                    <div>
-                        <p class="text-sm font-medium">Tipo activo</p>
-                        <p class="text-xs text-muted-foreground">
-                            Los tipos inactivos no aparecen en formularios
-                            nuevos.
-                        </p>
-                    </div>
+                    <span class="flex items-center gap-1.5 text-sm font-medium">
+                        Activo
+                        <HelpTip
+                            text="Los tipos inactivos no aparecen en formularios nuevos."
+                        />
+                    </span>
                     <Switch v-model="form.active" />
-                </div>
+                </label>
 
                 <DialogFooter>
-                    <Button type="submit" :disabled="form.processing">
+                    <Button
+                        type="submit"
+                        class="h-11"
+                        :disabled="form.processing"
+                    >
                         <Spinner v-if="form.processing" class="mr-1" />
                         {{ editing ? 'Guardar cambios' : 'Crear tipo' }}
                     </Button>
@@ -340,7 +403,7 @@ function destroy() {
     <ConfirmDialog
         :open="!!confirmDelete"
         title="¿Eliminar este tipo de activo?"
-        description="Esta acción no se puede deshacer. No podrá eliminarse si tiene activos relacionados."
+        description="No se puede deshacer. No se elimina si tiene activos."
         confirm-text="Eliminar"
         destructive
         :loading="deleting"

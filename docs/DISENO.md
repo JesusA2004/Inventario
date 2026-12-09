@@ -68,3 +68,20 @@ gris azulado, en revisión ámbar `#C98306`, dañado coral `#DB3F67`, baja gris.
   Inicio · Escanear · Activos · Rondas · Más.
 - Fuera del menú: Responsivas (se hacen en People), Préstamos y Consumibles.
   Sus datos se conservan.
+
+## Color por módulo (pastel)
+
+Cada módulo tiene un tono pastel (`resources/js/lib/tones.ts`, tokens `--p-*` en `app.css`). El mismo tono se ve en el menú, en el ícono del encabezado (`PageHeader` lo toma solo del menú con `usePageMeta`) y en sus tarjetas, para ubicarse sin leer.
+
+| Tono | Módulos |
+|---|---|
+| sky | Inicio, Activos, Usuarios |
+| lilac | Piezas, Movimientos, Tipos de activo, Roles |
+| peach | Mantenimiento, Organización |
+| mint | Escanear, Reportes |
+| lemon | Rondas |
+| rose | Etiquetas, Marcas |
+| aqua | Auditorías, People |
+| slate | Configuración |
+
+Piezas del kit: `IconTile`, `StatCard` (`interactive` sólo si lleva a otra pantalla), `EmptyState` ilustrado, `StatusBadge` pastel, `PersonAvatar`. Clases: `.lift` (tarjeta que se levanta al pasar el cursor), `.tile-pop`, `.float-y`. Las páginas ocupan todo el ancho; sólo diálogos y párrafos llevan ancho máximo.

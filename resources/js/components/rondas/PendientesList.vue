@@ -38,7 +38,7 @@ const grupos = computed(() => {
             :open="grupos.length <= 3"
         >
             <summary
-                class="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium select-none hover:bg-accent/40 [&::-webkit-details-marker]:hidden"
+                class="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium transition-colors select-none hover:bg-p-lemon/40 [&::-webkit-details-marker]:hidden"
             >
                 <ChevronRight
                     class="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none"
@@ -46,7 +46,7 @@ const grupos = computed(() => {
                 />
                 <span class="flex-1 truncate">{{ g.area }}</span>
                 <span
-                    class="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground tabular-nums"
+                    class="rounded-full bg-p-lemon px-2 py-0.5 text-xs font-semibold text-p-lemon-ink tabular-nums"
                     >{{ g.items.length }}</span
                 >
             </summary>
@@ -71,7 +71,7 @@ const grupos = computed(() => {
                         </p>
                         <p
                             v-if="a.estado.value === 'no_localizado'"
-                            class="text-xs text-red-700 dark:text-red-400"
+                            class="text-xs text-p-rose-ink"
                         >
                             Marcado como no localizado
                         </p>

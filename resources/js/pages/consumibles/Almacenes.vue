@@ -140,10 +140,11 @@ function submit() {
 <template>
     <Head title="Almacenes" />
 
-    <div class="flex flex-col gap-6">
+    <div class="flex w-full flex-col gap-5 md:gap-6">
         <PageHeader
             title="Almacenes"
-            description="Lugares donde se guardan los consumibles"
+            description="Dónde se guardan los consumibles"
+            :count="almacenes.length"
             help-text="Un almacén puede ser una sucursal que funciona como bodega, o un espacio dentro de ella (papelería, site, bodega de limpieza)."
         >
             <template v-if="puedeGestionar" #actions>
@@ -170,7 +171,7 @@ function submit() {
 
         <div
             v-else
-            class="overflow-x-auto rounded-lg border border-border bg-card"
+            class="overflow-x-auto rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
         >
             <table class="w-full text-sm">
                 <thead

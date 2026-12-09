@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { Download, Eye, FileCheck2 } from '@lucide/vue';
+import { Download, Eye, FileCheck2, FileSignature } from '@lucide/vue';
+import EmptyState from '@/components/EmptyState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Badge } from '@/components/ui/badge';
 
@@ -43,18 +44,18 @@ function formatDate(value: string | null): string {
 </script>
 
 <template>
-    <div
+    <EmptyState
         v-if="responsibilities.length === 0"
-        class="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground"
-    >
-        {{ emptyMessage }}
-    </div>
+        :icon="FileSignature"
+        tone="aqua"
+        :title="emptyMessage"
+    />
 
-    <div v-else class="space-y-3">
+    <div v-else class="grid gap-3 xl:grid-cols-2">
         <div
             v-for="responsibility in responsibilities"
             :key="responsibility.id"
-            class="rounded-xl border border-border bg-card p-4"
+            class="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
         >
             <div class="flex flex-wrap items-start justify-between gap-2">
                 <div>

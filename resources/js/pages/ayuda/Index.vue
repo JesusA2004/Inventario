@@ -4,200 +4,187 @@ import {
     ArrowLeftRight,
     Ban,
     Boxes,
+    Building2,
     Camera,
     ClipboardCheck,
     FileBarChart,
     Landmark,
     Layers,
-    MapPin,
+    Lightbulb,
+    ListOrdered,
     Package,
     Printer,
     QrCode,
+    Route,
     ScanLine,
     SlidersHorizontal,
     Tags,
     UserCog,
     Users,
-    UsersRound,
+    Wrench,
 } from '@lucide/vue';
+import type { LucideIcon } from '@lucide/vue';
+import IconTile from '@/components/IconTile.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import type { Tone } from '@/lib/tones';
 
 defineOptions({
     layout: { breadcrumbs: [{ title: 'Ayuda', href: '/ayuda' }] },
 });
 
-const steps = [
+type Item = { title: string; text: string; icon: LucideIcon; tone: Tone };
+
+const steps: Item[] = [
     {
-        title: 'Crea una empresa',
-        description:
-            'Da de alta la empresa dueña de los equipos, en Organización → Empresas.',
-        icon: Landmark,
-    },
-    {
-        title: 'Crea una sucursal',
-        description:
-            'Cada empresa puede tener varias ubicaciones físicas, en Organización → Sucursales.',
-        icon: MapPin,
-    },
-    {
-        title: 'Crea un área',
-        description:
-            'Opcional: divide una sucursal en departamentos/áreas internas.',
-        icon: MapPin,
-    },
-    {
-        title: 'Crea un responsable',
-        description:
-            'Registra a la persona que tendrá activos asignados, en Organización → Responsables.',
-        icon: Users,
+        title: 'Organización desde People',
+        text: 'Empresas, sucursales, áreas y personas llegan solas al sincronizar.',
+        icon: Building2,
+        tone: 'peach',
     },
     {
         title: 'Registra un activo',
-        description:
-            'Da de alta el equipo con su clave, tipo, marca, serie y ubicación, en Activos → Nuevo activo.',
+        text: 'Activos, Nuevo activo: clave, tipo, marca, serie y ubicación.',
         icon: Boxes,
+        tone: 'sky',
     },
     {
-        title: 'Toma o sube una foto',
-        description:
-            'Desde la ficha del activo, pestaña Archivos, usa la cámara del teléfono o sube un archivo.',
+        title: 'Toma fotos',
+        text: 'En la ficha del activo, con la cámara del celular.',
         icon: Camera,
+        tone: 'lilac',
     },
     {
-        title: 'Genera e imprime el QR',
-        description:
-            'Desde Etiquetas QR o la pestaña QR del activo: elige el tamaño de etiqueta y descarga el PDF.',
-        icon: QrCode,
+        title: 'Imprime el QR',
+        text: 'En Etiquetas o en la ficha: elige tamaño y descarga el PDF.',
+        icon: Printer,
+        tone: 'rose',
     },
     {
-        title: 'Escanea el QR',
-        description:
-            'Usa Escanear QR para consultar un activo o registrar hallazgos durante una auditoría.',
+        title: 'Escanea',
+        text: 'Consulta el activo o registra hallazgos en campo.',
         icon: ScanLine,
+        tone: 'mint',
     },
     {
-        title: 'Cambia el responsable',
-        description:
-            'Desde la ficha del activo, botón "Cambiar responsable", cuando el equipo cambie de dueño.',
+        title: 'Asigna responsable',
+        text: 'Desde la ficha, cuando el equipo cambie de dueño.',
         icon: UserCog,
+        tone: 'aqua',
     },
     {
-        title: 'Presta o recibe un equipo',
-        description:
-            'Desde Préstamos o la ficha del activo: registra la salida y, al regresar, la devolución.',
-        icon: UsersRound,
+        title: 'Haz tus rondas',
+        text: 'Revisa físicamente los equipos de tu ruta del día.',
+        icon: Route,
+        tone: 'lemon',
     },
     {
-        title: 'Registra una revisión',
-        description:
-            'Deja constancia de que el equipo fue verificado físicamente (ubicación y responsable correctos).',
+        title: 'Mantenimiento',
+        text: 'Registra servicios, reparaciones y su costo.',
+        icon: Wrench,
+        tone: 'peach',
+    },
+    {
+        title: 'Audita una sucursal',
+        text: 'Escanea cada QR y marca lo encontrado o las diferencias.',
         icon: ClipboardCheck,
+        tone: 'aqua',
     },
     {
-        title: 'Da de baja un activo',
-        description:
-            'Cuando el equipo deja de estar en uso: motivo, fecha y observaciones quedan en su historial.',
+        title: 'Da de baja',
+        text: 'Motivo, fecha y notas quedan en el historial.',
         icon: Ban,
-    },
-    {
-        title: 'Crea una auditoría',
-        description:
-            'Desde Auditorías: levanta físicamente el inventario de una sucursal escaneando cada QR.',
-        icon: ClipboardCheck,
+        tone: 'slate',
     },
     {
         title: 'Genera reportes',
-        description:
-            'Desde Reportes: exporta a PDF o Excel el inventario, bajas, préstamos, piezas o auditorías.',
+        text: 'Exporta a PDF o Excel lo que ves filtrado.',
         icon: FileBarChart,
+        tone: 'mint',
     },
 ];
 
-const concepts = [
+const concepts: Item[] = [
     {
         icon: Landmark,
-        title: 'Empresa vs. sucursal',
-        body: 'La empresa es el dueño legal de los activos (una razón social). La sucursal es una ubicación física de esa empresa (una oficina, bodega o planta). Una empresa puede tener varias sucursales.',
+        tone: 'peach',
+        title: 'Empresa y sucursal',
+        text: 'La empresa es la dueña legal; la sucursal, cada lugar físico donde tiene equipos.',
     },
     {
         icon: Users,
-        title: 'Responsable vs. usuario',
-        body: 'El "responsable" es la persona física a la que se le asigna un activo (puede no tener acceso al sistema). El "usuario" es una cuenta con la que alguien inicia sesión en el sistema. No siempre son la misma persona.',
+        tone: 'aqua',
+        title: 'Responsable y usuario',
+        text: 'El responsable tiene equipos asignados; el usuario inicia sesión. No siempre son la misma persona.',
     },
     {
         icon: Boxes,
-        title: 'Activo vs. pieza/refacción',
-        body: 'Un "activo" es un equipo completo dado de alta de forma independiente (una laptop, un monitor). Una "pieza" es un componente o refacción (RAM, SSD, cargador) que puede existir suelta o formar parte de un activo.',
+        tone: 'sky',
+        title: 'Activo y pieza',
+        text: 'Activo es un equipo completo (laptop, monitor). Pieza es un componente (RAM, SSD, cargador).',
     },
     {
         icon: Layers,
+        tone: 'lilac',
         title: 'Pieza ensamblada',
-        body: 'Cuando una pieza está "ensamblada" y vinculada a un activo (campo related_asset_id), significa que forma parte física de ese equipo. Por ejemplo, una laptop puede tener RAM y SSD ensambladas: se ven en la pestaña "Piezas" del activo.',
+        text: 'Forma parte física de un activo; se ve en su pestaña Piezas.',
     },
     {
         icon: QrCode,
+        tone: 'rose',
         title: 'QR permanente',
-        body: 'El código QR de un activo o pieza no cambia aunque edites su clave, marca, responsable o ubicación: apunta siempre al mismo registro por un identificador interno fijo.',
+        text: 'No cambia aunque edites clave, responsable o ubicación.',
     },
     {
         icon: Tags,
-        title: 'Selección masiva de etiquetas',
-        body: 'En Activos o en Etiquetas QR puedes marcar varios equipos a la vez ("Generar etiquetas QR" / checkboxes) y generar un solo PDF con todas sus etiquetas, eligiendo tamaño y columnas.',
+        tone: 'lemon',
+        title: 'Etiquetas en lote',
+        text: 'Marca varios equipos y genera un solo PDF con todas sus etiquetas.',
     },
     {
         icon: SlidersHorizontal,
+        tone: 'slate',
         title: 'Filtros',
-        body: 'Casi todos los listados permiten combinar varios filtros (empresa, sucursal, tipo, estatus, fechas...). El botón "Limpiar filtros" aparece cuando hay al menos uno activo y los quita todos de un clic.',
-    },
-    {
-        icon: FileBarChart,
-        title: 'Reportes',
-        body: 'La sección Reportes exporta exactamente lo que ves filtrado en pantalla: PDF con KPIs, gráficas y tabla; Excel con una hoja "Datos" y otra "Resumen" con esos mismos indicadores.',
+        text: 'Se combinan entre sí; "Limpiar filtros" los quita de un clic.',
     },
     {
         icon: ArrowLeftRight,
-        title: 'Movimientos / historial',
-        body: 'Cada cambio relevante de un activo (responsable, ubicación, estatus, baja) queda registrado automáticamente en su pestaña "Historial", con fecha y usuario que lo hizo.',
-    },
-    {
-        icon: ClipboardCheck,
-        title: 'Auditorías',
-        body: 'Una auditoría es un levantamiento físico: eliges una sucursal, se genera la lista de activos esperados, y al escanear cada QR se marca como encontrado o se reporta una diferencia (ubicación incorrecta, dañado, etc.).',
+        tone: 'lilac',
+        title: 'Historial',
+        text: 'Cada cambio de responsable, ubicación o estado queda con fecha y usuario.',
     },
 ];
 
-const tips: { module: string; icon: typeof Boxes; text: string }[] = [
+const tips: Item[] = [
     {
-        module: 'Activos',
+        title: 'Activos',
         icon: Boxes,
-        text: 'La vista de tarjetas muestra la foto más reciente; cambia a vista de tabla para comparar muchos campos a la vez.',
+        tone: 'sky',
+        text: 'Las tarjetas muestran la foto; la tabla sirve para comparar muchos campos.',
     },
     {
-        module: 'Piezas',
+        title: 'Piezas',
         icon: Package,
-        text: '"Ensamblada" indica que la pieza forma parte física de un activo (ligada por related_asset_id); si no, existe suelta en almacén.',
+        tone: 'lilac',
+        text: 'Sin activo ligado, la pieza está suelta en almacén.',
     },
     {
-        module: 'Préstamos',
-        icon: UsersRound,
-        text: 'Un préstamo vencido es aquel cuya fecha de devolución esperada ya pasó y sigue en estatus "Prestado".',
-    },
-    {
-        module: 'Auditorías',
+        title: 'Auditorías',
         icon: ClipboardCheck,
-        text: 'Solo se puede escanear dentro de una auditoría "En progreso"; finalízala cuando termines el levantamiento físico.',
+        tone: 'aqua',
+        text: 'Solo se escanea con la auditoría en progreso; finalízala al terminar.',
     },
     {
-        module: 'Etiquetas QR',
+        title: 'Etiquetas',
         icon: Printer,
-        text: 'Elige un tamaño más pequeño para accesorios (mouse, cargador) y uno grande para equipo voluminoso (laptop, monitor); la vista previa te muestra el resultado antes de imprimir.',
+        tone: 'rose',
+        text: 'Tamaño chico para accesorios, grande para laptops y monitores.',
     },
     {
-        module: 'Reportes',
+        title: 'Reportes',
         icon: FileBarChart,
-        text: 'El panel de Inventario se actualiza en vivo con tus filtros; los otros reportes muestran sus KPIs abajo de la descripción antes de exportarlos.',
+        tone: 'mint',
+        text: 'El reporte de inventario se actualiza en vivo con tus filtros.',
     },
 ];
 </script>
@@ -205,89 +192,97 @@ const tips: { module: string; icon: typeof Boxes; text: string }[] = [
 <template>
     <Head title="Ayuda" />
 
-    <div class="flex flex-col gap-6">
-        <PageHeader
-            title="Ayuda"
-            description="Guía rápida del sistema: primeros pasos, conceptos clave y tips por módulo"
-        />
+    <div class="flex w-full flex-col gap-5 md:gap-6">
+        <PageHeader title="Ayuda" description="Guía rápida del sistema" />
 
-        <Tabs default-value="inicio" class="w-full">
-            <TabsList>
-                <TabsTrigger value="inicio">Inicio rápido</TabsTrigger>
-                <TabsTrigger value="conceptos">Conceptos clave</TabsTrigger>
-                <TabsTrigger value="tips">Tips por módulo</TabsTrigger>
+        <Tabs default-value="inicio" class="w-full gap-4">
+            <TabsList
+                class="h-auto w-full justify-start gap-1 overflow-x-auto rounded-2xl p-1 sm:w-fit"
+            >
+                <TabsTrigger
+                    value="inicio"
+                    class="h-10 flex-none gap-2 rounded-xl px-3"
+                >
+                    <ListOrdered class="size-4" />
+                    Primeros pasos
+                </TabsTrigger>
+                <TabsTrigger
+                    value="conceptos"
+                    class="h-10 flex-none gap-2 rounded-xl px-3"
+                >
+                    <Layers class="size-4" />
+                    Conceptos
+                </TabsTrigger>
+                <TabsTrigger
+                    value="tips"
+                    class="h-10 flex-none gap-2 rounded-xl px-3"
+                >
+                    <Lightbulb class="size-4" />
+                    Tips
+                </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="inicio" class="space-y-3">
-                <p class="text-sm text-muted-foreground">
-                    Sigue estos pasos en orden la primera vez que configures el
-                    sistema. Después, solo usarás los pasos 5 en adelante para
-                    el día a día.
-                </p>
-                <ol class="space-y-0">
+            <TabsContent value="inicio">
+                <ol
+                    class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+                >
                     <li
                         v-for="(step, index) in steps"
                         :key="step.title"
-                        class="relative border-l border-border py-3 pl-10 last:border-transparent"
+                        class="lift relative flex gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
                     >
-                        <span
-                            class="absolute top-3 -left-4 flex size-8 items-center justify-center rounded-full border border-border bg-card text-xs font-semibold text-foreground"
-                        >
-                            {{ index + 1 }}
-                        </span>
-                        <div class="flex items-start gap-2">
-                            <component
-                                :is="step.icon"
-                                class="mt-0.5 size-4 shrink-0 text-primary"
-                            />
-                            <div>
-                                <p class="text-sm font-medium text-foreground">
-                                    {{ step.title }}
-                                </p>
-                                <p class="text-sm text-muted-foreground">
-                                    {{ step.description }}
-                                </p>
-                            </div>
+                        <IconTile :icon="step.icon" :tone="step.tone" />
+                        <div class="min-w-0 flex-1 pr-6">
+                            <p class="font-medium text-foreground">
+                                {{ step.title }}
+                            </p>
+                            <p class="text-sm text-muted-foreground">
+                                {{ step.text }}
+                            </p>
                         </div>
+                        <span
+                            class="absolute top-3 right-3 grid size-6 place-items-center rounded-full bg-muted text-xs font-semibold text-muted-foreground tabular-nums"
+                            >{{ index + 1 }}</span
+                        >
                     </li>
                 </ol>
             </TabsContent>
 
-            <TabsContent value="conceptos" class="space-y-4">
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <Card v-for="concept in concepts" :key="concept.title">
-                        <CardHeader>
-                            <CardTitle class="flex items-center gap-2 text-sm">
-                                <component
-                                    :is="concept.icon"
-                                    class="size-4 text-primary"
-                                />
+            <TabsContent value="conceptos">
+                <div
+                    class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+                >
+                    <div
+                        v-for="concept in concepts"
+                        :key="concept.title"
+                        class="lift flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
+                    >
+                        <IconTile :icon="concept.icon" :tone="concept.tone" />
+                        <div>
+                            <p class="font-medium text-foreground">
                                 {{ concept.title }}
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <p class="text-sm text-muted-foreground">
-                                {{ concept.body }}
                             </p>
-                        </CardContent>
-                    </Card>
+                            <p class="text-sm text-muted-foreground">
+                                {{ concept.text }}
+                            </p>
+                        </div>
+                    </div>
                 </div>
             </TabsContent>
 
-            <TabsContent value="tips" class="space-y-3">
-                <div class="grid gap-3 sm:grid-cols-2">
+            <TabsContent value="tips">
+                <div
+                    class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+                >
                     <div
                         v-for="tip in tips"
-                        :key="tip.module"
-                        class="flex gap-3 rounded-xl border border-border bg-card p-4"
+                        :key="tip.title"
+                        class="lift flex gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
                     >
-                        <component
-                            :is="tip.icon"
-                            class="mt-0.5 size-4 shrink-0 text-primary"
-                        />
-                        <div>
-                            <p class="text-sm font-medium text-foreground">
-                                {{ tip.module }}
+                        <IconTile :icon="tip.icon" :tone="tip.tone" />
+                        <div class="min-w-0">
+                            <p class="font-medium text-foreground">
+                                {{ tip.title }}
                             </p>
                             <p class="text-sm text-muted-foreground">
                                 {{ tip.text }}

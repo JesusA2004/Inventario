@@ -176,10 +176,11 @@ function toggle(id: number) {
 <template>
     <Head title="Consumibles" />
 
-    <div class="flex flex-col gap-6">
+    <div class="flex w-full flex-col gap-5 md:gap-6">
         <PageHeader
             title="Consumibles"
-            description="Existencias por almacén de artículos que se controlan por cantidad"
+            description="Existencias por almacén"
+            :count="consumibles.total"
             help-text="50 laptops son 50 activos, cada uno con su QR. 50 cajas de hojas son un solo consumible con 50 unidades en existencia."
         >
             <template #actions>
@@ -333,7 +334,7 @@ function toggle(id: number) {
 
         <template v-else>
             <div
-                class="overflow-x-auto rounded-lg border border-border bg-card"
+                class="overflow-x-auto rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
             >
                 <table class="w-full text-sm">
                     <thead

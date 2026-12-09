@@ -1,9 +1,25 @@
 <script setup lang="ts">
 import { Head, Link, router, setLayoutProps, useForm } from '@inertiajs/vue3';
-import { QrCode } from '@lucide/vue';
+import {
+    Boxes,
+    CircleCheck,
+    CircleDashed,
+    CircleX,
+    ClipboardCheck,
+    Flag,
+    MapPin,
+    PenLine,
+    QrCode,
+    TriangleAlert,
+    UserRound,
+} from '@lucide/vue';
+import type { LucideIcon } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import InputError from '@/components/InputError.vue';
+import PageHeader from '@/components/PageHeader.vue';
+import ProgressRing from '@/components/rondas/ProgressRing.vue';
 import StatCard from '@/components/StatCard.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
@@ -24,6 +40,8 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { statusColorClass } from '@/lib/statusColors';
+import { cn } from '@/lib/utils';
 
 type AuditItem = {
     id: number;
@@ -74,9 +92,50 @@ setLayoutProps({
     ],
 });
 
-const filter = ref<
-    'all' | 'pendiente' | 'encontrado' | 'no_encontrado' | 'diferencias'
->('all');
+type Filter =
+    'all' | 'pendiente' | 'encontrado' | 'no_encontrado' | 'diferencias';
+
+const filter = ref<Filter>('all');
+
+const isDifference = (i: AuditItem) =>
+    !['pendiente', 'encontrado'].includes(i.status.value);
+
+const filterOptions = computed<
+    Array<{ value: Filter; label: string; count: number }>
+>(() => {
+    const count = (fn: (i: AuditItem) => boolean) =>
+        props.items.filter(fn).length;
+
+    return [
+        { value: 'all', label: 'Todos', count: props.items.length },
+        {
+            value: 'pendiente',
+            label: 'Pendientes',
+            count: count((i) => i.status.value === 'pendiente'),
+        },
+        {
+            value: 'encontrado',
+            label: 'Encontrados',
+            count: count((i) => i.status.value === 'encontrado'),
+        },
+        {
+            value: 'no_encontrado',
+            label: 'No encontrados',
+            count: count((i) => i.status.value === 'no_encontrado'),
+        },
+        {
+            value: 'diferencias',
+            label: 'Con diferencias',
+            count: count(isDifference),
+        },
+    ];
+});
+
+const itemIcons: Record<string, LucideIcon> = {
+    pendiente: CircleDashed,
+    encontrado: CircleCheck,
+    no_encontrado: CircleX,
+};
 
 const filteredItems = computed(() => {
     if (filter.value === 'all') {
@@ -84,9 +143,7 @@ const filteredItems = computed(() => {
     }
 
     if (filter.value === 'diferencias') {
-        return props.items.filter(
-            (i) => !['pendiente', 'encontrado'].includes(i.status.value),
-        );
+        return props.items.filter(isDifference);
     }
 
     return props.items.filter((i) => i.status.value === filter.value);
@@ -136,114 +193,166 @@ function finishAudit() {
 <template>
     <Head :title="audit.name" />
 
-    <div class="flex flex-col gap-6">
-        <div
-            class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
-        >
-            <div>
+    <div class="flex w-full flex-col gap-6">
+        <PageHeader :title="audit.name">
+            <template v-if="audit.status.value === 'en_progreso'" #actions>
                 <div class="flex items-center gap-2">
-                    <h1
-                        class="text-2xl font-semibold tracking-tight text-foreground"
+                    <Button
+                        as-child
+                        class="h-11 flex-1 rounded-xl px-5 sm:flex-none"
                     >
-                        {{ audit.name }}
-                    </h1>
+                        <Link :href="`/escanear?audit_id=${audit.id}`">
+                            <QrCode />
+                            Escanear
+                        </Link>
+                    </Button>
+                    <Button
+                        variant="outline"
+                        class="h-11 rounded-xl"
+                        @click="finishConfirmOpen = true"
+                    >
+                        <Flag />
+                        Finalizar
+                    </Button>
+                </div>
+            </template>
+        </PageHeader>
+
+        <section
+            class="relative flex flex-col items-center gap-5 overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:flex-row sm:p-6"
+        >
+            <span
+                aria-hidden="true"
+                class="pointer-events-none absolute -top-16 -left-16 size-48 rounded-full bg-p-aqua opacity-70 blur-3xl"
+            />
+            <ProgressRing
+                :value="stats.total - stats.pending"
+                :max="stats.total"
+                :size="120"
+                class="relative"
+            />
+            <div class="relative flex min-w-0 flex-1 flex-col gap-3">
+                <div class="flex flex-wrap items-center gap-2">
                     <StatusBadge
                         :label="audit.status.label"
                         :color="audit.status.color"
                     />
-                </div>
-                <p class="text-sm text-muted-foreground">
-                    {{ audit.company }} · {{ audit.branch
-                    }}<span v-if="audit.department">
-                        · {{ audit.department }}</span
+                    <span
+                        class="inline-flex min-w-0 items-center gap-1 text-sm text-muted-foreground"
                     >
-                </p>
+                        <MapPin class="size-4 shrink-0" />
+                        <span class="truncate"
+                            >{{ audit.company }} · {{ audit.branch
+                            }}<span v-if="audit.department">
+                                · {{ audit.department }}</span
+                            ></span
+                        >
+                    </span>
+                </div>
+                <div class="grid w-full grid-cols-2 gap-3 lg:grid-cols-4">
+                    <StatCard
+                        title="Esperados"
+                        :value="stats.total"
+                        :icon="Boxes"
+                        tone="sky"
+                    />
+                    <StatCard
+                        title="Encontrados"
+                        :value="stats.found"
+                        :icon="CircleCheck"
+                        tone="mint"
+                    />
+                    <StatCard
+                        title="Faltantes"
+                        :value="stats.missing"
+                        :icon="CircleX"
+                        tone="rose"
+                    />
+                    <StatCard
+                        title="Diferencias"
+                        :value="stats.differences"
+                        :icon="TriangleAlert"
+                        tone="lemon"
+                    />
+                </div>
             </div>
-            <div
-                v-if="audit.status.value === 'en_progreso'"
-                class="flex items-center gap-2"
-            >
-                <Link :href="`/escanear?audit_id=${audit.id}`">
-                    <Button>
-                        <QrCode class="mr-1 size-4" />
-                        Escanear
-                    </Button>
-                </Link>
-                <Button variant="outline" @click="finishConfirmOpen = true"
-                    >Finalizar</Button
-                >
-            </div>
-        </div>
+        </section>
 
-        <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
-            <StatCard title="Esperados" :value="stats.total" />
-            <StatCard
-                title="Encontrados"
-                :value="stats.found"
-                tone="positive"
-            />
-            <StatCard
-                title="Faltantes"
-                :value="stats.missing"
-                tone="destructive"
-            />
-            <StatCard
-                title="Diferencias"
-                :value="stats.differences"
-                tone="warning"
-            />
-            <StatCard title="% revisado" :value="`${stats.percent}%`" />
-        </div>
-
-        <div class="flex flex-wrap gap-2">
-            <Button
-                v-for="option in [
-                    { value: 'all', label: 'Todos' },
-                    { value: 'pendiente', label: 'Pendientes' },
-                    { value: 'encontrado', label: 'Encontrados' },
-                    { value: 'no_encontrado', label: 'No encontrados' },
-                    { value: 'diferencias', label: 'Con diferencias' },
-                ]"
+        <div
+            class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+            role="radiogroup"
+            aria-label="Filtrar activos"
+        >
+            <button
+                v-for="option in filterOptions"
                 :key="option.value"
-                :variant="filter === option.value ? 'default' : 'outline'"
-                size="sm"
-                @click="filter = option.value as typeof filter"
+                type="button"
+                role="radio"
+                :aria-checked="filter === option.value"
+                :class="
+                    cn(
+                        'inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm transition-colors',
+                        filter === option.value
+                            ? 'border-transparent bg-p-aqua font-medium text-p-aqua-ink'
+                            : 'border-border bg-card text-muted-foreground hover:text-foreground',
+                    )
+                "
+                @click="filter = option.value"
             >
                 {{ option.label }}
-            </Button>
+                <span class="font-semibold tabular-nums">{{
+                    option.count
+                }}</span>
+            </button>
         </div>
 
-        <div class="space-y-2">
-            <div
+        <ul
+            v-if="filteredItems.length > 0"
+            class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+        >
+            <li
                 v-for="item in filteredItems"
                 :key="item.id"
-                class="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-3"
+                class="lift flex items-center gap-3 rounded-2xl border border-border bg-card p-3 shadow-[var(--shadow-soft)]"
             >
-                <div class="min-w-0">
+                <span
+                    :class="
+                        cn(
+                            'icon-tile grid size-10 shrink-0 place-items-center rounded-xl',
+                            statusColorClass(item.status.color),
+                        )
+                    "
+                    aria-hidden="true"
+                >
+                    <component
+                        :is="itemIcons[item.status.value] ?? TriangleAlert"
+                        class="size-5"
+                    />
+                </span>
+                <div class="min-w-0 flex-1">
                     <p class="truncate font-medium text-foreground">
                         {{ item.asset.name }}
                     </p>
-                    <p class="font-mono text-xs text-muted-foreground">
-                        {{ item.asset.internal_code }}
+                    <p
+                        class="flex items-center gap-2 truncate text-xs text-muted-foreground"
+                    >
+                        <span class="font-mono">{{
+                            item.asset.internal_code
+                        }}</span>
+                        <span>· {{ item.status.label }}</span>
                     </p>
                 </div>
-                <div class="flex items-center gap-2">
-                    <StatusBadge
-                        :label="item.status.label"
-                        :color="item.status.color"
-                    />
-                    <Button variant="ghost" size="sm" @click="openMark(item)"
-                        >Marcar</Button
-                    >
-                </div>
-            </div>
-            <p
-                v-if="filteredItems.length === 0"
-                class="py-8 text-center text-sm text-muted-foreground"
-            >
-                No hay activos en este filtro.
-            </p>
-        </div>
+                <Button
+                    variant="ghost"
+                    class="h-11 shrink-0 rounded-xl px-3"
+                    @click="openMark(item)"
+                >
+                    <PenLine />
+                    Marcar
+                </Button>
+            </li>
+        </ul>
+        <EmptyState v-else :icon="ClipboardCheck" title="Nada en este filtro" />
     </div>
 
     <Dialog
@@ -257,17 +366,18 @@ function finishAudit() {
             <form class="space-y-4" @submit.prevent="submitMark">
                 <div
                     v-if="markDialogItem"
-                    class="rounded-lg border border-border bg-muted/50 p-3 text-xs text-muted-foreground"
+                    class="space-y-1.5 rounded-xl bg-p-aqua/60 p-3 text-xs"
                 >
-                    <p>
-                        Esperado: {{ markDialogItem.asset.expected_branch }} ·
+                    <p class="flex items-center gap-2">
+                        <MapPin class="size-3.5 shrink-0 text-p-aqua-ink" />
+                        {{ markDialogItem.asset.expected_branch }} ·
                         {{
                             markDialogItem.asset.expected_department ??
                             'sin área'
                         }}
                     </p>
-                    <p>
-                        Responsable esperado:
+                    <p class="flex items-center gap-2">
+                        <UserRound class="size-3.5 shrink-0 text-p-aqua-ink" />
                         {{
                             markDialogItem.asset.expected_responsible ??
                             'sin asignar'
@@ -295,7 +405,7 @@ function finishAudit() {
                     <InputError :message="markForm.errors.status" />
                 </div>
                 <div class="grid gap-2">
-                    <Label for="mark-comment">Comentario (opcional)</Label>
+                    <Label for="mark-comment">Comentario</Label>
                     <Textarea
                         id="mark-comment"
                         v-model="markForm.comment"
@@ -304,7 +414,11 @@ function finishAudit() {
                     <InputError :message="markForm.errors.comment" />
                 </div>
                 <DialogFooter>
-                    <Button type="submit" :disabled="markForm.processing">
+                    <Button
+                        type="submit"
+                        class="h-11 rounded-xl"
+                        :disabled="markForm.processing"
+                    >
                         <Spinner v-if="markForm.processing" class="mr-1" />
                         Guardar
                     </Button>

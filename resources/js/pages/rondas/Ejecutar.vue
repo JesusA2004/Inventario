@@ -3,11 +3,19 @@ import { Head, Link, router, setLayoutProps } from '@inertiajs/vue3';
 import {
     Camera,
     ChevronLeft,
+    CircleCheck,
+    CircleSlash,
     Flag,
+    Hourglass,
     Keyboard,
+    LocateFixed,
     MapPin,
+    MapPinned,
     MapPinOff,
+    PartyPopper,
+    QrCode,
     RefreshCw,
+    Route as RouteIcon,
     Volume2,
     VolumeX,
 } from '@lucide/vue';
@@ -22,6 +30,7 @@ import {
     watch,
 } from 'vue';
 import { toast } from 'vue-sonner';
+import IconTile from '@/components/IconTile.vue';
 import {
     beep,
     scanKey,
@@ -592,12 +601,21 @@ const flashRing: Record<FeedbackKind, string> = {
 };
 
 const resultadoText: Record<string, string> = {
-    green: 'text-emerald-700 dark:text-emerald-400',
-    blue: 'text-sky-700 dark:text-sky-400',
-    red: 'text-red-700 dark:text-red-400',
-    amber: 'text-amber-700 dark:text-amber-400',
+    green: 'text-p-mint-ink',
+    blue: 'text-p-sky-ink',
+    red: 'text-p-rose-ink',
+    amber: 'text-p-lemon-ink',
     slate: 'text-muted-foreground',
     gray: 'text-muted-foreground',
+};
+
+/** Color del botón de condición elegido (bueno, regular, dañado…). */
+const condicionTone: Record<string, string> = {
+    green: 'border-transparent bg-p-mint text-p-mint-ink',
+    blue: 'border-transparent bg-p-sky text-p-sky-ink',
+    amber: 'border-transparent bg-p-lemon text-p-lemon-ink',
+    orange: 'border-transparent bg-p-peach text-p-peach-ink',
+    red: 'border-transparent bg-p-rose text-p-rose-ink',
 };
 </script>
 
@@ -605,11 +623,11 @@ const resultadoText: Record<string, string> = {
     <Head :title="`Ronda ${ronda.folio}`" />
 
     <div
-        class="fixed inset-0 z-40 flex flex-col bg-background lg:static lg:z-auto lg:mx-auto lg:w-full lg:max-w-6xl"
+        class="fixed inset-0 z-40 flex flex-col bg-background lg:static lg:z-auto lg:w-full lg:bg-transparent"
     >
         <!-- Barra superior -->
         <header
-            class="flex shrink-0 items-center gap-1 border-b border-border px-1 pt-[env(safe-area-inset-top)] lg:mb-4 lg:rounded-lg lg:border lg:px-2"
+            class="flex shrink-0 items-center gap-1 border-b border-border bg-card px-1 pt-[env(safe-area-inset-top)] lg:mb-5 lg:rounded-2xl lg:border lg:px-2 lg:shadow-[var(--shadow-soft)]"
         >
             <Button
                 variant="ghost"
@@ -622,6 +640,12 @@ const resultadoText: Record<string, string> = {
                     <ChevronLeft class="size-5" />
                 </Link>
             </Button>
+            <IconTile
+                :icon="RouteIcon"
+                tone="lemon"
+                size="sm"
+                class="mr-1.5 hidden sm:grid"
+            />
             <div class="min-w-0 flex-1 py-2">
                 <p class="truncate text-sm leading-tight font-semibold">
                     {{ ronda.branch
@@ -632,7 +656,9 @@ const resultadoText: Record<string, string> = {
                 <p class="truncate text-xs text-muted-foreground">
                     <span class="font-mono">{{ ronda.folio }}</span> ·
                     {{ estado.label }}
-                    <span v-if="ronda.fuera_de_plazo"> · fuera de plazo</span>
+                    <span v-if="ronda.fuera_de_plazo" class="text-p-peach-ink">
+                        · fuera de plazo</span
+                    >
                 </p>
             </div>
             <Button
@@ -658,7 +684,7 @@ const resultadoText: Record<string, string> = {
                 "
                 @click="geoOn = !geoOn"
             >
-                <MapPin v-if="geoOn" class="size-5 text-primary" />
+                <MapPin v-if="geoOn" class="size-5 text-p-mint-ink" />
                 <MapPinOff v-else class="size-5 text-muted-foreground" />
             </Button>
         </header>
@@ -668,14 +694,14 @@ const resultadoText: Record<string, string> = {
             class="min-h-0 flex-1 overflow-y-auto overscroll-contain lg:overflow-visible"
         >
             <div
-                class="lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-6"
+                class="lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-6 2xl:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]"
             >
                 <div class="space-y-3 lg:sticky lg:top-4">
                     <!-- Cámara -->
                     <div
                         :class="
                             cn(
-                                'relative overflow-hidden bg-black ring-0 transition-shadow ring-inset motion-reduce:transition-none lg:rounded-lg',
+                                'relative overflow-hidden bg-black ring-0 transition-shadow ring-inset motion-reduce:transition-none lg:rounded-2xl',
                                 flash && ['ring-8', flashRing[flash]],
                             )
                         "
@@ -751,7 +777,7 @@ const resultadoText: Record<string, string> = {
                         </div>
                     </div>
 
-                    <div class="space-y-3 px-3 lg:px-0">
+                    <div class="space-y-3 px-3 pt-1 lg:px-0">
                         <!-- Progreso -->
                         <div class="flex items-center gap-4">
                             <ProgressRing
@@ -760,38 +786,66 @@ const resultadoText: Record<string, string> = {
                                 :size="96"
                                 :stroke="8"
                             />
-                            <dl
-                                class="grid flex-1 grid-cols-2 gap-x-3 gap-y-2 text-sm"
-                            >
-                                <div>
-                                    <dt class="text-xs text-muted-foreground">
+                            <dl class="grid flex-1 grid-cols-2 gap-2 text-sm">
+                                <div
+                                    class="rounded-xl bg-p-lemon/70 px-2.5 py-1.5"
+                                >
+                                    <dt
+                                        class="flex items-center gap-1 text-xs text-p-lemon-ink"
+                                    >
+                                        <Hourglass class="size-3.5" />
                                         Pendientes
                                     </dt>
-                                    <dd class="font-semibold tabular-nums">
+                                    <dd
+                                        class="text-lg leading-tight font-semibold tabular-nums"
+                                    >
                                         {{ totales.pendientes }}
                                     </dd>
                                 </div>
-                                <div>
-                                    <dt class="text-xs text-muted-foreground">
+                                <div
+                                    class="rounded-xl bg-p-sky/70 px-2.5 py-1.5"
+                                >
+                                    <dt
+                                        class="flex items-center gap-1 text-xs text-p-sky-ink"
+                                    >
+                                        <MapPinned class="size-3.5" />
                                         Fuera de ruta
                                     </dt>
-                                    <dd class="font-semibold tabular-nums">
+                                    <dd
+                                        class="text-lg leading-tight font-semibold tabular-nums"
+                                    >
                                         {{ totales.fuera_de_ruta }}
                                     </dd>
                                 </div>
-                                <div>
-                                    <dt class="text-xs text-muted-foreground">
-                                        No localizados
+                                <div
+                                    class="rounded-xl bg-p-rose/70 px-2.5 py-1.5"
+                                >
+                                    <dt
+                                        class="flex items-center gap-1 truncate text-xs text-p-rose-ink"
+                                    >
+                                        <CircleSlash
+                                            class="size-3.5 shrink-0"
+                                        />
+                                        No están
                                     </dt>
-                                    <dd class="font-semibold tabular-nums">
+                                    <dd
+                                        class="text-lg leading-tight font-semibold tabular-nums"
+                                    >
                                         {{ totales.no_localizados }}
                                     </dd>
                                 </div>
-                                <div>
-                                    <dt class="text-xs text-muted-foreground">
-                                        Ubicación
+                                <div
+                                    class="rounded-xl bg-p-mint/70 px-2.5 py-1.5"
+                                >
+                                    <dt
+                                        class="flex items-center gap-1 text-xs text-p-mint-ink"
+                                    >
+                                        <LocateFixed class="size-3.5" />
+                                        GPS
                                     </dt>
-                                    <dd class="truncate text-xs">
+                                    <dd
+                                        class="truncate pt-1 text-xs font-medium"
+                                    >
                                         <template v-if="!geoOn"
                                             >Desactivada</template
                                         >
@@ -816,16 +870,16 @@ const resultadoText: Record<string, string> = {
                         />
                         <p
                             v-else
-                            class="rounded-lg border border-dashed border-border p-3 text-center text-sm text-muted-foreground"
+                            class="flex items-center gap-3 rounded-2xl border border-dashed border-border p-3 text-sm text-muted-foreground"
                         >
-                            Apunta la cámara al QR de cada activo. Las lecturas
-                            se guardan solas.
+                            <IconTile :icon="QrCode" tone="lemon" size="sm" />
+                            Apunta al QR; se guarda solo.
                         </p>
 
                         <!-- Condición (opcional) -->
                         <div
                             v-if="condicionTarget"
-                            class="space-y-2 rounded-lg border border-border bg-card p-3"
+                            class="space-y-2 rounded-2xl border border-border bg-card p-3 shadow-[var(--shadow-soft)]"
                         >
                             <div
                                 class="flex items-center justify-between gap-2"
@@ -840,7 +894,7 @@ const resultadoText: Record<string, string> = {
                                 </p>
                                 <button
                                     type="button"
-                                    class="h-8 px-1 text-xs text-muted-foreground underline-offset-2 hover:underline"
+                                    class="h-11 px-2 text-xs text-muted-foreground underline-offset-2 hover:underline"
                                     @click="condicionTarget = null"
                                 >
                                     Omitir
@@ -860,10 +914,11 @@ const resultadoText: Record<string, string> = {
                                     :disabled="savingCondicion"
                                     :class="
                                         cn(
-                                            'h-12 rounded-md border text-sm font-medium transition-colors disabled:opacity-60',
+                                            'h-12 rounded-xl border text-sm font-medium transition-colors disabled:opacity-60',
                                             condicionSel === c.value
-                                                ? 'border-primary bg-accent text-accent-foreground'
-                                                : 'border-border bg-background hover:bg-accent/50',
+                                                ? (condicionTone[c.color] ??
+                                                      'border-primary bg-accent text-accent-foreground')
+                                                : 'border-border bg-background hover:bg-muted',
                                         )
                                     "
                                     @click="guardarCondicion(c.value)"
@@ -880,7 +935,7 @@ const resultadoText: Record<string, string> = {
                                     aria-label="Descripción del daño"
                                 />
                                 <Button
-                                    class="h-11 w-full"
+                                    class="h-11 w-full rounded-xl"
                                     :disabled="
                                         savingCondicion ||
                                         !condicionComentario.trim()
@@ -903,7 +958,7 @@ const resultadoText: Record<string, string> = {
 
                 <!-- Listas -->
                 <section
-                    class="mt-4 border-t border-border lg:mt-0 lg:rounded-lg lg:border"
+                    class="mt-4 overflow-hidden border-t border-border bg-card lg:mt-0 lg:rounded-2xl lg:border lg:shadow-[var(--shadow-soft)]"
                 >
                     <div
                         class="flex border-b border-border"
@@ -934,10 +989,10 @@ const resultadoText: Record<string, string> = {
                             :aria-selected="tab === t.key"
                             :class="
                                 cn(
-                                    '-mb-px flex h-12 flex-1 items-center justify-center gap-1.5 border-b-2 text-sm',
+                                    '-mb-px flex h-12 flex-1 items-center justify-center gap-1.5 border-b-2 text-sm transition-colors',
                                     tab === t.key
-                                        ? 'border-primary font-medium text-foreground'
-                                        : 'border-transparent text-muted-foreground',
+                                        ? 'border-p-lemon-ink font-medium text-foreground'
+                                        : 'border-transparent text-muted-foreground hover:text-foreground',
                                 )
                             "
                             @click="tab = t.key"
@@ -945,19 +1000,32 @@ const resultadoText: Record<string, string> = {
                             {{ t.label }}
                             <span
                                 v-if="t.count !== null"
-                                class="rounded-full bg-muted px-1.5 text-xs tabular-nums"
+                                :class="
+                                    cn(
+                                        'rounded-full px-2 text-xs tabular-nums',
+                                        tab === t.key
+                                            ? 'bg-p-lemon text-p-lemon-ink'
+                                            : 'bg-muted',
+                                    )
+                                "
                                 >{{ t.count }}</span
                             >
                         </button>
                     </div>
 
                     <div v-if="tab === 'pendientes'">
-                        <p
+                        <div
                             v-if="pendientes.length === 0"
-                            class="p-6 text-center text-sm text-muted-foreground"
+                            class="flex flex-col items-center gap-2 p-8 text-sm text-muted-foreground"
                         >
-                            No quedan activos pendientes.
-                        </p>
+                            <IconTile
+                                :icon="PartyPopper"
+                                tone="mint"
+                                size="lg"
+                                class="tile-pop"
+                            />
+                            No quedan pendientes
+                        </div>
                         <PendientesList
                             v-else
                             :activos="pendientes"
@@ -972,15 +1040,20 @@ const resultadoText: Record<string, string> = {
                     >
                         <li
                             v-if="registrados.length === 0"
-                            class="p-6 text-center text-sm text-muted-foreground"
+                            class="p-8 text-center text-sm text-muted-foreground"
                         >
-                            Todavía no hay activos registrados.
+                            Aún no hay registrados
                         </li>
                         <li
                             v-for="a in registrados"
                             :key="a.id"
                             class="flex items-center gap-3 px-3 py-2.5"
                         >
+                            <IconTile
+                                :icon="CircleCheck"
+                                tone="mint"
+                                size="sm"
+                            />
                             <div class="min-w-0 flex-1">
                                 <p class="truncate text-sm">
                                     <span class="font-mono text-xs">{{
@@ -1008,9 +1081,9 @@ const resultadoText: Record<string, string> = {
                     <ol v-else class="divide-y divide-border">
                         <li
                             v-if="recientes.length === 0"
-                            class="p-6 text-center text-sm text-muted-foreground"
+                            class="p-8 text-center text-sm text-muted-foreground"
                         >
-                            Sin lecturas todavía.
+                            Sin lecturas todavía
                         </li>
                         <li
                             v-for="e in recientes"
@@ -1062,17 +1135,17 @@ const resultadoText: Record<string, string> = {
 
         <!-- Acciones -->
         <footer
-            class="flex shrink-0 gap-2 border-t border-border bg-background px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:mt-4 lg:rounded-lg lg:border lg:pb-2"
+            class="flex shrink-0 gap-2 border-t border-border bg-card px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:mt-5 lg:rounded-2xl lg:border lg:pb-2 lg:shadow-[var(--shadow-soft)]"
         >
             <Button
                 variant="outline"
-                class="h-12 flex-1"
+                class="h-12 flex-1 rounded-xl"
                 @click="searchOpen = true"
             >
                 <Keyboard />
-                Buscar por código
+                Por código
             </Button>
-            <Button class="h-12 flex-1" @click="terminarOpen = true">
+            <Button class="h-12 flex-1 rounded-xl" @click="terminarOpen = true">
                 <Flag />
                 Terminar ronda
             </Button>
@@ -1081,12 +1154,11 @@ const resultadoText: Record<string, string> = {
 
     <!-- Búsqueda manual -->
     <Sheet v-model:open="searchOpen">
-        <SheetContent side="bottom" class="max-h-[85dvh] gap-0 rounded-t-xl">
+        <SheetContent side="bottom" class="max-h-[85dvh] gap-0 rounded-t-3xl">
             <SheetHeader>
                 <SheetTitle>Registrar por código</SheetTitle>
                 <SheetDescription>
-                    Para etiquetas dañadas o ilegibles. Escribe el código
-                    interno o el nombre del activo.
+                    Código interno o nombre, si la etiqueta no se lee.
                 </SheetDescription>
             </SheetHeader>
             <form
@@ -1112,12 +1184,12 @@ const resultadoText: Record<string, string> = {
                 </div>
                 <ul
                     v-if="sugerencias.length > 0"
-                    class="max-h-72 divide-y divide-border overflow-y-auto rounded-md border border-border"
+                    class="max-h-72 divide-y divide-border overflow-y-auto rounded-2xl border border-border"
                 >
                     <li v-for="s in sugerencias" :key="s.id">
                         <button
                             type="button"
-                            class="flex min-h-12 w-full items-center gap-3 px-3 py-2 text-left hover:bg-accent/50"
+                            class="flex min-h-12 w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-p-lemon/50"
                             @click="registrarManual(s.asset!.public_id)"
                         >
                             <div class="min-w-0 flex-1">
@@ -1217,22 +1289,20 @@ const resultadoText: Record<string, string> = {
                     Ya no se podrán registrar lecturas en {{ ronda.folio }}.
                 </AlertDialogDescription>
             </AlertDialogHeader>
-            <dl
-                class="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border text-sm"
-            >
-                <div class="bg-background p-3">
+            <dl class="grid grid-cols-2 gap-2 text-sm">
+                <div class="rounded-xl bg-p-mint p-3">
                     <dt class="text-xs text-muted-foreground">Localizados</dt>
                     <dd class="text-lg font-semibold tabular-nums">
                         {{ totales.escaneados }} / {{ totales.esperados }}
                     </dd>
                 </div>
-                <div class="bg-background p-3">
+                <div class="rounded-xl bg-p-sky p-3">
                     <dt class="text-xs text-muted-foreground">Fuera de ruta</dt>
                     <dd class="text-lg font-semibold tabular-nums">
                         {{ totales.fuera_de_ruta }}
                     </dd>
                 </div>
-                <div class="col-span-2 bg-background p-3">
+                <div class="col-span-2 rounded-xl bg-p-rose/60 p-3">
                     <dt class="text-xs text-muted-foreground">
                         Quedarán como no localizados
                     </dt>
@@ -1241,7 +1311,7 @@ const resultadoText: Record<string, string> = {
                             cn(
                                 'text-lg font-semibold tabular-nums',
                                 totales.pendientes + totales.no_localizados >
-                                    0 && 'text-destructive',
+                                    0 && 'text-p-rose-ink',
                             )
                         "
                     >

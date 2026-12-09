@@ -1,9 +1,18 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { Check, Loader2 } from '@lucide/vue';
+import {
+    Boxes,
+    CalendarClock,
+    Check,
+    Loader2,
+    MapPin,
+    NotebookPen,
+} from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import Combobox from '@/components/Combobox.vue';
 import DatePicker from '@/components/DatePicker.vue';
+import HelpTip from '@/components/HelpTip.vue';
+import IconTile from '@/components/IconTile.vue';
 import InputError from '@/components/InputError.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { formatFecha } from '@/components/rondas/format';
@@ -204,19 +213,26 @@ function submit() {
 <template>
     <Head title="Programar ronda" />
 
-    <div class="flex w-full max-w-5xl flex-col gap-6">
+    <div class="flex w-full flex-col gap-6">
         <PageHeader
             title="Programar ronda"
-            description="Define dónde, quién y cuándo. Los activos esperados se fijan al guardar."
+            description="Dónde, quién y cuándo"
+            help-text="Los activos esperados se fijan al guardar."
         />
 
         <form
-            class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]"
+            class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]"
             @submit.prevent="submit"
         >
-            <div class="space-y-6">
-                <fieldset class="space-y-4">
-                    <legend class="mb-3 text-sm font-semibold">Alcance</legend>
+            <div class="grid gap-5 lg:grid-cols-2">
+                <fieldset
+                    class="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5"
+                >
+                    <legend class="sr-only">Alcance</legend>
+                    <h2 class="flex items-center gap-2.5 font-semibold">
+                        <IconTile :icon="MapPin" tone="lemon" size="sm" />
+                        Alcance
+                    </h2>
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div class="grid gap-2">
                             <Label>Empresa</Label>
@@ -264,12 +280,13 @@ function submit() {
                     </div>
 
                     <div v-if="assetTypes.length > 0" class="grid gap-2">
-                        <Label id="tipos-label"
+                        <Label
+                            id="tipos-label"
+                            class="flex items-center gap-1.5"
                             >Tipos de activo
-                            <span class="font-normal text-muted-foreground"
-                                >(opcional, todos si no eliges ninguno)</span
-                            ></Label
-                        >
+                            <HelpTip
+                                text="Opcional. Si no eliges ninguno, entran todos."
+                        /></Label>
                         <div
                             class="flex flex-wrap gap-1.5"
                             role="group"
@@ -284,10 +301,10 @@ function submit() {
                                 "
                                 :class="
                                     cn(
-                                        'inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-sm transition-colors',
+                                        'inline-flex h-9 items-center gap-1 rounded-full border px-3 text-sm transition-colors',
                                         form.asset_type_ids.includes(t.id)
-                                            ? 'border-primary bg-accent text-accent-foreground'
-                                            : 'border-border bg-background text-muted-foreground hover:text-foreground',
+                                            ? 'border-transparent bg-p-lemon font-medium text-p-lemon-ink'
+                                            : 'border-border bg-background text-muted-foreground hover:bg-p-lemon/40 hover:text-foreground',
                                     )
                                 "
                                 @click="toggleType(t.id)"
@@ -303,9 +320,14 @@ function submit() {
                     </div>
                 </fieldset>
 
-                <fieldset class="space-y-4 border-t border-border pt-6">
+                <fieldset
+                    class="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5"
+                >
                     <legend class="sr-only">Responsable y fechas</legend>
-                    <h3 class="text-sm font-semibold">Responsable y fechas</h3>
+                    <h2 class="flex items-center gap-2.5 font-semibold">
+                        <IconTile :icon="CalendarClock" tone="sky" size="sm" />
+                        Quién y cuándo
+                    </h2>
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div class="grid gap-2 sm:col-span-2">
                             <Label>Responsable</Label>
@@ -329,7 +351,7 @@ function submit() {
                             />
                         </div>
                         <div class="grid gap-2">
-                            <Label for="hora">Hora de inicio (opcional)</Label>
+                            <Label for="hora">Hora de inicio</Label>
                             <Input
                                 id="hora"
                                 v-model="form.hora_inicio_programada"
@@ -340,7 +362,7 @@ function submit() {
                             />
                         </div>
                         <div class="grid gap-2">
-                            <Label>Fecha límite (opcional)</Label>
+                            <Label>Fecha límite</Label>
                             <DatePicker
                                 v-model="form.fecha_limite"
                                 placeholder="El mismo día"
@@ -353,7 +375,7 @@ function submit() {
                     <div class="grid gap-2">
                         <Label id="recurrencia-label">Repetición</Label>
                         <div
-                            class="inline-flex w-fit flex-wrap rounded-md border border-border bg-muted/50 p-0.5"
+                            class="inline-flex w-fit max-w-full flex-wrap rounded-xl bg-muted/60 p-1"
                             role="radiogroup"
                             aria-labelledby="recurrencia-label"
                         >
@@ -365,7 +387,7 @@ function submit() {
                                 :aria-checked="form.recurrencia === r.value"
                                 :class="
                                     cn(
-                                        'h-8 rounded px-3 text-sm',
+                                        'h-9 rounded-lg px-3 text-sm transition-colors',
                                         form.recurrencia === r.value
                                             ? 'bg-background font-medium shadow-xs'
                                             : 'text-muted-foreground hover:text-foreground',
@@ -386,41 +408,49 @@ function submit() {
                     </div>
                 </fieldset>
 
-                <fieldset class="space-y-4 border-t border-border pt-6">
+                <fieldset
+                    class="grid gap-4 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5 lg:col-span-2 lg:grid-cols-2"
+                >
                     <legend class="sr-only">Detalles</legend>
-                    <div class="grid gap-2">
-                        <Label for="nombre">Nombre (opcional)</Label>
+                    <h2
+                        class="flex items-center gap-2.5 font-semibold lg:col-span-2"
+                    >
+                        <IconTile :icon="NotebookPen" tone="peach" size="sm" />
+                        Detalles
+                    </h2>
+                    <div class="grid content-start gap-2">
+                        <Label for="nombre">Nombre</Label>
                         <Input
                             id="nombre"
                             v-model="form.nombre"
-                            placeholder="Se genera con la sucursal y la fecha si lo dejas vacío"
+                            placeholder="Automático: sucursal y fecha"
                             maxlength="255"
                         />
                         <InputError :message="form.errors.nombre" />
                     </div>
                     <div class="grid gap-2">
-                        <Label for="notas"
-                            >Instrucciones para el responsable (opcional)</Label
-                        >
+                        <Label for="notas">Instrucciones</Label>
                         <Textarea
                             id="notas"
                             v-model="form.notas"
                             rows="3"
                             maxlength="2000"
-                            placeholder="Ejemplo: empezar por almacén, pedir acceso a dirección"
+                            placeholder="Ej.: empezar por almacén"
                         />
                         <InputError :message="form.errors.notas" />
                     </div>
                 </fieldset>
 
-                <div
-                    class="flex items-center gap-2 border-t border-border pt-6"
-                >
-                    <Button type="submit" :disabled="!canSubmit">
+                <div class="flex items-center gap-2 lg:col-span-2">
+                    <Button
+                        type="submit"
+                        :disabled="!canSubmit"
+                        class="h-11 flex-1 rounded-xl px-6 sm:flex-none"
+                    >
                         <Spinner v-if="form.processing" />
                         Programar ronda
                     </Button>
-                    <Button variant="ghost" as-child>
+                    <Button variant="ghost" as-child class="h-11 rounded-xl">
                         <Link href="/rondas">Cancelar</Link>
                     </Button>
                 </div>
@@ -428,17 +458,27 @@ function submit() {
 
             <!-- Conteo en vivo -->
             <aside
-                class="h-fit rounded-lg border border-border bg-card p-4 lg:sticky lg:top-4"
+                class="relative h-fit overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5 xl:sticky xl:top-4"
                 aria-live="polite"
             >
-                <p
-                    class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
-                >
-                    Activos esperados
-                </p>
-                <div class="mt-1 flex items-baseline gap-2">
+                <span
+                    aria-hidden="true"
+                    class="pointer-events-none absolute -top-10 -right-10 size-28 rounded-full bg-p-lemon opacity-80 blur-2xl"
+                />
+                <div class="relative flex items-center gap-3">
+                    <IconTile :icon="Boxes" tone="lemon" />
+                    <p
+                        class="flex items-center gap-1.5 text-sm text-muted-foreground"
+                    >
+                        Activos esperados
+                        <HelpTip
+                            text="Solo cuentan activos en inventario que no estén dados de baja."
+                        />
+                    </p>
+                </div>
+                <div class="relative mt-3 flex items-baseline gap-2">
                     <span
-                        class="text-3xl font-semibold tracking-tight tabular-nums"
+                        class="text-4xl font-semibold tracking-tight text-p-lemon-ink tabular-nums"
                         >{{ conteo ? conteo.total : '—' }}</span
                     >
                     <Loader2
@@ -449,21 +489,20 @@ function submit() {
                 </div>
                 <p
                     v-if="!form.company_id || !form.branch_id"
-                    class="mt-2 text-xs text-muted-foreground"
+                    class="relative mt-2 text-xs text-muted-foreground"
                 >
-                    Elige empresa y sucursal para calcular cuántos activos
-                    tendrá la ronda.
+                    Elige empresa y sucursal.
                 </p>
                 <p
                     v-else-if="conteo && conteo.total === 0"
-                    class="mt-2 text-xs text-amber-700 dark:text-amber-400"
+                    class="relative mt-2 text-xs text-p-peach-ink"
                 >
-                    No hay activos en inventario con este alcance. La ronda solo
-                    registrará lo que se encuentre.
+                    Sin activos con este alcance; solo se registrará lo que se
+                    encuentre.
                 </p>
                 <ul
                     v-else-if="conteo && conteo.por_area.length > 0"
-                    class="mt-3 space-y-1.5 border-t border-border pt-3"
+                    class="relative mt-3 grid gap-1.5 border-t border-border pt-3 sm:grid-cols-2 xl:grid-cols-1"
                 >
                     <li
                         v-for="a in conteo.por_area"
@@ -476,10 +515,6 @@ function submit() {
                         <span class="tabular-nums">{{ a.total }}</span>
                     </li>
                 </ul>
-                <p class="mt-3 text-xs text-muted-foreground">
-                    Solo cuentan activos en inventario que no estén dados de
-                    baja.
-                </p>
             </aside>
         </form>
     </div>

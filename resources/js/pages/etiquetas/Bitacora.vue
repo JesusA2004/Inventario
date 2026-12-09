@@ -1,9 +1,20 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
-import { History, Printer, RotateCcw } from '@lucide/vue';
+import {
+    CalendarDays,
+    FileCode2,
+    FileText,
+    History,
+    Image as ImageIcon,
+    Printer,
+    RotateCcw,
+    UserRound,
+} from '@lucide/vue';
+import type { LucideIcon } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import EmptyState from '@/components/EmptyState.vue';
 import FilterBar from '@/components/FilterBar.vue';
+import IconTile from '@/components/IconTile.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Pager from '@/components/Pager.vue';
 import { Button } from '@/components/ui/button';
@@ -14,6 +25,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import type { Tone } from '@/lib/tones';
 import type { Paginated } from '@/types/assets';
 
 type Impresion = {
@@ -56,6 +68,16 @@ const FORMATOS: Record<Impresion['formato'], string> = {
     pdf: 'PDF',
     svg: 'SVG',
     zpl: 'ZPL',
+};
+
+const FORMATO_STYLE: Record<
+    Impresion['formato'],
+    { icon: LucideIcon; tone: Tone }
+> = {
+    html: { icon: Printer, tone: 'sky' },
+    pdf: { icon: FileText, tone: 'rose' },
+    svg: { icon: ImageIcon, tone: 'lilac' },
+    zpl: { icon: FileCode2, tone: 'peach' },
 };
 
 const search = ref(props.filters.q ?? '');
@@ -127,17 +149,18 @@ function when(value: string | null): { date: string; time: string } {
 <template>
     <Head title="Bitácora de impresiones" />
 
-    <div class="flex flex-col gap-6">
+    <div class="flex w-full flex-col gap-6">
         <PageHeader
             title="Bitácora de impresiones"
-            description="Quién imprimió qué etiquetas, con qué plantilla y cuándo"
+            description="Quién imprimió qué y cuándo"
             help-text="Cada impresión guarda una copia del diseño usado: al reimprimir se obtiene exactamente la misma etiqueta aunque la plantilla haya cambiado después."
+            :icon="History"
+            :count="impresiones.total"
         >
             <template #actions>
-                <Button as-child>
+                <Button as-child class="h-11 rounded-xl px-5">
                     <Link href="/etiquetas"
-                        ><Printer class="size-4" /> Ir al centro de
-                        impresión</Link
+                        ><Printer class="size-4" /> Imprimir etiquetas</Link
                     >
                 </Button>
             </template>
@@ -145,7 +168,7 @@ function when(value: string | null): { date: string; time: string } {
 
         <FilterBar
             :search="search"
-            search-placeholder="Buscar por código de activo o motivo…"
+            search-placeholder="Código de activo o motivo"
             :active-filters-count="activeFilters"
             @update:search="
                 (v: string) => {
@@ -188,155 +211,126 @@ function when(value: string | null): { date: string; time: string } {
         <EmptyState
             v-if="impresiones.data.length === 0"
             :icon="History"
-            title="Sin impresiones registradas"
-            description="Aquí aparecerá cada impresión, PDF o exportación de etiquetas."
+            title="Sin impresiones"
+            description="Aquí aparecerá cada impresión o descarga."
         />
 
-        <div
+        <ul
             v-else
-            class="overflow-x-auto rounded-xl border border-border bg-card"
+            class="grid gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
         >
-            <table class="w-full min-w-[860px] text-sm">
-                <thead
-                    class="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground"
-                >
-                    <tr>
-                        <th scope="col" class="px-4 py-2.5 font-medium">
-                            Fecha
-                        </th>
-                        <th scope="col" class="px-4 py-2.5 font-medium">
-                            Plantilla
-                        </th>
-                        <th scope="col" class="px-4 py-2.5 font-medium">
-                            Activos
-                        </th>
-                        <th
-                            scope="col"
-                            class="px-4 py-2.5 text-right font-medium"
+            <li
+                v-for="i in impresiones.data"
+                :key="i.id"
+                class="lift flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
+            >
+                <div class="flex items-start gap-3">
+                    <IconTile
+                        :icon="FORMATO_STYLE[i.formato].icon"
+                        :tone="FORMATO_STYLE[i.formato].tone"
+                    />
+                    <div class="min-w-0 flex-1">
+                        <p
+                            class="truncate font-medium text-foreground"
+                            :class="i.plantilla_eliminada ? 'italic' : ''"
                         >
-                            Etiquetas
-                        </th>
-                        <th scope="col" class="px-4 py-2.5 font-medium">
-                            Detalle
-                        </th>
-                        <th scope="col" class="px-4 py-2.5">
-                            <span class="sr-only">Acciones</span>
-                        </th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr
-                        v-for="i in impresiones.data"
-                        :key="i.id"
-                        class="border-b border-border align-top last:border-b-0"
-                    >
-                        <td class="px-4 py-3 whitespace-nowrap">
-                            <p class="text-foreground">
-                                {{ when(i.created_at).date }}
-                            </p>
-                            <p class="text-xs text-muted-foreground">
-                                {{ when(i.created_at).time }} ·
-                                {{ i.usuario ?? 'Usuario eliminado' }}
-                            </p>
-                        </td>
-                        <td class="px-4 py-3">
-                            <p
-                                class="text-foreground"
-                                :class="i.plantilla_eliminada ? 'italic' : ''"
-                            >
-                                {{ i.plantilla }}
-                            </p>
-                            <p
-                                class="font-mono text-[11px] text-muted-foreground"
-                            >
-                                {{ i.medidas }}
-                            </p>
-                        </td>
-                        <td class="px-4 py-3">
-                            <div class="flex max-w-xs flex-wrap gap-1">
-                                <span
-                                    v-for="c in i.codigos"
-                                    :key="c"
-                                    class="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground"
-                                    >{{ c }}</span
-                                >
-                                <span
-                                    v-if="i.total_activos > i.codigos.length"
-                                    class="px-1 py-0.5 text-[11px] text-muted-foreground"
-                                >
-                                    y
-                                    {{ i.total_activos - i.codigos.length }} más
-                                </span>
-                            </div>
-                        </td>
-                        <td
-                            class="px-4 py-3 text-right whitespace-nowrap tabular-nums"
+                            {{ i.plantilla }}
+                        </p>
+                        <p class="truncate text-xs text-muted-foreground">
+                            {{ FORMATOS[i.formato] }} ·
+                            <span class="font-mono">{{ i.medidas }}</span>
+                        </p>
+                    </div>
+                    <div class="shrink-0 text-right">
+                        <p
+                            class="text-2xl leading-none font-semibold text-p-rose-ink tabular-nums"
                         >
-                            <p class="text-foreground">{{ i.cantidad }}</p>
-                            <p
-                                v-if="i.copias > 1"
-                                class="text-[11px] text-muted-foreground"
-                            >
-                                {{ i.copias }} por activo
-                            </p>
-                        </td>
-                        <td class="px-4 py-3">
-                            <div
-                                class="flex flex-wrap items-center gap-1.5 text-xs"
-                            >
-                                <span
-                                    class="rounded-md border border-border px-1.5 py-0.5 font-medium text-foreground"
-                                    >{{ FORMATOS[i.formato] }}</span
-                                >
-                                <span class="text-muted-foreground">
-                                    {{
-                                        i.modo === 'hoja'
-                                            ? `Hoja · desde la posición ${i.posicion_inicial}`
-                                            : 'Una por página'
-                                    }}
-                                </span>
-                            </div>
-                            <p
-                                v-if="i.reimpresion_de_id"
-                                class="mt-1 text-xs text-muted-foreground"
-                            >
-                                Reimpresión de #{{ i.reimpresion_de_id }}
-                            </p>
-                            <p
-                                v-if="i.motivo"
-                                class="mt-1 max-w-xs text-xs text-foreground"
-                            >
-                                «{{ i.motivo }}»
-                            </p>
-                        </td>
-                        <td class="px-4 py-3 text-right">
-                            <Button
-                                v-if="i.total_activos <= MAX_REPRINT"
-                                variant="ghost"
-                                size="sm"
-                                as-child
-                            >
-                                <Link :href="reprintUrl(i)"
-                                    ><RotateCcw class="size-3.5" />
-                                    Reimprimir</Link
-                                >
-                            </Button>
-                            <span
-                                v-else
-                                class="text-[11px] text-muted-foreground"
-                                title="Demasiados activos para reimprimir desde aquí; usa los filtros del centro de impresión."
-                                >Reimprime desde el centro</span
-                            >
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+                            {{ i.cantidad }}
+                        </p>
+                        <p class="mt-1 text-[11px] text-muted-foreground">
+                            {{ i.copias > 1 ? `${i.copias} c/u` : 'etiquetas' }}
+                        </p>
+                    </div>
+                </div>
 
-        <div class="flex items-center justify-between">
-            <p class="text-sm text-muted-foreground">
+                <div class="flex flex-wrap gap-1">
+                    <span
+                        v-for="c in i.codigos"
+                        :key="c"
+                        class="rounded-full bg-muted px-2 py-0.5 font-mono text-[11px] text-foreground"
+                        >{{ c }}</span
+                    >
+                    <span
+                        v-if="i.total_activos > i.codigos.length"
+                        class="px-1 py-0.5 text-[11px] text-muted-foreground"
+                    >
+                        +{{ i.total_activos - i.codigos.length }}
+                    </span>
+                </div>
+
+                <div
+                    v-if="i.reimpresion_de_id || i.motivo"
+                    class="rounded-xl bg-p-rose/50 px-3 py-2 text-xs"
+                >
+                    <p
+                        v-if="i.reimpresion_de_id"
+                        class="flex items-center gap-1.5 text-p-rose-ink"
+                    >
+                        <RotateCcw class="size-3.5" />
+                        Reimpresión de #{{ i.reimpresion_de_id }}
+                    </p>
+                    <p v-if="i.motivo" class="mt-0.5 text-foreground">
+                        «{{ i.motivo }}»
+                    </p>
+                </div>
+
+                <div
+                    class="mt-auto flex items-center justify-between gap-2 border-t border-border pt-3"
+                >
+                    <div class="min-w-0 text-xs text-muted-foreground">
+                        <p class="flex items-center gap-1 truncate">
+                            <CalendarDays class="size-3.5 shrink-0" />
+                            {{ when(i.created_at).date }}
+                            {{ when(i.created_at).time }}
+                        </p>
+                        <p class="mt-0.5 flex items-center gap-1 truncate">
+                            <UserRound class="size-3.5 shrink-0" />
+                            {{ i.usuario ?? 'Usuario eliminado' }}
+                        </p>
+                    </div>
+                    <Button
+                        v-if="i.total_activos <= MAX_REPRINT"
+                        variant="outline"
+                        as-child
+                        class="h-11 shrink-0 rounded-xl"
+                    >
+                        <Link :href="reprintUrl(i)"
+                            ><RotateCcw class="size-4" /> Reimprimir</Link
+                        >
+                    </Button>
+                    <span
+                        v-else
+                        class="shrink-0 text-[11px] text-muted-foreground"
+                        title="Demasiados activos para reimprimir desde aquí; usa los filtros del centro de impresión."
+                        >Reimprime desde el centro</span
+                    >
+                </div>
+                <p class="sr-only">
+                    {{
+                        i.modo === 'hoja'
+                            ? `Hoja, desde la posición ${i.posicion_inicial}`
+                            : 'Una por página'
+                    }}
+                </p>
+            </li>
+        </ul>
+
+        <div
+            class="flex flex-col items-center justify-between gap-2 sm:flex-row"
+        >
+            <p class="text-sm text-muted-foreground tabular-nums">
                 {{ impresiones.from ?? 0 }}–{{ impresiones.to ?? 0 }} de
-                {{ impresiones.total }} impresiones
+                {{ impresiones.total }}
             </p>
             <Pager :links="impresiones.links" />
         </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ChartNoAxesColumn } from '@lucide/vue';
 import { computed } from 'vue';
 
 type Datum = { label: string; value: number };
@@ -20,22 +21,25 @@ const max = computed(() => Math.max(1, ...props.data.map((d) => d.value)));
     <div class="space-y-3">
         <div
             v-if="data.length === 0"
-            class="py-8 text-center text-sm text-muted-foreground"
+            class="flex flex-col items-center gap-2 py-8 text-sm text-muted-foreground"
         >
-            Sin datos para mostrar.
+            <ChartNoAxesColumn class="size-6 opacity-60" aria-hidden="true" />
+            Sin datos
         </div>
         <div v-for="item in data" :key="item.label" class="group">
             <div class="mb-1 flex items-center justify-between text-xs">
-                <span class="truncate text-muted-foreground">{{
-                    item.label
-                }}</span>
-                <span class="ml-2 shrink-0 font-medium text-foreground">{{
-                    item.value
-                }}</span>
+                <span
+                    class="truncate text-muted-foreground transition-colors group-hover:text-foreground"
+                    >{{ item.label }}</span
+                >
+                <span
+                    class="ml-2 shrink-0 font-medium text-foreground tabular-nums"
+                    >{{ item.value }}</span
+                >
             </div>
-            <div class="h-2 w-full overflow-hidden rounded-full bg-muted">
+            <div class="h-2.5 w-full overflow-hidden rounded-full bg-p-slate">
                 <div
-                    class="h-full rounded-full transition-all"
+                    class="h-full rounded-full transition-all duration-500 group-hover:brightness-110"
                     :style="{
                         width: `${(item.value / max) * 100}%`,
                         backgroundColor: `var(${colorVar})`,

@@ -17,6 +17,7 @@ import {
 import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import IconTile from '@/components/IconTile.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -30,6 +31,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { usePageMeta } from '@/composables/usePageMeta';
 
 type Characteristic = { name: string; value: string };
 
@@ -222,35 +224,44 @@ function submitPhysical() {
         },
     );
 }
+const meta = usePageMeta();
 </script>
 
 <template>
     <Head :title="responsibility.document_number ?? 'Responsiva'" />
 
-    <div class="flex flex-col gap-6">
+    <div class="flex w-full flex-col gap-5 md:gap-6">
         <div class="flex flex-wrap items-start justify-between gap-3">
-            <div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <h1
-                        class="text-2xl font-semibold tracking-tight text-foreground"
-                    >
-                        {{
-                            responsibility.document_title ??
-                            'Responsiva de equipo'
-                        }}
-                    </h1>
-                    <StatusBadge
-                        :label="responsibility.status.label"
-                        :color="responsibility.status.color"
-                    />
+            <div class="flex min-w-0 items-center gap-3.5">
+                <IconTile
+                    :icon="meta.icon"
+                    :tone="meta.tone"
+                    size="lg"
+                    class="tile-pop"
+                />
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1
+                            class="text-2xl font-semibold tracking-tight text-foreground"
+                        >
+                            {{
+                                responsibility.document_title ??
+                                'Responsiva de equipo'
+                            }}
+                        </h1>
+                        <StatusBadge
+                            :label="responsibility.status.label"
+                            :color="responsibility.status.color"
+                        />
+                    </div>
+                    <p class="text-sm text-muted-foreground">
+                        {{ responsibility.document_number }}
+                        <span v-if="responsibility.asset">
+                            · {{ responsibility.asset.internal_code }} —
+                            {{ responsibility.asset.name }}</span
+                        >
+                    </p>
                 </div>
-                <p class="text-sm text-muted-foreground">
-                    {{ responsibility.document_number }}
-                    <span v-if="responsibility.asset">
-                        · {{ responsibility.asset.internal_code }} —
-                        {{ responsibility.asset.name }}</span
-                    >
-                </p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">

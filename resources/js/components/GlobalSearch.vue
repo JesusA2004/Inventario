@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
-import { Boxes, Search, User } from '@lucide/vue';
+import { Boxes, Search, SearchX } from '@lucide/vue';
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import IconTile from '@/components/IconTile.vue';
+import PersonAvatar from '@/components/PersonAvatar.vue';
 import {
     CommandDialog,
     CommandEmpty,
@@ -70,13 +72,14 @@ function goToResponsible(id: number) {
 <template>
     <button
         type="button"
-        class="flex items-center gap-2 rounded-md border border-border bg-background px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent"
+        class="flex h-10 min-w-10 items-center justify-center gap-2 rounded-xl border border-border bg-card px-3 text-sm text-muted-foreground shadow-[var(--shadow-soft)] transition-colors hover:border-p-sky-ink/30 hover:bg-p-sky hover:text-p-sky-ink sm:justify-start lg:min-w-64"
+        aria-label="Buscar"
         @click="open = true"
     >
-        <Search class="size-4" />
+        <Search class="size-4 shrink-0" />
         <span class="hidden sm:inline">Buscar activo...</span>
         <kbd
-            class="ml-4 hidden rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium sm:inline"
+            class="ml-auto hidden rounded-md border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium sm:inline"
             >Ctrl K</kbd
         >
     </button>
@@ -88,12 +91,16 @@ function goToResponsible(id: number) {
     >
         <CommandInput
             v-model="query"
-            placeholder="Buscar por clave, dispositivo, serie, marca o responsable..."
+            placeholder="Clave, serie, marca o responsable..."
         />
         <CommandList>
-            <CommandEmpty v-if="query.length >= 2"
-                >Sin resultados.</CommandEmpty
+            <CommandEmpty
+                v-if="query.length >= 2"
+                class="flex flex-col items-center gap-2 py-8 text-sm text-muted-foreground"
             >
+                <IconTile :icon="SearchX" tone="slate" />
+                Sin resultados
+            </CommandEmpty>
             <CommandGroup v-if="assets.length > 0" heading="Activos">
                 <CommandItem
                     v-for="asset in assets"
@@ -101,12 +108,12 @@ function goToResponsible(id: number) {
                     :value="asset.internal_code"
                     @select="() => goToAsset(asset.public_id)"
                 >
-                    <Boxes class="mr-2 size-4 text-muted-foreground" />
-                    <div class="flex flex-col">
+                    <IconTile :icon="Boxes" tone="sky" size="sm" class="mr-1" />
+                    <div class="flex min-w-0 flex-col">
                         <span class="font-mono text-sm">{{
                             asset.internal_code
                         }}</span>
-                        <span class="text-xs text-muted-foreground"
+                        <span class="truncate text-xs text-muted-foreground"
                             >{{ asset.name }} · {{ asset.subtitle }}</span
                         >
                     </div>
@@ -122,7 +129,11 @@ function goToResponsible(id: number) {
                     :value="`responsable-${person.full_name}`"
                     @select="() => goToResponsible(person.id)"
                 >
-                    <User class="mr-2 size-4 text-muted-foreground" />
+                    <PersonAvatar
+                        :name="person.full_name"
+                        size="sm"
+                        class="mr-1"
+                    />
                     {{ person.full_name }}
                 </CommandItem>
             </CommandGroup>

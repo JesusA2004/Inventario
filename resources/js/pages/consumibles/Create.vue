@@ -52,10 +52,13 @@ function submit() {
 <template>
     <Head title="Nuevo consumible" />
 
-    <form class="flex w-full flex-col gap-6 pb-24" @submit.prevent="submit">
+    <form
+        class="flex w-full flex-col gap-5 pb-24 md:gap-6"
+        @submit.prevent="submit"
+    >
         <PageHeader
             title="Nuevo consumible"
-            description="Producto que se controla por cantidad, no por pieza individual"
+            description="Se controla por cantidad"
             help-text="Usa consumibles para artículos que se gastan o se entregan por cantidad (hojas, tóner, cables). Un equipo con número de serie que se asigna a una persona se registra como activo."
         />
 

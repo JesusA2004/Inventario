@@ -121,20 +121,15 @@ function submit() {
 <template>
     <Head title="Nuevo préstamo" />
 
-    <div class="flex w-full max-w-6xl flex-col gap-6">
+    <div class="flex w-full flex-col gap-5 md:gap-6">
         <PageHeader
             title="Nuevo préstamo"
-            description="Registra la salida temporal de un equipo"
+            description="Salida temporal de un equipo"
             help-text="1) Busca y elige el activo. 2) Indica a quién se asigna. 3) Captura la fecha de salida (hoy o una fecha pasada) y, si ya sabes cuándo regresa, la fecha de devolución esperada: siempre debe ser igual o posterior a la fecha de salida."
         />
 
         <div class="space-y-2">
             <Label>Activo</Label>
-            <p v-if="!selectedAsset" class="text-xs text-muted-foreground">
-                Busca y selecciona primero el equipo que se va a prestar: con
-                eso el sistema carga los responsables de su empresa para elegir
-                a quién se asigna, quién entrega y quién recibe.
-            </p>
             <div
                 v-if="selectedAsset"
                 class="flex items-center justify-between rounded-lg border border-border bg-card p-3"
