@@ -1,9 +1,6 @@
 <script setup lang="ts">
 import type { LucideIcon } from '@lucide/vue';
-import { computed } from 'vue';
 import HelpTip from '@/components/HelpTip.vue';
-import IconTile from '@/components/IconTile.vue';
-import { usePageMeta } from '@/composables/usePageMeta';
 import type { Tone } from '@/lib/tones';
 
 /**
@@ -11,7 +8,7 @@ import type { Tone } from '@/lib/tones';
  * apoyo (sólo en pantallas grandes). El ícono y el color salen del menú, así
  * que cada pantalla se reconoce sin leer.
  */
-const props = defineProps<{
+defineProps<{
     title: string;
     description?: string;
     helpText?: string;
@@ -21,20 +18,11 @@ const props = defineProps<{
     count?: number | string;
 }>();
 
-const meta = usePageMeta();
-const icon = computed(() => props.icon ?? meta.value.icon);
-const tone = computed(() => props.tone ?? meta.value.tone);
 </script>
 
 <template>
     <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div class="flex min-w-0 items-center gap-3">
-            <IconTile
-                :icon="icon"
-                :tone="tone"
-                size="lg"
-                class="hidden sm:grid"
-            />
             <div class="min-w-0">
                 <div class="flex items-center gap-2">
                     <h1

@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { MapPin, UserRound } from '@lucide/vue';
 import AssetContextMenu from '@/components/assets/AssetContextMenu.vue';
-import { assetSubtitle } from '@/components/assets/assetList';
+import { assetPlace, assetSubtitle } from '@/components/assets/assetList';
 import type { AssetAction } from '@/components/assets/assetList';
 import AssetThumb from '@/components/assets/AssetThumb.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
@@ -8,8 +9,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import type { AssetListItem } from '@/types/assets';
 
 /**
- * Tarjeta compacta para la vista de cuadrícula: foto proporcionada, nombre,
- * código y estado. Un clic abre el panel de detalle; con `selectable` el
+ * Tarjeta visual del activo: foto grande arriba, y debajo nombre, clave,
+ * responsable y ubicación. Un clic abre el panel de detalle; con `selectable` el
  * clic marca en vez de abrir.
  */
 const props = withDefaults(
@@ -47,7 +48,7 @@ function onClick(event: MouseEvent) {
             tabindex="0"
             :data-asset-row="asset.id"
             :aria-pressed="selectable ? selected : active"
-            class="lift group relative flex h-full cursor-default scroll-my-20 flex-col overflow-hidden rounded-lg border bg-card text-left shadow-[var(--shadow-soft)] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            class="lift group relative flex h-full cursor-default scroll-my-20 flex-col overflow-hidden rounded-xl border bg-card text-left shadow-[var(--shadow-soft)] outline-none focus-visible:ring-2 focus-visible:ring-ring"
             :class="
                 active || selected
                     ? 'border-primary bg-primary-soft'
@@ -59,8 +60,14 @@ function onClick(event: MouseEvent) {
             <AssetThumb
                 :photo-url="asset.photo_url"
                 :type-name="asset.assetType?.name"
-                class="aspect-[4/3] size-auto w-full rounded-none"
-                icon-class="size-6"
+                class="aspect-[4/3] size-auto w-full rounded-none [&_img]:transition-transform [&_img]:duration-300 group-hover:[&_img]:scale-[1.03]"
+                icon-class="size-10 opacity-60"
+            />
+            <StatusBadge
+                v-if="asset.status"
+                :label="asset.status.label"
+                :color="asset.status.color"
+                class="absolute top-2 right-2 shadow-[var(--shadow-soft)]"
             />
             <span
                 class="absolute top-2 left-2 grid place-items-center"
@@ -78,26 +85,41 @@ function onClick(event: MouseEvent) {
                     @update:model-value="emit('toggle-select', asset.id)"
                 />
             </span>
-            <div
-                class="flex min-w-0 flex-col gap-0.5 border-t border-border p-2.5"
-            >
+            <div class="flex min-w-0 flex-col gap-1 border-t border-border p-3">
                 <p
-                    class="truncate text-sm leading-5 font-medium text-foreground"
+                    class="truncate text-[15px] leading-5 font-semibold text-foreground"
                 >
                     {{ asset.name }}
                 </p>
                 <p class="truncate text-xs text-muted-foreground">
-                    <span class="tabular-nums">{{ asset.internal_code }}</span>
+                    <span class="font-medium tabular-nums">{{
+                        asset.internal_code
+                    }}</span>
                     <template v-if="assetSubtitle(asset)">
                         · {{ assetSubtitle(asset) }}</template
                     >
                 </p>
-                <StatusBadge
-                    v-if="asset.status"
-                    :label="asset.status.label"
-                    :color="asset.status.color"
-                    class="mt-1.5 self-start"
-                />
+                <p
+                    class="mt-1 flex items-center gap-1.5 truncate text-xs text-muted-foreground"
+                >
+                    <UserRound class="size-3.5 shrink-0 text-ink-3" />
+                    <span
+                        class="truncate"
+                        :class="
+                            asset.currentResponsible && 'text-foreground/85'
+                        "
+                        >{{
+                            asset.currentResponsible?.full_name ?? 'Sin asignar'
+                        }}</span
+                    >
+                </p>
+                <p
+                    v-if="assetPlace(asset)"
+                    class="flex items-center gap-1.5 truncate text-xs text-muted-foreground"
+                >
+                    <MapPin class="size-3.5 shrink-0 text-ink-3" />
+                    <span class="truncate">{{ assetPlace(asset) }}</span>
+                </p>
             </div>
         </div>
     </AssetContextMenu>

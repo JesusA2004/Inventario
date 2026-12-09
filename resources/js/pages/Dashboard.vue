@@ -22,13 +22,16 @@ import {
     Wrench,
 } from '@lucide/vue';
 import type { LucideIcon } from '@lucide/vue';
-import { computed } from 'vue';
+import { TransitionPresets, useTransition } from '@vueuse/core';
+import { computed, onMounted, ref } from 'vue';
 import {
-    paletteShortcut,
     useAppNavigation,
     useCommandPalette,
 } from '@/components/appNavigation';
-import StatCard from '@/components/StatCard.vue';
+import DonutChart from '@/components/charts/DonutChart.vue';
+import HorizontalBarList from '@/components/charts/HorizontalBarList.vue';
+import MonthlyTrendChart from '@/components/charts/MonthlyTrendChart.vue';
+import { getJson } from '@/lib/http';
 import type { Tone } from '@/lib/tones';
 import { toUrl } from '@/lib/utils';
 import { dashboard } from '@/routes';
@@ -109,6 +112,8 @@ type Figure = {
     icon: LucideIcon;
     /** Sólo lleva color si es algo por atender. */
     tone: Tone;
+    /** Qué significa la cifra, en pocas palabras. */
+    hint: string;
     href?: string;
 };
 
@@ -122,6 +127,7 @@ const figures = computed<Figure[]>(() => {
             {
                 key: 'assets',
                 label: 'En inventario',
+                hint: 'Equipos registrados',
                 value: assets,
                 icon: Boxes,
                 tone: 'slate',
@@ -130,6 +136,7 @@ const figures = computed<Figure[]>(() => {
             {
                 key: 'assigned',
                 label: 'Asignados',
+                hint: 'Ya tienen responsable',
                 value: assets - unassigned,
                 icon: UserRoundCheck,
                 tone: 'slate',
@@ -137,6 +144,7 @@ const figures = computed<Figure[]>(() => {
             {
                 key: 'unassigned',
                 label: 'Sin asignar',
+                hint: 'Libres para entregar',
                 value: unassigned,
                 icon: UserRoundX,
                 tone: 'slate',
@@ -144,6 +152,7 @@ const figures = computed<Figure[]>(() => {
             {
                 key: 'review',
                 label: 'En revisión',
+                hint: 'Hay que revisarlos',
                 value: inReview,
                 icon: SearchCheck,
                 tone: inReview > 0 ? 'lemon' : 'slate',
@@ -156,6 +165,7 @@ const figures = computed<Figure[]>(() => {
         list.push({
             key: 'maintenance',
             label: 'En mantenimiento',
+            hint: 'En servicio o reparación',
             value: maintenanceOpen,
             icon: Wrench,
             tone: 'slate',
@@ -167,6 +177,7 @@ const figures = computed<Figure[]>(() => {
         list.push({
             key: 'rondas',
             label: 'Rondas pendientes',
+            hint: 'Recorridos por hacer',
             value: pendingRondas,
             icon: Route,
             tone: 'slate',
@@ -177,20 +188,83 @@ const figures = computed<Figure[]>(() => {
     return list;
 });
 
-/* Celular: cuatro cifras como máximo, las de trabajo diario. */
-const mobileFigures = computed(() => {
-    const wanted = [
-        'assigned',
-        'unassigned',
-        'maintenance',
-        'rondas',
-        'review',
-    ];
+/* ── Tarjetas principales ─────────────────────────── */
+type Card = Figure & { badge?: string; badgeClass?: string };
 
-    return wanted
-        .map((key) => figures.value.find((figure) => figure.key === key))
-        .filter((figure): figure is Figure => !!figure)
-        .slice(0, 4);
+const cards = computed<Card[]>(() => {
+    const total = props.overview.assets || 0;
+    const share = (value: number) =>
+        total ? `${Math.round((value / total) * 100)}%` : undefined;
+
+    return figures.value.slice(0, 4).map((figure) => ({
+        ...figure,
+        badge:
+            figure.key === 'assigned' || figure.key === 'unassigned'
+                ? share(figure.value)
+                : figure.key === 'review' && figure.value > 0
+                  ? 'Revisar'
+                  : undefined,
+        badgeClass: figure.key === 'review' ? 'is-warning' : undefined,
+    }));
+});
+
+/* Las cifras cuentan desde cero una sola vez, al abrir Inicio. */
+const targets = ref<number[]>([]);
+const animated = useTransition(targets, {
+    duration: 900,
+    transition: TransitionPresets.easeOutExpo,
+});
+
+/* ── Gráficas: llegan aparte para no retrasar la pantalla ── */
+type Charts = {
+    monthly: { month: string; altas: number; bajas: number }[];
+    byStatus: { label: string; color: string; total: number }[];
+    byType: { name: string; total: number }[];
+};
+
+const charts = ref<Charts | null>(null);
+
+const statusVars: Record<string, string> = {
+    green: '--success',
+    blue: '--primary',
+    red: '--destructive',
+    amber: '--warning',
+};
+
+const statusData = computed(() =>
+    (charts.value?.byStatus ?? []).map((row) => ({
+        label: row.label,
+        value: Number(row.total),
+        colorVar: statusVars[row.color] ?? '--ink-3',
+    })),
+);
+
+const hasTrend = computed(() =>
+    (charts.value?.monthly ?? []).some((m) => m.altas > 0 || m.bajas > 0),
+);
+
+const typeData = computed(() =>
+    (charts.value?.byType ?? [])
+        .slice(0, 6)
+        .map((row) => ({ label: row.name, value: Number(row.total) })),
+);
+
+onMounted(async () => {
+    targets.value = cards.value.map(() => 0);
+    requestAnimationFrame(() => {
+        targets.value = cards.value.map((card) => card.value);
+    });
+
+    if (!canSeeAssets.value) {
+        return;
+    }
+
+    try {
+        const data = await getJson<{ charts: Charts }>('/dashboard/datos');
+        charts.value = data.charts;
+    } catch {
+        charts.value = { monthly: [], byStatus: [], byType: [] };
+    }
 });
 
 /* ── Atención pendiente: sólo aparece lo que tiene algo por hacer ── */
@@ -363,60 +437,124 @@ function timeAgo(iso: string | null): string {
             </Link>
         </section>
 
-        <!-- Celular: resumen 2×2 en una sola tarjeta -->
+        <!-- Cifras principales: número grande que cuenta al entrar -->
         <section
-            v-if="mobileFigures.length"
-            class="summary md:hidden"
+            v-if="cards.length"
+            class="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4"
             aria-label="Resumen del inventario"
         >
             <component
-                :is="figure.href ? Link : 'div'"
-                v-for="figure in mobileFigures"
-                :key="figure.key"
-                :href="figure.href"
-                class="summary-cell"
+                :is="card.href ? Link : 'div'"
+                v-for="(card, index) in cards"
+                :key="card.key"
+                :href="card.href"
+                class="stat rise"
+                :class="{ lift: card.href }"
+                :style="{ '--i': index }"
             >
-                <span
-                    class="flex items-center gap-1.5 text-[13px] text-muted-foreground"
-                >
-                    <span class="truncate">{{ figure.label }}</span>
+                <span class="flex items-center justify-between gap-2">
+                    <span class="truncate text-[13px] text-muted-foreground">{{
+                        card.label
+                    }}</span>
                     <span
-                        v-if="figure.tone === 'lemon'"
-                        class="size-1.5 shrink-0 rounded-full bg-warning"
-                        aria-hidden="true"
-                    />
+                        v-if="card.badge"
+                        class="stat-badge"
+                        :class="card.badgeClass"
+                        >{{ card.badge }}</span
+                    >
                 </span>
+                <span class="stat-value">{{
+                    number.format(Math.round(animated[index] ?? card.value))
+                }}</span>
                 <span
-                    class="mt-1 block text-xl leading-none font-semibold tabular-nums"
+                    class="flex items-center gap-1.5 text-xs text-muted-foreground"
                 >
-                    {{ number.format(figure.value) }}
+                    <component
+                        :is="card.icon"
+                        class="size-3.5 shrink-0 text-ink-3"
+                        stroke-width="1.75"
+                    />
+                    <span class="truncate">{{ card.hint }}</span>
                 </span>
             </component>
         </section>
 
-        <!-- Escritorio: fila de cifras compactas -->
+        <!-- Gráficas: sólo datos reales del inventario -->
         <section
-            v-if="figures.length"
-            class="hidden gap-3 md:grid md:grid-cols-3 xl:auto-cols-fr xl:grid-flow-col xl:grid-cols-none"
-            aria-label="Resumen del inventario"
+            v-if="canSeeAssets"
+            class="grid gap-3 md:gap-4 lg:grid-cols-3"
+            aria-label="Gráficas"
         >
-            <component
-                :is="figure.href ? Link : 'div'"
-                v-for="figure in figures"
-                :key="figure.key"
-                :href="figure.href"
-                class="rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            >
-                <StatCard
-                    :title="figure.label"
-                    :value="number.format(figure.value)"
-                    :icon="figure.icon"
-                    :tone="figure.tone"
-                    :interactive="!!figure.href"
-                />
-            </component>
+            <div class="panel rise lg:col-span-2" style="--i: 4">
+                <div class="panel-head">
+                    <div>
+                        <h2 class="panel-title">Altas y bajas</h2>
+                        <p class="panel-sub">
+                            Equipos por mes, últimos 6 meses
+                        </p>
+                    </div>
+                </div>
+                <div class="p-4">
+                    <p
+                        v-if="charts && !hasTrend"
+                        class="grid h-40 place-items-center text-sm text-muted-foreground"
+                    >
+                        Sin altas ni bajas en estos meses.
+                    </p>
+                    <MonthlyTrendChart
+                        v-else-if="charts"
+                        :data="charts.monthly"
+                    />
+                    <div v-else class="skeleton h-52 w-full" />
+                </div>
+            </div>
+            <div class="panel rise" style="--i: 5">
+                <div class="panel-head">
+                    <div>
+                        <h2 class="panel-title">Por estado</h2>
+                        <p class="panel-sub">Cómo están los equipos hoy</p>
+                    </div>
+                </div>
+                <div class="p-4">
+                    <DonutChart v-if="charts" :data="statusData" />
+                    <div v-else class="skeleton h-40 w-full" />
+                </div>
+            </div>
         </section>
 
+        <!-- Qué se puede hacer: accesos con su explicación -->
+        <section
+            v-if="quickActions.length"
+            class="hidden flex-col gap-2.5 md:flex"
+            aria-labelledby="acciones"
+        >
+            <h2 id="acciones" class="section-title">¿Qué quieres hacer?</h2>
+            <div
+                class="grid gap-3 md:grid-cols-2 xl:auto-cols-fr xl:grid-flow-col xl:grid-cols-none"
+            >
+                <Link
+                    v-for="action in quickActions"
+                    :key="toUrl(action.href)"
+                    :href="action.href"
+                    class="lift flex items-start gap-3 rounded-xl border border-border bg-card p-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                    <component
+                        :is="action.icon"
+                        class="mt-0.5 size-5 shrink-0 text-primary"
+                        stroke-width="1.75"
+                    />
+                    <span class="min-w-0">
+                        <span class="block text-sm font-semibold">{{
+                            action.title
+                        }}</span>
+                        <span
+                            class="mt-0.5 block text-[13px] leading-snug text-muted-foreground"
+                            >{{ action.description }}</span
+                        >
+                    </span>
+                </Link>
+            </div>
+        </section>
         <!-- Celular: acciones rápidas en una fila que se desliza -->
         <nav
             v-if="quickActions.length"
@@ -437,19 +575,19 @@ function timeAgo(iso: string | null): string {
                 {{ action.title }}
             </Link>
         </nav>
-
         <div
             class="grid items-start gap-5 md:gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]"
         >
             <!-- Actividad reciente -->
             <section
                 v-if="canSeeAssets"
-                class="panel"
+                class="panel rise"
+                style="--i: 6"
                 aria-labelledby="actividad"
             >
                 <div class="panel-head">
                     <h2 id="actividad" class="panel-title">
-                        Actividad reciente
+                        Últimos movimientos
                     </h2>
                     <Link :href="movementsIndex()" class="panel-link">
                         Ver todo
@@ -529,7 +667,9 @@ function timeAgo(iso: string | null): string {
                     aria-labelledby="pendiente"
                 >
                     <div class="panel-head">
-                        <h2 id="pendiente" class="panel-title">Por atender</h2>
+                        <h2 id="pendiente" class="panel-title">
+                            Pendientes por atender
+                        </h2>
                     </div>
                     <ul v-if="pending.length">
                         <li v-for="item in pending" :key="item.key">
@@ -565,47 +705,21 @@ function timeAgo(iso: string | null): string {
                         Nada pendiente por ahora.
                     </p>
                 </section>
-
-                <!-- Accesos (escritorio; en el celular ya están arriba) -->
                 <section
-                    v-if="quickActions.length"
-                    class="panel hidden md:block"
-                    aria-labelledby="accesos"
+                    v-if="canSeeAssets"
+                    class="panel rise"
+                    style="--i: 8"
+                    aria-labelledby="por-tipo"
                 >
                     <div class="panel-head">
-                        <h2 id="accesos" class="panel-title">Accesos</h2>
-                        <button
-                            type="button"
-                            class="panel-link"
-                            @click="openPalette"
-                        >
-                            Buscar
-                            <kbd class="ml-1 font-sans text-xs text-ink-3">{{
-                                paletteShortcut
-                            }}</kbd>
-                        </button>
+                        <h2 id="por-tipo" class="panel-title">
+                            Por tipo de equipo
+                        </h2>
                     </div>
-                    <ul>
-                        <li
-                            v-for="action in quickActions"
-                            :key="toUrl(action.href)"
-                        >
-                            <Link :href="action.href" class="row">
-                                <component
-                                    :is="action.icon"
-                                    class="size-[18px] shrink-0 text-ink-3"
-                                    stroke-width="1.75"
-                                />
-                                <span class="min-w-0 flex-1 truncate">
-                                    {{ action.title }}
-                                </span>
-                                <ChevronRight
-                                    class="size-4 shrink-0 text-ink-3"
-                                    stroke-width="1.75"
-                                />
-                            </Link>
-                        </li>
-                    </ul>
+                    <div class="p-4">
+                        <HorizontalBarList v-if="charts" :data="typeData" />
+                        <div v-else class="skeleton h-32 w-full" />
+                    </div>
                 </section>
             </div>
         </div>
@@ -613,6 +727,63 @@ function timeAgo(iso: string | null): string {
 </template>
 
 <style scoped>
+/* ── Tarjetas de cifras ── */
+.stat {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) + 4px);
+    background: var(--card);
+    box-shadow: var(--shadow-soft);
+}
+.stat-value {
+    font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.25rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+}
+.stat-badge {
+    flex-shrink: 0;
+    padding: 2px 7px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+}
+.stat-badge.is-warning {
+    border-color: transparent;
+    background: var(--warning-soft);
+    color: var(--warning);
+}
+.panel-sub {
+    margin-top: 2px;
+    font-size: 12.5px;
+    color: var(--muted-foreground);
+}
+/* Entrada escalonada, una sola vez al abrir Inicio. */
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+.rise {
+    animation: rise 420ms var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * 55ms);
+}
+
+.section-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
 /* ── Escanear: la única superficie azul de la pantalla ── */
 .scan {
     display: flex;

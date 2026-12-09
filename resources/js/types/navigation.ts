@@ -16,6 +16,8 @@ export type NavItem = {
     permission?: string;
     /** Color pastel del módulo (ver lib/tones.ts). */
     tone?: Tone;
+    /** Una línea que explica para qué sirve (accesos de Inicio). */
+    description?: string;
 };
 
 export type NavGroup = {

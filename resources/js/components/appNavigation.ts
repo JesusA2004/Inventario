@@ -193,30 +193,35 @@ export const tabBarHrefs = ['/activos', '/escanear', '/movimientos'];
 export const quickActions: NavItem[] = [
     {
         title: 'Escanear QR',
+        description: 'Lee la etiqueta y mira de quién es el equipo',
         href: scannerIndex(),
         icon: ScanLine,
         permission: 'ver-activos',
     },
     {
         title: 'Registrar equipo',
+        description: 'Da de alta un equipo nuevo con su foto',
         href: createAsset(),
         icon: PackagePlus,
         permission: 'crear-activos',
     },
     {
         title: 'Mantenimiento',
+        description: 'Programa o revisa servicios y reparaciones',
         href: maintenanceIndex(),
         icon: Wrench,
         permission: 'ver-mantenimientos',
     },
     {
         title: 'Nueva ronda',
+        description: 'Recorre un área y confirma qué equipos están',
         href: createRonda(),
         icon: Route,
         permission: 'gestionar-rondas',
     },
     {
         title: 'Nueva auditoría',
+        description: 'Revisa equipo por equipo y anota diferencias',
         href: createAudit(),
         icon: ClipboardPlus,
         permission: 'gestionar-auditorias',

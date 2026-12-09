@@ -415,7 +415,7 @@ const exportUrl = computed(() => {
 const filtersOpen = ref(false);
 
 // ── Vista y agrupación (se recuerdan en este navegador) ─────────────────
-const view = useLocalStorage<'list' | 'grid'>('activos:vista', 'list');
+const view = useLocalStorage<'list' | 'grid'>('activos:vista-v2', 'grid');
 const groupBy = useLocalStorage<string>('activos:grupo', 'none');
 const groupOptions = [
     { value: 'none', label: 'Sin agrupar' },
@@ -963,45 +963,47 @@ const rangeLabel = computed(() =>
                     </button>
                 </label>
 
-                <div class="ml-auto hidden items-center gap-1.5 lg:flex">
-                    <AssetFilterMenu
-                        v-model="sort"
-                        label="Orden"
-                        :icon="ArrowDownUp"
-                        :options="sortOptions"
-                        :none-value="DEFAULT_SORT"
-                        align="end"
-                        @update:model-value="applyFilters"
-                    />
-                    <AssetFilterMenu
-                        v-model="groupBy"
-                        label="Agrupar"
-                        :icon="Group"
-                        :options="groupOptions"
-                        none-value="none"
-                        align="end"
-                    />
+                <div class="ml-auto flex items-center gap-1.5">
+                    <div class="hidden items-center gap-1.5 lg:flex">
+                        <AssetFilterMenu
+                            v-model="sort"
+                            label="Orden"
+                            :icon="ArrowDownUp"
+                            :options="sortOptions"
+                            :none-value="DEFAULT_SORT"
+                            align="end"
+                            @update:model-value="applyFilters"
+                        />
+                        <AssetFilterMenu
+                            v-model="groupBy"
+                            label="Agrupar"
+                            :icon="Group"
+                            :options="groupOptions"
+                            none-value="none"
+                            align="end"
+                        />
+                    </div>
                     <div
                         role="group"
                         aria-label="Vista"
-                        class="flex h-8 items-center gap-0.5 rounded-md border border-border bg-card p-0.5"
+                        class="flex h-11 items-center gap-0.5 rounded-md border border-border bg-card p-0.5 lg:h-8"
                     >
                         <button
                             v-for="option in [
                                 {
                                     value: 'list' as const,
-                                    label: 'Lista',
+                                    label: 'Tabla',
                                     icon: Rows3,
                                 },
                                 {
                                     value: 'grid' as const,
-                                    label: 'Cuadrícula',
+                                    label: 'Tarjetas',
                                     icon: LayoutGrid,
                                 },
                             ]"
                             :key="option.value"
                             type="button"
-                            class="grid h-full w-8 place-items-center rounded-[5px] transition-colors duration-(--dur-micro) outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            class="grid h-full w-10 place-items-center rounded-[5px] transition-colors duration-(--dur-micro) outline-none focus-visible:ring-2 focus-visible:ring-ring lg:w-8"
                             :class="
                                 view === option.value
                                     ? 'bg-muted text-foreground'
@@ -1224,9 +1226,9 @@ const rangeLabel = computed(() =>
                 </template>
             </div>
 
-            <!-- Escritorio · cuadrícula compacta -->
+            <!-- Tarjetas con foto (vista por omisión, también en celular) -->
             <div
-                v-else-if="isDesktop"
+                v-else-if="view === 'grid'"
                 class="flex flex-col gap-4"
                 aria-label="Activos"
             >
@@ -1247,7 +1249,7 @@ const rangeLabel = computed(() =>
                     <TransitionGroup
                         name="asset-list"
                         tag="div"
-                        class="grid grid-cols-[repeat(auto-fill,minmax(184px,1fr))] gap-3"
+                        class="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(232px,1fr))] sm:gap-4"
                     >
                         <div v-for="asset in group.items" :key="asset.id">
                             <AssetCard
@@ -1256,7 +1258,11 @@ const rangeLabel = computed(() =>
                                 :active="activeAsset?.id === asset.id"
                                 :selected="isSelected(asset.id)"
                                 :selectable="selecting"
-                                @open="openPanel"
+                                @open="
+                                    isDesktop
+                                        ? openPanel($event)
+                                        : visit($event)
+                                "
                                 @visit="visit"
                                 @toggle-select="toggleSelect"
                             />
