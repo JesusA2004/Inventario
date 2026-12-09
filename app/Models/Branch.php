@@ -55,6 +55,12 @@ class Branch extends Model
         return $this->hasMany(Asset::class);
     }
 
+    /** Llegó (o quedó vinculado) desde People: no se edita ni elimina a mano. */
+    public function isFromPeople(): bool
+    {
+        return $this->people_sucursal_id !== null;
+    }
+
     /**
      * @param  Builder<Branch>  $query
      * @return Builder<Branch>

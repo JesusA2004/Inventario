@@ -900,6 +900,27 @@ a.activity:focus-visible {
 li + li > .row {
     border-top: 1px solid var(--border);
 }
+.row,
+a.activity {
+    transition: background-color var(--dur-control) var(--ease-out);
+}
+.row > svg:last-child {
+    transition: transform var(--dur-control) var(--ease-out);
+}
+@media (hover: hover) {
+    .row:hover,
+    a.activity:hover {
+        background: var(--accent);
+    }
+    .row:hover > svg:last-child {
+        transform: translateX(3px);
+        color: var(--primary);
+    }
+    a.activity:hover .activity-icon {
+        border-color: var(--primary);
+        color: var(--primary);
+    }
+}
 .row:active,
 a.activity:active {
     background: var(--accent);

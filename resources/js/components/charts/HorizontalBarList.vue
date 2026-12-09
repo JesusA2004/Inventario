@@ -43,7 +43,7 @@ const max = computed(() => Math.max(1, ...props.data.map((d) => d.value)));
             </div>
             <div class="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                 <div
-                    class="h-full rounded-full transition-[width] duration-500"
+                    class="bar-grow h-full rounded-full transition-[width] duration-500"
                     :style="{
                         width: `${(item.value / max) * 100}%`,
                         backgroundColor: `var(${colorVar})`,

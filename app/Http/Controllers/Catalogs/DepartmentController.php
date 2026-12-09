@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Catalogs;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Catalogs\DepartmentRequest;
 use App\Models\Department;
+use App\Services\Organization\OwnRecordGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -49,6 +50,9 @@ class DepartmentController extends Controller implements HasMiddleware
 
     public function update(DepartmentRequest $request, Department $department): RedirectResponse
     {
+        OwnRecordGuard::ensureOwn($department);
+        OwnRecordGuard::ensureCompanyUnchangedWhileInUse($department, $request->validated('company_id'));
+
         $department->update($request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Área actualizada correctamente.']);
@@ -58,14 +62,8 @@ class DepartmentController extends Controller implements HasMiddleware
 
     public function destroy(Department $department): RedirectResponse
     {
-        if ($department->assets()->exists() || $department->responsiblePeople()->exists()) {
-            Inertia::flash('toast', [
-                'type' => 'error',
-                'message' => 'No se puede eliminar: tiene activos o responsables relacionados. Desactívala en su lugar.',
-            ]);
-
-            return back();
-        }
+        OwnRecordGuard::ensureOwn($department);
+        OwnRecordGuard::ensureDeletable($department);
 
         $department->delete();
 

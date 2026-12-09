@@ -10,6 +10,7 @@ use App\Models\AssetResponsibility;
 use App\Models\ResponsiblePerson;
 use App\Models\User;
 use App\Services\AssetMovementService;
+use App\Services\Organization\OwnRecordGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -97,15 +98,14 @@ class ResponsiblePersonController extends Controller implements HasMiddleware
 
     public function update(ResponsiblePersonRequest $request, ResponsiblePerson $responsable): RedirectResponse
     {
+        // Un colaborador de People se administra en People (su baja llega por
+        // la sincronización); aquí sólo se editan las personas propias.
+        OwnRecordGuard::ensureOwn($responsable);
+
         $wasActive = $responsable->active;
         $data = $request->validated();
 
-        // Nombre, empresa, sucursal, área, puesto y estatus de un colaborador
-        // de People se administran en People; aquí sólo se completan datos de
-        // contacto. Su baja llega por la sincronización, no por esta pantalla.
-        if ($responsable->isFromPeople()) {
-            $data = array_intersect_key($data, array_flip(['email', 'phone', 'notes']));
-        }
+        OwnRecordGuard::ensureCompanyUnchangedWhileInUse($responsable, $data['company_id']);
 
         $responsable->update($data);
 
@@ -160,14 +160,8 @@ class ResponsiblePersonController extends Controller implements HasMiddleware
 
     public function destroy(ResponsiblePerson $responsable): RedirectResponse
     {
-        if ($responsable->assetsInCharge()->exists()) {
-            Inertia::flash('toast', [
-                'type' => 'error',
-                'message' => 'No se puede eliminar: tiene activos asignados. Desactívalo en su lugar.',
-            ]);
-
-            return back();
-        }
+        OwnRecordGuard::ensureOwn($responsable);
+        OwnRecordGuard::ensureDeletable($responsable);
 
         $responsable->delete();
 

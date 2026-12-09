@@ -129,7 +129,7 @@ function handleLogout() {
                     :class="{ 'is-active': isActive('/escanear') }"
                     :aria-current="isActive('/escanear') ? 'page' : undefined"
                 >
-                    <span class="scan-button">
+                    <span class="scan-button halo">
                         <ScanLine class="size-6" stroke-width="1.9" />
                     </span>
                     <span class="tab-label">Escanear</span>
@@ -287,6 +287,15 @@ function handleLogout() {
 }
 .tab.is-active {
     color: var(--primary);
+}
+/* El ícono del destino activo da un pequeño salto al cambiar. */
+@keyframes tab-hop {
+    40% {
+        transform: translateY(-4px) scale(1.08);
+    }
+}
+.tab.is-active .tab-icon {
+    animation: tab-hop 380ms var(--ease-spring);
 }
 .tab:focus-visible .tab-label {
     text-decoration: underline;

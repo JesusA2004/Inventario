@@ -20,9 +20,10 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Consulta de la estructura que llega desde People: empresas, sucursales,
- * áreas y personas. Es de solo lectura; los cambios se hacen en People y
- * entran por la sincronización.
+ * Estructura de la organización: empresas, sucursales, áreas y personas. Lo
+ * que llega desde People es de solo lectura (se cambia en People y entra por
+ * la sincronización); los registros propios se crean, editan y eliminan aquí
+ * a través de los controladores de Catalogs (rutas organization.*).
  */
 class OrganizationController extends Controller implements HasMiddleware
 {
@@ -65,6 +66,13 @@ class OrganizationController extends Controller implements HasMiddleware
                 'personas' => ResponsiblePerson::query()->where('active', true)->count(),
             ],
             'items' => $items,
+            'canManage' => $canManage = (bool) $request->user()?->can('gestionar-catalogos'),
+            // Listas para los formularios; sólo se mandan a quien puede editar.
+            'options' => $canManage ? [
+                'companies' => Company::query()->orderBy('name')->get(['id', 'name']),
+                'branches' => Branch::query()->orderBy('name')->get(['id', 'name', 'company_id']),
+                'departments' => Department::query()->orderBy('name')->get(['id', 'name', 'company_id']),
+            ] : null,
             'lastSync' => $lastSync?->toIso8601String(),
         ]);
     }
@@ -123,12 +131,14 @@ class OrganizationController extends Controller implements HasMiddleware
             ->through(fn (Company $company) => [
                 'id' => $company->id,
                 'name' => $company->name,
+                'legal_name' => $company->legal_name,
                 'code' => $company->code,
                 'color' => $company->color,
                 'logo_url' => $company->logo_path ? Storage::url($company->logo_path) : null,
                 'active' => $company->active,
                 'branches_count' => $company->branches_count,
                 'assets_count' => $company->assets_count,
+                'from_people' => $company->isFromPeople(),
             ])
             ->toArray();
     }
@@ -154,10 +164,16 @@ class OrganizationController extends Controller implements HasMiddleware
             ->through(fn (Branch $branch) => [
                 'id' => $branch->id,
                 'name' => $branch->name,
+                'code' => $branch->code,
+                'address' => $branch->address,
                 'city' => $branch->city,
+                'state' => $branch->state,
+                'phone' => $branch->phone,
+                'company_id' => $branch->company_id,
                 'company' => $branch->company?->name,
                 'active' => $branch->active,
                 'assets_count' => $branch->assets_count,
+                'from_people' => $branch->isFromPeople(),
             ])
             ->toArray();
     }
@@ -170,6 +186,9 @@ class OrganizationController extends Controller implements HasMiddleware
         return Department::query()
             ->with('company:id,name')
             ->withCount(['responsiblePeople' => fn (Builder $query) => $query->where('active', true)])
+            // Ver Department::isFromPeople(): es "de People" mientras tenga
+            // dentro algún colaborador sincronizado.
+            ->withExists(['responsiblePeople as from_people' => fn (Builder $query) => $query->whereNotNull('people_colaborador_id')])
             ->when($search, fn (Builder $query) => $query->where(function (Builder $inner) use ($search) {
                 $inner->where('name', 'like', "%{$search}%")
                     ->orWhereHas('company', fn (Builder $company) => $company->where('name', 'like', "%{$search}%"));
@@ -181,9 +200,12 @@ class OrganizationController extends Controller implements HasMiddleware
             ->through(fn (Department $department) => [
                 'id' => $department->id,
                 'name' => $department->name,
+                'code' => $department->code,
+                'company_id' => $department->company_id,
                 'company' => $department->company?->name,
                 'active' => $department->active,
                 'people_count' => $department->responsible_people_count,
+                'from_people' => (bool) $department->getAttribute('from_people'),
             ])
             ->toArray();
     }
@@ -211,11 +233,17 @@ class OrganizationController extends Controller implements HasMiddleware
                 'name' => $person->full_name,
                 'employee_number' => $person->numero_empleado,
                 'position' => $person->position,
+                'email' => $person->email,
+                'phone' => $person->phone,
+                'company_id' => $person->company_id,
+                'branch_id' => $person->branch_id,
+                'department_id' => $person->department_id,
                 'company' => $person->company?->name,
                 'branch' => $person->branch?->name,
                 'department' => $person->department?->name,
                 'active' => $person->active,
                 'assets_count' => $person->assets_in_charge_count,
+                'from_people' => $person->isFromPeople(),
             ])
             ->toArray();
     }

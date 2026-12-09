@@ -147,7 +147,7 @@
     --radius: 0.625rem;
     --shadow-soft: 0 1px 2px rgb(14 23 38 / 0.04);
     --shadow-lift:
-        0 1px 2px rgb(14 23 38 / 0.05), 0 4px 12px -2px rgb(14 23 38 / 0.08);
+        0 2px 4px rgb(14 23 38 / 0.05), 0 14px 28px -10px rgb(36 87 230 / 0.22);
     --shadow-overlay:
         0 0 0 1px rgb(14 23 38 / 0.06), 0 12px 32px -8px rgb(14 23 38 / 0.18);
 
@@ -373,20 +373,30 @@
 @layer components {
     /* Superficies que llevan a algún lado: el borde y la sombra responden,
        sin saltos ni giros. */
+    .lift > svg:first-child,
+    .lift .lift-icon {
+        transition: transform var(--dur-panel) var(--ease-spring);
+    }
     .lift {
         transition:
+            transform var(--dur-panel) var(--ease-spring),
             box-shadow var(--dur-control) var(--ease-out),
             border-color var(--dur-control) var(--ease-out),
             background-color var(--dur-control) var(--ease-out);
     }
     @media (hover: hover) {
         .lift:hover {
+            transform: translateY(-3px);
             box-shadow: var(--shadow-lift);
             border-color: color-mix(
                 in oklab,
-                var(--foreground) 16%,
+                var(--primary) 35%,
                 var(--border)
             );
+        }
+        .lift:hover > svg:first-child,
+        .lift:hover .lift-icon {
+            transform: scale(1.12);
         }
     }
     .lift:active {
@@ -575,4 +585,174 @@ body {
         background: var(--card);
         padding: 0.5rem 1rem 1.625rem;
     }
+}
+
+/* ── Vida: respuesta al cursor y entradas (docs/DISENO.md, "Movimiento") ── */
+
+/* Las tarjetas y filas de cada pantalla suben al entrar, en cascada. */
+@keyframes rise-in {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+.page-enter :is([data-slot='card'], [data-asset-row], .rich-row, .lift) {
+    animation: rise-in 420ms var(--ease-out) backwards;
+}
+@supports (animation-delay: calc(sibling-index() * 1ms)) {
+    .page-enter :is([data-slot='card'], .rich-row, .lift) {
+        animation-delay: calc(min(sibling-index(), 12) * 35ms);
+    }
+}
+
+/* Botones: suben un poco, proyectan sombra y el ícono se mueve. */
+[data-slot='button'] {
+    transition:
+        transform var(--dur-control) var(--ease-spring),
+        box-shadow var(--dur-control) var(--ease-out),
+        background-color var(--dur-control) var(--ease-out),
+        border-color var(--dur-control) var(--ease-out),
+        color var(--dur-control) var(--ease-out);
+}
+[data-slot='button'] svg {
+    transition: transform var(--dur-panel) var(--ease-spring);
+}
+@media (hover: hover) {
+    [data-slot='button']:not(:disabled):hover {
+        transform: translateY(-1px);
+    }
+    [data-slot='button']:not([data-variant]):not(:disabled):hover,
+    [data-slot='button'][data-variant='default']:not(:disabled):hover,
+    [data-slot='button'].bg-primary:not(:disabled):hover {
+        box-shadow: 0 8px 18px -8px
+            color-mix(in oklab, var(--primary) 70%, transparent);
+    }
+    [data-slot='button']:not(:disabled):hover svg {
+        transform: scale(1.12);
+    }
+}
+
+/* Menú lateral: el ícono responde y el activo lleva una marca azul. */
+.nav-link {
+    position: relative;
+}
+.nav-link svg {
+    transition:
+        transform var(--dur-panel) var(--ease-spring),
+        color var(--dur-control) var(--ease-out);
+}
+.nav-link::before {
+    content: '';
+    position: absolute;
+    left: -8px;
+    top: 50%;
+    width: 3px;
+    height: 16px;
+    border-radius: 0 3px 3px 0;
+    background: var(--primary);
+    transform: translateY(-50%) scaleY(0);
+    transition: transform var(--dur-panel) var(--ease-spring);
+}
+.nav-link[data-active='true']::before {
+    transform: translateY(-50%) scaleY(1);
+}
+@media (hover: hover) {
+    .nav-link:hover svg {
+        transform: scale(1.15) rotate(-4deg);
+        color: var(--primary);
+    }
+    .nav-link:hover {
+        padding-left: 0.75rem;
+    }
+}
+.nav-link {
+    transition:
+        padding var(--dur-panel) var(--ease-spring),
+        background-color var(--dur-control) var(--ease-out),
+        color var(--dur-control) var(--ease-out);
+}
+
+/* Filas de tablas y listas: fondo y una marca azul a la izquierda. */
+[data-slot='table-container'] tbody tr,
+.rich-row,
+[data-asset-row] {
+    transition:
+        background-color var(--dur-control) var(--ease-out),
+        box-shadow var(--dur-control) var(--ease-out),
+        transform var(--dur-panel) var(--ease-spring),
+        border-color var(--dur-control) var(--ease-out);
+}
+@media (hover: hover) {
+    [data-slot='table-container'] tbody tr:hover,
+    .rich-row:hover {
+        background: var(--accent);
+        box-shadow: inset 3px 0 0 var(--primary);
+    }
+}
+
+/* Campos: el borde se anima al pasar y al enfocar. */
+[data-slot='input'],
+[data-slot='textarea'],
+[data-slot='select-trigger'] {
+    transition:
+        border-color var(--dur-control) var(--ease-out),
+        box-shadow var(--dur-control) var(--ease-out),
+        background-color var(--dur-control) var(--ease-out);
+}
+@media (hover: hover) {
+    :is(
+            [data-slot='input'],
+            [data-slot='textarea'],
+            [data-slot='select-trigger']
+        ):hover:not(:focus-visible) {
+        border-color: color-mix(in oklab, var(--primary) 40%, var(--input));
+    }
+}
+
+/* Estados: el punto late cuando hay algo por atender. */
+@keyframes dot-pulse {
+    0%,
+    100% {
+        box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 45%, transparent);
+    }
+    50% {
+        box-shadow: 0 0 0 4px transparent;
+    }
+}
+
+/* Gráficas: las barras crecen y el anillo se dibuja al aparecer. */
+@keyframes grow-x {
+    from {
+        transform: scaleX(0);
+    }
+}
+.bar-grow {
+    transform-origin: left;
+    animation: grow-x 700ms var(--ease-out) backwards;
+}
+
+/* Botón central de escanear: un halo suave que invita a tocarlo. */
+@keyframes halo {
+    0% {
+        box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 45%, transparent);
+    }
+    70%,
+    100% {
+        box-shadow: 0 0 0 12px transparent;
+    }
+}
+.halo {
+    animation: halo 2.6s var(--ease-out) infinite;
+}
+
+/* Anillo: gira hasta su posición al aparecer. */
+@keyframes donut-in {
+    from {
+        opacity: 0;
+        transform: rotate(-270deg) scale(0.85);
+    }
+}
+.donut-in {
+    transform: rotate(-90deg);
+    animation: donut-in 900ms var(--ease-out) backwards;
 }

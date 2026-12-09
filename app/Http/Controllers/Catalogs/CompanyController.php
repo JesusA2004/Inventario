@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Catalogs;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Catalogs\CompanyRequest;
 use App\Models\Company;
+use App\Services\Organization\OwnRecordGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -51,6 +52,8 @@ class CompanyController extends Controller implements HasMiddleware
 
     public function update(CompanyRequest $request, Company $company): RedirectResponse
     {
+        OwnRecordGuard::ensureOwn($company);
+
         $data = $request->safe()->except('logo');
 
         if ($request->hasFile('logo')) {
@@ -69,16 +72,15 @@ class CompanyController extends Controller implements HasMiddleware
 
     public function destroy(Company $company): RedirectResponse
     {
-        if ($company->branches()->exists() || $company->assets()->exists()) {
-            Inertia::flash('toast', [
-                'type' => 'error',
-                'message' => 'No se puede eliminar: tiene sucursales o activos relacionados. Desactívala en su lugar.',
-            ]);
+        OwnRecordGuard::ensureOwn($company);
+        OwnRecordGuard::ensureDeletable($company);
 
-            return back();
-        }
-
+        $logo = $company->logo_path;
         $company->delete();
+
+        if ($logo) {
+            Storage::disk('public')->delete($logo);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Empresa eliminada.']);
 

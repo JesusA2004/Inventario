@@ -343,11 +343,13 @@ function formatDate(value: string | null): string {
             <DatePicker
                 v-model="from"
                 placeholder="Desde"
+                class="w-full lg:w-40"
                 @update:model-value="applyFilters"
             />
             <DatePicker
                 v-model="to"
                 placeholder="Hasta"
+                class="w-full lg:w-40"
                 @update:model-value="applyFilters"
             />
         </FilterBar>

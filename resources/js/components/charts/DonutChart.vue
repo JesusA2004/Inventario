@@ -58,7 +58,7 @@ const segments = computed(() => {
             Sin datos
         </div>
         <template v-else>
-            <svg viewBox="0 0 40 40" class="size-36 shrink-0 -rotate-90">
+            <svg viewBox="0 0 40 40" class="donut-in size-36 shrink-0">
                 <circle
                     cx="20"
                     cy="20"

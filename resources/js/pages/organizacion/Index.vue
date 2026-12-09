@@ -7,6 +7,7 @@ import {
     Laptop,
     Layers,
     MapPin,
+    Plus,
     RefreshCw,
     Search,
     Store,
@@ -14,12 +15,17 @@ import {
     X,
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
+import { toast } from 'vue-sonner';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import IconTile from '@/components/IconTile.vue';
+import OrganizationFormDialog from '@/components/organizacion/OrganizationFormDialog.vue';
+import OrgRowMenu from '@/components/organizacion/OrgRowMenu.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Pager from '@/components/Pager.vue';
 import PersonAvatar from '@/components/PersonAvatar.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
+import { Button } from '@/components/ui/button';
 import {
     Sheet,
     SheetContent,
@@ -33,45 +39,16 @@ import { toneInk } from '@/lib/tones';
 import type { Tone } from '@/lib/tones';
 import { cn } from '@/lib/utils';
 import type { Paginated } from '@/types/assets';
+import type {
+    BranchRow,
+    CompanyRow,
+    DepartmentRow,
+    OrgOptions,
+    OrgRow,
+    OrgTab as Tab,
+    PersonRow,
+} from '@/types/organization';
 
-type Tab = 'empresas' | 'sucursales' | 'areas' | 'personas';
-
-type CompanyRow = {
-    id: number;
-    name: string;
-    code: string | null;
-    color: string | null;
-    logo_url: string | null;
-    active: boolean;
-    branches_count: number;
-    assets_count: number;
-};
-type BranchRow = {
-    id: number;
-    name: string;
-    city: string | null;
-    company: string | null;
-    active: boolean;
-    assets_count: number;
-};
-type DepartmentRow = {
-    id: number;
-    name: string;
-    company: string | null;
-    active: boolean;
-    people_count: number;
-};
-type PersonRow = {
-    id: number;
-    name: string;
-    employee_number: string | null;
-    position: string | null;
-    company: string | null;
-    branch: string | null;
-    department: string | null;
-    active: boolean;
-    assets_count: number;
-};
 type PersonAsset = {
     public_id: string;
     code: string;
@@ -85,8 +62,11 @@ const props = defineProps<{
     tab: Tab;
     filters: { q: string };
     counts: Record<Tab, number>;
-    items: Paginated<CompanyRow | BranchRow | DepartmentRow | PersonRow>;
+    items: Paginated<OrgRow>;
     lastSync: string | null;
+    /** Puede crear, editar y eliminar registros propios. */
+    canManage: boolean;
+    options: OrgOptions | null;
 }>();
 
 defineOptions({
@@ -228,8 +208,76 @@ async function openPerson(person: PersonRow) {
 const emptyText = computed(() =>
     props.filters.q
         ? `Nada coincide con “${props.filters.q}”`
-        : 'Llegan con la siguiente sincronización.',
+        : props.canManage
+          ? 'Llegan con la siguiente sincronización, o crea uno propio.'
+          : 'Llegan con la siguiente sincronización.',
 );
+
+// Alta, edición y baja de registros propios. Lo que viene de People no
+// muestra acciones y el servidor lo rechaza de todos modos.
+const entity: Record<Tab, { create: string; url: string; deleted: string }> = {
+    empresas: {
+        create: 'Nueva empresa',
+        url: '/organizacion/empresas',
+        deleted: 'esta empresa',
+    },
+    sucursales: {
+        create: 'Nueva sucursal',
+        url: '/organizacion/sucursales',
+        deleted: 'esta sucursal',
+    },
+    areas: {
+        create: 'Nueva área',
+        url: '/organizacion/areas',
+        deleted: 'esta área',
+    },
+    personas: {
+        create: 'Nueva persona',
+        url: '/organizacion/personas',
+        deleted: 'esta persona',
+    },
+};
+
+const formOpen = ref(false);
+const editing = ref<OrgRow | null>(null);
+
+function openCreate() {
+    editing.value = null;
+    formOpen.value = true;
+}
+
+function openEdit(row: OrgRow) {
+    editing.value = row;
+    formOpen.value = true;
+}
+
+const toDelete = ref<OrgRow | null>(null);
+const deleting = ref(false);
+
+function destroy() {
+    const row = toDelete.value;
+
+    if (!row) {
+        return;
+    }
+
+    deleting.value = true;
+    router.delete(`${entity[props.tab].url}/${row.id}`, {
+        preserveScroll: true,
+        // Si está en uso, el servidor explica qué lo ocupa.
+        onError: (errors) => {
+            toast.error(
+                errors.registro ??
+                    Object.values(errors)[0] ??
+                    'No se pudo eliminar.',
+            );
+        },
+        onFinish: () => {
+            deleting.value = false;
+            toDelete.value = null;
+        },
+    });
+}
 </script>
 
 <template>
@@ -247,6 +295,14 @@ const emptyText = computed(() =>
                         · {{ syncedAgo }}</template
                     >
                 </span>
+                <Button
+                    v-if="canManage"
+                    class="pointer-coarse:h-11"
+                    @click="openCreate"
+                >
+                    <Plus class="size-4" aria-hidden="true" />
+                    {{ entity[tab].create }}
+                </Button>
             </template>
         </PageHeader>
 
@@ -376,6 +432,13 @@ const emptyText = computed(() =>
                                 >
                             </p>
                         </div>
+                        <OrgRowMenu
+                            :from-people="company.from_people"
+                            :can-manage="canManage"
+                            :name="company.name"
+                            @edit="openEdit(company)"
+                            @delete="toDelete = company"
+                        />
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <span
@@ -436,6 +499,13 @@ const emptyText = computed(() =>
                         <Laptop class="size-3.5" aria-hidden="true" />
                         {{ nf.format(branch.assets_count) }}
                     </span>
+                    <OrgRowMenu
+                        :from-people="branch.from_people"
+                        :can-manage="canManage"
+                        :name="branch.name"
+                        @edit="openEdit(branch)"
+                        @delete="toDelete = branch"
+                    />
                 </li>
             </ul>
 
@@ -460,7 +530,10 @@ const emptyText = computed(() =>
                             {{ department.name }}
                         </p>
                         <p class="truncate text-sm text-muted-foreground">
-                            {{ department.company }}
+                            {{ department.company || 'Todas las empresas'
+                            }}<template v-if="!department.active">
+                                · inactiva</template
+                            >
                         </p>
                     </div>
                     <span
@@ -470,6 +543,13 @@ const emptyText = computed(() =>
                         <Users class="size-3.5" aria-hidden="true" />
                         {{ nf.format(department.people_count) }}
                     </span>
+                    <OrgRowMenu
+                        :from-people="department.from_people"
+                        :can-manage="canManage"
+                        :name="department.name"
+                        @edit="openEdit(department)"
+                        @delete="toDelete = department"
+                    />
                 </li>
             </ul>
 
@@ -478,10 +558,14 @@ const emptyText = computed(() =>
                 v-else
                 class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
             >
-                <li v-for="person in people" :key="person.id">
+                <li
+                    v-for="person in people"
+                    :key="person.id"
+                    class="lift flex items-center gap-2 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
+                >
                     <button
                         type="button"
-                        class="lift flex h-full w-full items-center gap-3 rounded-xl border border-border bg-card p-4 text-left shadow-[var(--shadow-soft)] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/25"
+                        class="-m-2 flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg p-2 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/25"
                         @click="openPerson(person)"
                     >
                         <PersonAvatar
@@ -544,6 +628,13 @@ const emptyText = computed(() =>
                             />
                         </span>
                     </button>
+                    <OrgRowMenu
+                        :from-people="person.from_people"
+                        :can-manage="canManage"
+                        :name="person.name"
+                        @edit="openEdit(person)"
+                        @delete="toDelete = person"
+                    />
                 </li>
             </ul>
         </section>
@@ -558,6 +649,25 @@ const emptyText = computed(() =>
             </p>
         </div>
     </div>
+
+    <OrganizationFormDialog
+        v-if="canManage && options"
+        v-model:open="formOpen"
+        :entity="tab"
+        :record="editing"
+        :options="options"
+    />
+
+    <ConfirmDialog
+        :open="toDelete !== null"
+        :title="`¿Eliminar ${toDelete?.name ?? ''}?`"
+        :description="`Se eliminará ${entity[tab].deleted} de Inventario. Si tiene activos u otros registros a su nombre no se borra y te diremos por qué.`"
+        confirm-text="Eliminar"
+        destructive
+        :loading="deleting"
+        @update:open="(value) => !value && !deleting && (toDelete = null)"
+        @confirm="destroy"
+    />
 
     <Sheet v-model:open="sheetOpen">
         <SheetContent side="right" class="w-full gap-0 p-0 sm:max-w-md">

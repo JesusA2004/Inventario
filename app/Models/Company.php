@@ -59,6 +59,12 @@ class Company extends Model
         return $this->hasMany(Asset::class);
     }
 
+    /** Llegó (o quedó vinculado) desde People: no se edita ni elimina a mano. */
+    public function isFromPeople(): bool
+    {
+        return $this->people_empresa_id !== null;
+    }
+
     /**
      * @param  Builder<Company>  $query
      * @return Builder<Company>

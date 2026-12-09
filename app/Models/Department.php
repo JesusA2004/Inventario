@@ -48,6 +48,18 @@ class Department extends Model
     }
 
     /**
+     * Las áreas no guardan ID de People (People sólo manda el nombre del
+     * departamento de cada colaborador y la sincronización la busca o la crea
+     * por nombre). Se considera "de People" mientras tenga dentro al menos un
+     * colaborador sincronizado: renombrarla o borrarla haría que la siguiente
+     * sincronización la duplicara. Sin colaboradores de People es propia.
+     */
+    public function isFromPeople(): bool
+    {
+        return $this->responsiblePeople()->whereNotNull('people_colaborador_id')->exists();
+    }
+
+    /**
      * @param  Builder<Department>  $query
      * @return Builder<Department>
      */
