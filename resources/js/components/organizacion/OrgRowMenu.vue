@@ -1,16 +1,11 @@
 <script setup lang="ts">
-import { MoreHorizontal, Pencil, Trash2 } from '@lucide/vue';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { Lock, Pencil, Trash2 } from '@lucide/vue';
+import { Button } from '@/components/ui/button';
 
 /**
- * Esquina de cada fila de Organización: lo que viene de People lleva una
- * etiqueta discreta y nada más; lo propio, el menú de acciones (si hay
- * permiso). El servidor vuelve a comprobar ambas cosas.
+ * Pie de cada tarjeta de Organización. Lo propio muestra Editar y Eliminar a
+ * la vista, con su nombre (nada escondido en un menú). Lo que viene de People
+ * dice por qué no se puede tocar. El servidor vuelve a comprobar ambas cosas.
  */
 defineProps<{
     fromPeople: boolean;
@@ -26,36 +21,42 @@ const emit = defineEmits<{
 </script>
 
 <template>
-    <span
-        v-if="fromPeople"
-        class="shrink-0 rounded-md border border-border px-1.5 py-0.5 text-[11px] leading-none font-medium text-ink-3"
-        title="Viene de People. Se cambia en People."
+    <div
+        v-if="fromPeople || canManage"
+        class="mt-auto flex min-h-11 items-center justify-between gap-2 border-t border-border bg-muted/40 px-3 py-1.5"
     >
-        People
-    </span>
-    <DropdownMenu v-else-if="canManage">
-        <DropdownMenuTrigger as-child>
-            <button
-                type="button"
-                class="-mr-2 grid size-9 shrink-0 place-items-center rounded-md text-ink-3 transition-colors duration-(--dur-micro) outline-none hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/25 data-[state=open]:bg-accent data-[state=open]:text-foreground pointer-coarse:size-11"
-                :aria-label="`Acciones de ${name}`"
+        <template v-if="fromPeople">
+            <span
+                class="flex items-center gap-1.5 py-1.5 text-xs text-muted-foreground"
             >
-                <MoreHorizontal
-                    class="size-[18px]"
-                    stroke-width="1.75"
-                    aria-hidden="true"
-                />
-            </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" class="min-w-40">
-            <DropdownMenuItem @select="emit('edit')">
-                <Pencil stroke-width="1.75" />
-                Editar
-            </DropdownMenuItem>
-            <DropdownMenuItem variant="destructive" @select="emit('delete')">
-                <Trash2 stroke-width="1.75" />
-                Eliminar
-            </DropdownMenuItem>
-        </DropdownMenuContent>
-    </DropdownMenu>
+                <Lock class="size-3.5 shrink-0" stroke-width="1.75" />
+                Viene de People · se cambia allá
+            </span>
+        </template>
+        <template v-else>
+            <span class="text-xs text-ink-3">Creado en Inventario</span>
+            <span class="flex items-center gap-1">
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    class="text-foreground"
+                    :aria-label="`Editar ${name}`"
+                    @click="emit('edit')"
+                >
+                    <Pencil stroke-width="1.75" />
+                    Editar
+                </Button>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    class="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    :aria-label="`Eliminar ${name}`"
+                    @click="emit('delete')"
+                >
+                    <Trash2 stroke-width="1.75" />
+                    Eliminar
+                </Button>
+            </span>
+        </template>
+    </div>
 </template>

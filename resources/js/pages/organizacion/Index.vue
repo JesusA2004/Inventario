@@ -266,11 +266,13 @@ function destroy() {
         preserveScroll: true,
         // Si está en uso, el servidor explica qué lo ocupa.
         onError: (errors) => {
-            toast.error(
-                errors.registro ??
+            toast.error('No se pudo eliminar', {
+                description:
+                    errors.registro ??
                     Object.values(errors)[0] ??
-                    'No se pudo eliminar.',
-            );
+                    'Inténtalo de nuevo.',
+                duration: 9000,
+            });
         },
         onFinish: () => {
             deleting.value = false;
@@ -392,76 +394,80 @@ function destroy() {
                     :key="company.id"
                     :class="
                         cn(
-                            'lift flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]',
+                            'lift flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]',
                             !company.active && 'opacity-60',
                         )
                     "
                 >
-                    <div class="flex items-center gap-3">
-                        <span
-                            class="icon-tile flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted text-sm font-semibold text-muted-foreground"
-                            :style="
-                                !company.logo_url && company.color
-                                    ? {
-                                          backgroundColor: company.color,
-                                          color: '#fff',
-                                      }
-                                    : undefined
-                            "
-                        >
-                            <img
-                                v-if="company.logo_url"
-                                :src="company.logo_url"
-                                alt=""
-                                class="size-full bg-white object-contain p-1"
-                            />
-                            <template v-else>{{
-                                initials(company.name)
-                            }}</template>
-                        </span>
-                        <div class="min-w-0 flex-1">
-                            <p class="truncate font-semibold text-foreground">
-                                {{ company.name }}
-                            </p>
-                            <p
-                                class="truncate text-sm text-muted-foreground tabular-nums"
+                    <div class="flex flex-col gap-4 p-4">
+                        <div class="flex items-center gap-3">
+                            <span
+                                class="icon-tile flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted text-sm font-semibold text-muted-foreground"
+                                :style="
+                                    !company.logo_url && company.color
+                                        ? {
+                                              backgroundColor: company.color,
+                                              color: '#fff',
+                                          }
+                                        : undefined
+                                "
                             >
-                                {{ company.code
-                                }}<template v-if="!company.active">
-                                    · inactiva</template
+                                <img
+                                    v-if="company.logo_url"
+                                    :src="company.logo_url"
+                                    alt=""
+                                    class="size-full bg-white object-contain p-1"
+                                />
+                                <template v-else>{{
+                                    initials(company.name)
+                                }}</template>
+                            </span>
+                            <div class="min-w-0 flex-1">
+                                <p
+                                    class="truncate font-semibold text-foreground"
                                 >
-                            </p>
+                                    {{ company.name }}
+                                </p>
+                                <p
+                                    class="truncate text-sm text-muted-foreground tabular-nums"
+                                >
+                                    {{ company.code
+                                    }}<template v-if="!company.active">
+                                        · inactiva</template
+                                    >
+                                </p>
+                            </div>
                         </div>
-                        <OrgRowMenu
-                            :from-people="company.from_people"
-                            :can-manage="canManage"
-                            :name="company.name"
-                            @edit="openEdit(company)"
-                            @delete="toDelete = company"
-                        />
+                        <div class="grid grid-cols-2 gap-2">
+                            <span
+                                class="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-muted-foreground"
+                                :title="`${company.branches_count} sucursales`"
+                            >
+                                <Store class="size-4" aria-hidden="true" />
+                                <span class="font-semibold tabular-nums">{{
+                                    nf.format(company.branches_count)
+                                }}</span>
+                                <span class="truncate text-xs">sucursales</span>
+                            </span>
+                            <span
+                                class="flex items-center gap-2 rounded-xl bg-muted px-3 py-2 text-muted-foreground"
+                                :title="`${company.assets_count} activos`"
+                            >
+                                <Laptop class="size-4" aria-hidden="true" />
+                                <span class="font-semibold tabular-nums">{{
+                                    nf.format(company.assets_count)
+                                }}</span>
+                                <span class="truncate text-xs">activos</span>
+                            </span>
+                        </div>
                     </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <span
-                            class="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-muted-foreground"
-                            :title="`${company.branches_count} sucursales`"
-                        >
-                            <Store class="size-4" aria-hidden="true" />
-                            <span class="font-semibold tabular-nums">{{
-                                nf.format(company.branches_count)
-                            }}</span>
-                            <span class="truncate text-xs">sucursales</span>
-                        </span>
-                        <span
-                            class="flex items-center gap-2 rounded-xl bg-muted px-3 py-2 text-muted-foreground"
-                            :title="`${company.assets_count} activos`"
-                        >
-                            <Laptop class="size-4" aria-hidden="true" />
-                            <span class="font-semibold tabular-nums">{{
-                                nf.format(company.assets_count)
-                            }}</span>
-                            <span class="truncate text-xs">activos</span>
-                        </span>
-                    </div>
+                    <OrgRowMenu
+                        :from-people="company.from_people"
+                        :can-manage="canManage"
+                        :name="company.name"
+                        @edit="openEdit(company)"
+                        @delete="toDelete = company"
+                    />
                 </li>
             </ul>
 
@@ -475,30 +481,32 @@ function destroy() {
                     :key="branch.id"
                     :class="
                         cn(
-                            'lift flex items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]',
+                            'lift flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]',
                             !branch.active && 'opacity-60',
                         )
                     "
                 >
-                    <IconTile :icon="MapPin" size="lg" />
-                    <div class="min-w-0 flex-1">
-                        <p class="truncate font-semibold text-foreground">
-                            {{ branch.name }}
-                        </p>
-                        <p class="truncate text-sm text-muted-foreground">
-                            {{ place(branch.company, branch.city)
-                            }}<template v-if="!branch.active">
-                                · inactiva</template
-                            >
-                        </p>
+                    <div class="flex items-center gap-3 p-4">
+                        <IconTile :icon="MapPin" size="lg" />
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate font-semibold text-foreground">
+                                {{ branch.name }}
+                            </p>
+                            <p class="truncate text-sm text-muted-foreground">
+                                {{ place(branch.company, branch.city)
+                                }}<template v-if="!branch.active">
+                                    · inactiva</template
+                                >
+                            </p>
+                        </div>
+                        <span
+                            class="flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-sm font-semibold text-muted-foreground tabular-nums"
+                            :title="`${branch.assets_count} activos`"
+                        >
+                            <Laptop class="size-3.5" aria-hidden="true" />
+                            {{ nf.format(branch.assets_count) }}
+                        </span>
                     </div>
-                    <span
-                        class="flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-sm font-semibold text-muted-foreground tabular-nums"
-                        :title="`${branch.assets_count} activos`"
-                    >
-                        <Laptop class="size-3.5" aria-hidden="true" />
-                        {{ nf.format(branch.assets_count) }}
-                    </span>
                     <OrgRowMenu
                         :from-people="branch.from_people"
                         :can-manage="canManage"
@@ -519,30 +527,32 @@ function destroy() {
                     :key="department.id"
                     :class="
                         cn(
-                            'lift flex items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]',
+                            'lift flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]',
                             !department.active && 'opacity-60',
                         )
                     "
                 >
-                    <IconTile :icon="Layers" size="lg" />
-                    <div class="min-w-0 flex-1">
-                        <p class="truncate font-semibold text-foreground">
-                            {{ department.name }}
-                        </p>
-                        <p class="truncate text-sm text-muted-foreground">
-                            {{ department.company || 'Todas las empresas'
-                            }}<template v-if="!department.active">
-                                · inactiva</template
-                            >
-                        </p>
+                    <div class="flex items-center gap-3 p-4">
+                        <IconTile :icon="Layers" size="lg" />
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate font-semibold text-foreground">
+                                {{ department.name }}
+                            </p>
+                            <p class="truncate text-sm text-muted-foreground">
+                                {{ department.company || 'Todas las empresas'
+                                }}<template v-if="!department.active">
+                                    · inactiva</template
+                                >
+                            </p>
+                        </div>
+                        <span
+                            class="flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-sm font-medium text-muted-foreground tabular-nums"
+                            :title="`${department.people_count} personas`"
+                        >
+                            <Users class="size-3.5" aria-hidden="true" />
+                            {{ nf.format(department.people_count) }}
+                        </span>
                     </div>
-                    <span
-                        class="flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-sm font-medium text-muted-foreground tabular-nums"
-                        :title="`${department.people_count} personas`"
-                    >
-                        <Users class="size-3.5" aria-hidden="true" />
-                        {{ nf.format(department.people_count) }}
-                    </span>
                     <OrgRowMenu
                         :from-people="department.from_people"
                         :can-manage="canManage"
@@ -561,11 +571,11 @@ function destroy() {
                 <li
                     v-for="person in people"
                     :key="person.id"
-                    class="lift flex items-center gap-2 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
+                    class="lift flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]"
                 >
                     <button
                         type="button"
-                        class="-m-2 flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg p-2 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/25"
+                        class="flex min-h-11 min-w-0 flex-1 items-center gap-3 p-4 text-left outline-none hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/25 focus-visible:ring-inset"
                         @click="openPerson(person)"
                     >
                         <PersonAvatar

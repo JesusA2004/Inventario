@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import { nextTick } from 'vue';
 import {
     AlertDialog,
-    AlertDialogAction,
     AlertDialogCancel,
     AlertDialogContent,
     AlertDialogDescription,
@@ -9,6 +9,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 
 withDefaults(
@@ -34,8 +35,16 @@ const emit = defineEmits<{
     confirm: [];
 }>();
 
-function onConfirm() {
+/*
+ * Botón propio en vez de AlertDialogAction: aquél cierra el diálogo antes de
+ * avisar, y quien guarda "qué se va a borrar" en el mismo estado que abre el
+ * diálogo lo perdía (el borrado no llegaba a enviarse). Primero se confirma
+ * y después se cierra.
+ */
+async function onConfirm() {
     emit('confirm');
+    await nextTick();
+    emit('update:open', false);
 }
 </script>
 
@@ -55,18 +64,18 @@ function onConfirm() {
                 <AlertDialogCancel :disabled="loading">{{
                     cancelText
                 }}</AlertDialogCancel>
-                <AlertDialogAction
+                <Button
                     :class="
                         destructive
                             ? 'bg-destructive text-destructive-foreground hover:bg-[color-mix(in_oklab,var(--destructive)_90%,black)] focus-visible:ring-destructive/25'
                             : ''
                     "
                     :disabled="loading"
-                    @click.prevent="onConfirm"
+                    @click="onConfirm"
                 >
                     <Spinner v-if="loading" />
                     {{ confirmText }}
-                </AlertDialogAction>
+                </Button>
             </AlertDialogFooter>
         </AlertDialogContent>
     </AlertDialog>
