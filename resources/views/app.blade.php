@@ -13,8 +13,8 @@
         @endphp
         <meta name="description" content="{{ $seoDescription }}">
         <meta name="robots" content="noindex, nofollow">
-        <meta name="theme-color" content="#f5f8fd" media="(prefers-color-scheme: light)">
-        <meta name="theme-color" content="#0b1428" media="(prefers-color-scheme: dark)">
+        <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+        <meta name="theme-color" content="#0d1015" media="(prefers-color-scheme: dark)">
         <meta name="color-scheme" content="light dark">
         <link rel="manifest" href="/manifest.webmanifest">
         <meta name="application-name" content="Inventario">
@@ -60,11 +60,11 @@
         {{-- Inline style to set the HTML background color based on our theme in app.css --}}
         <style>
             html {
-                background-color: #f5f8fd;
+                background-color: #f6f7f9;
             }
 
             html.dark {
-                background-color: #0b1428;
+                background-color: #0d1015;
             }
         </style>
 

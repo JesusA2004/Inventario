@@ -85,3 +85,35 @@ Cada módulo tiene un tono pastel (`resources/js/lib/tones.ts`, tokens `--p-*` e
 | slate | Configuración |
 
 Piezas del kit: `IconTile`, `StatCard` (`interactive` sólo si lleva a otra pantalla), `EmptyState` ilustrado, `StatusBadge` pastel, `PersonAvatar`. Clases: `.lift` (tarjeta que se levanta al pasar el cursor), `.tile-pop`, `.float-y`. Las páginas ocupan todo el ancho; sólo diálogos y párrafos llevan ancho máximo.
+
+## Sistema "Operativo" (vigente — sustituye al pastel por módulo)
+
+La interfaz es **neutra y sobria**: blanco, gris frío y **un solo azul**. Referencias de tono: Linear (precisión), Shelf (activos), Apple (móvil), Raycast (rapidez). Lo anterior sobre "color por módulo" ya no aplica.
+
+### Color
+- Superficies: `bg-background` (gris frío), `bg-card` (blanco), `bg-muted`/`bg-accent` (hover y rellenos).
+- Texto: `text-foreground`, `text-muted-foreground`, `text-ink-3` (terciario).
+- Azul (`primary`, `bg-primary-soft`): sólo acción principal, selección, foco y enlaces. Nunca decorativo.
+- Estados: `success` (verde), `warning` (ámbar), `destructive` (rojo), `primary` (info). Se muestran con **punto de color + etiqueta neutra** (`StatusBadge`), no con filas ni tarjetas teñidas.
+- Los tokens `p-*` siguen existiendo por compatibilidad, pero `p-slate` es neutro y es el tono por omisión. No uses `bg-p-lilac/peach/aqua/rose/lemon/mint` como decoración; sólo para un estado real.
+- Prohibido: degradados decorativos, manchas difuminadas, glassmorphism, neón, emojis como íconos.
+
+### Forma
+- Radios: controles `rounded-md` (8px), tarjetas y paneles `rounded-lg`/`rounded-xl` (10–14px). Nada de `rounded-2xl`/`3xl` salvo hojas inferiores y el botón central de escanear.
+- Bordes de 1px `border-border`. Sombras: `shadow-[var(--shadow-soft)]` en reposo, `--shadow-lift` al pasar el cursor, `--shadow-overlay` en menús, diálogos y hojas.
+- Densidad: filas de 44–56px, texto base 14px (13px en metadatos), títulos de página 20–22px semibold. Cifras con `tabular-nums`.
+- Íconos lucide con `stroke-width="1.75"`, 16–18px, color `text-ink-3` o `text-muted-foreground`; sin cuadro de color detrás salvo `IconTile` neutro.
+- Fotos de equipos: miniaturas de 40–56px con `rounded-md` y `object-cover`; sin foto, ícono de la categoría en un cuadro `bg-muted`.
+
+### Movimiento
+- Tokens: `--dur-micro` 140ms, `--dur-control` 180ms, `--dur-panel` 260ms, `--dur-nav` 220ms; curvas `--ease-out` y `--ease-spring` (hojas y paneles).
+- Sólo `transform` y `opacity`. Hover dentro de `@media (hover: hover)` (o variantes `hover:` de Tailwind, que ya lo respetan). Nada de rotaciones, rebotes ni animaciones en bucle. `prefers-reduced-motion` ya se respeta globalmente.
+- Listas que cambian: `<TransitionGroup>`; paneles y hojas: `<Transition>` con las duraciones de arriba.
+
+### Móvil primero
+- Se diseña para 360–430px y luego se amplía. Objetivos táctiles ≥ 44px. Sin tablas en móvil: listas enriquecidas.
+- Filtros y acciones en hoja inferior (`Sheet side="bottom"`, con asa y `pb-safe`). Barras fijas respetan `env(safe-area-inset-bottom)`.
+- Barra inferior: Inicio · Inventario · Escanear (central, destacada) · Movimientos · Más.
+
+### Escritorio
+- Espacio de trabajo: barra lateral compacta, encabezado contextual, lista + panel lateral de detalle. No se navega a otra página para consultar.

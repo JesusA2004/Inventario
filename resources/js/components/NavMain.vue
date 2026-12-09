@@ -8,7 +8,6 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
-import { toneClasses } from '@/lib/tones';
 import type { NavItem } from '@/types';
 
 defineProps<{
@@ -20,10 +19,10 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
 </script>
 
 <template>
-    <SidebarGroup class="px-3 py-1">
+    <SidebarGroup class="px-2 py-1">
         <SidebarGroupLabel
             v-if="title"
-            class="h-7 px-2.5 text-xs font-medium text-ink-3"
+            class="h-7 px-2 text-xs font-medium text-ink-3"
         >
             {{ title }}
         </SidebarGroupLabel>
@@ -33,15 +32,14 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
                     as-child
                     :is-active="isCurrentOrParentUrl(item.href)"
                     :tooltip="item.title"
-                    class="nav-link group/nav h-10 gap-3 rounded-xl px-1.5 text-[0.9rem] text-sidebar-foreground group-data-[collapsible=icon]:px-0! hover:bg-sidebar-accent data-[active=true]:bg-card data-[active=true]:font-semibold data-[active=true]:text-foreground data-[active=true]:shadow-[var(--shadow-soft)]"
+                    class="nav-link h-8 gap-2.5 rounded-md px-2 text-[13.5px] text-sidebar-foreground hover:bg-sidebar-accent hover:text-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-foreground [&[data-active=true]_svg]:text-primary"
                 >
                     <Link :href="item.href">
-                        <span
-                            class="grid size-7 shrink-0 place-items-center rounded-[9px] transition-transform duration-200 group-hover/nav:scale-110 group-hover/nav:-rotate-3"
-                            :class="toneClasses[item.tone ?? 'sky']"
-                        >
-                            <component :is="item.icon" class="size-4!" />
-                        </span>
+                        <component
+                            :is="item.icon"
+                            class="size-4! shrink-0 text-ink-3"
+                            stroke-width="1.75"
+                        />
                         <span>{{ item.title }}</span>
                     </Link>
                 </SidebarMenuButton>

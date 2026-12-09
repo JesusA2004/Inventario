@@ -7,7 +7,7 @@ import { usePageMeta } from '@/composables/usePageMeta';
 import type { Tone } from '@/lib/tones';
 
 /**
- * Encabezado de página: ícono pastel del módulo, título y una sola línea de
+ * Encabezado de página: ícono neutro del módulo, título y una sola línea de
  * apoyo (sólo en pantallas grandes). El ícono y el color salen del menú, así
  * que cada pantalla se reconoce sin leer.
  */
@@ -28,18 +28,23 @@ const tone = computed(() => props.tone ?? meta.value.tone);
 
 <template>
     <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <div class="flex min-w-0 items-center gap-3.5">
-            <IconTile :icon="icon" :tone="tone" size="lg" class="tile-pop" />
+        <div class="flex min-w-0 items-center gap-3">
+            <IconTile
+                :icon="icon"
+                :tone="tone"
+                size="lg"
+                class="hidden sm:grid"
+            />
             <div class="min-w-0">
                 <div class="flex items-center gap-2">
                     <h1
-                        class="truncate text-[1.6rem] leading-tight font-semibold tracking-tight text-foreground"
+                        class="truncate text-xl leading-tight font-semibold tracking-tight text-foreground sm:text-[1.375rem]"
                     >
                         {{ title }}
                     </h1>
                     <span
                         v-if="count !== undefined && count !== null"
-                        class="rounded-full bg-card px-2.5 py-0.5 text-sm font-semibold text-muted-foreground tabular-nums shadow-[var(--shadow-soft)]"
+                        class="rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground tabular-nums"
                         >{{ count }}</span
                     >
                     <HelpTip v-if="helpText" :text="helpText" />

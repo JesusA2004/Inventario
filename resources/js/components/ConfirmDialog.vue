@@ -58,13 +58,13 @@ function onConfirm() {
                 <AlertDialogAction
                     :class="
                         destructive
-                            ? 'bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20'
+                            ? 'bg-destructive text-destructive-foreground hover:bg-[color-mix(in_oklab,var(--destructive)_90%,black)] focus-visible:ring-destructive/25'
                             : ''
                     "
                     :disabled="loading"
                     @click.prevent="onConfirm"
                 >
-                    <Spinner v-if="loading" class="mr-1" />
+                    <Spinner v-if="loading" />
                     {{ confirmText }}
                 </AlertDialogAction>
             </AlertDialogFooter>

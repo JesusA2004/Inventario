@@ -1,34 +1,29 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { Palette, ShieldCheck, UserRound } from '@lucide/vue';
-import IconTile from '@/components/IconTile.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
-import type { Tone } from '@/lib/tones';
 import { cn, toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editProfile } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
 import type { NavItem } from '@/types';
 
-const sidebarNavItems: (NavItem & { tone: Tone })[] = [
+const sidebarNavItems: NavItem[] = [
     {
         title: 'Mi perfil',
         href: editProfile(),
         icon: UserRound,
-        tone: 'sky',
     },
     {
         title: 'Seguridad',
         href: editSecurity(),
         icon: ShieldCheck,
-        tone: 'mint',
     },
     {
         title: 'Apariencia',
         href: editAppearance(),
         icon: Palette,
-        tone: 'lilac',
     },
 ];
 
@@ -41,7 +36,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
 
         <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-8">
             <nav
-                class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:mx-0 lg:w-60 lg:shrink-0 lg:flex-col lg:overflow-visible lg:p-0"
+                class="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:mx-0 lg:w-52 lg:shrink-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:p-0"
                 aria-label="Mi cuenta"
             >
                 <Link
@@ -53,18 +48,17 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
                     "
                     :class="
                         cn(
-                            'lift flex min-h-12 shrink-0 items-center gap-3 rounded-2xl border bg-card py-2 pr-4 pl-2 text-sm font-medium shadow-[var(--shadow-soft)] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                            'flex min-h-11 shrink-0 items-center gap-2.5 rounded-md px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring lg:min-h-9',
                             isCurrentOrParentUrl(item.href)
-                                ? 'border-primary text-foreground ring-1 ring-primary'
-                                : 'border-border text-muted-foreground hover:text-foreground',
+                                ? 'bg-accent font-medium text-foreground [&_svg]:text-primary'
+                                : 'text-muted-foreground hover:bg-accent hover:text-foreground',
                         )
                     "
                 >
-                    <IconTile
-                        v-if="item.icon"
-                        :icon="item.icon"
-                        :tone="item.tone"
-                        size="sm"
+                    <component
+                        :is="item.icon"
+                        class="size-4 shrink-0 text-ink-3"
+                        stroke-width="1.75"
                     />
                     {{ item.title }}
                 </Link>

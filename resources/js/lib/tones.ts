@@ -1,7 +1,8 @@
 /**
- * Colores pastel por módulo (docs/DISENO.md, "Color por módulo").
- * Cada módulo tiene su color: el mismo tono aparece en el menú, en el
- * encabezado de la página y en sus tarjetas, para ubicarse de un vistazo.
+ * Tonos del sistema (docs/DISENO.md, "Color"). La interfaz es neutra:
+ * `slate` es el tono por omisión de módulos e íconos. sky/mint/lemon/rose
+ * tienen significado (información, correcto, atención, problema) y sólo se
+ * usan para estados. lilac/peach/aqua quedan para estados secundarios.
  */
 export const tones = [
     'sky',
@@ -25,7 +26,7 @@ export const toneClasses: Record<Tone, string> = {
     lemon: 'bg-p-lemon text-p-lemon-ink',
     rose: 'bg-p-rose text-p-rose-ink',
     aqua: 'bg-p-aqua text-p-aqua-ink',
-    slate: 'bg-p-slate text-p-slate-ink',
+    slate: 'bg-p-slate text-p-slate-ink ring-1 ring-inset ring-border',
 };
 
 /** Sólo la tinta, para números y textos destacados. */
@@ -37,7 +38,7 @@ export const toneInk: Record<Tone, string> = {
     lemon: 'text-p-lemon-ink',
     rose: 'text-p-rose-ink',
     aqua: 'text-p-aqua-ink',
-    slate: 'text-p-slate-ink',
+    slate: 'text-foreground',
 };
 
 /** Sólo el fondo pastel (manchas y fondos decorativos). */
@@ -52,9 +53,9 @@ export const toneBg: Record<Tone, string> = {
     slate: 'bg-p-slate',
 };
 
-/** Equivalencias de los tonos anteriores (StatCard) a la paleta pastel. */
+/** Equivalencias de los nombres anteriores (StatCard). */
 export const legacyTone: Record<string, Tone> = {
-    default: 'sky',
+    default: 'slate',
     positive: 'mint',
     warning: 'lemon',
     destructive: 'rose',

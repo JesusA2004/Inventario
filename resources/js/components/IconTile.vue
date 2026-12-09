@@ -12,14 +12,14 @@ const props = withDefaults(
         size?: 'sm' | 'md' | 'lg' | 'xl';
         class?: string;
     }>(),
-    { tone: 'sky', size: 'md' },
+    { tone: 'slate', size: 'md' },
 );
 
 const sizes = {
-    sm: 'size-8 rounded-[10px] [&_svg]:size-4',
-    md: 'size-10 rounded-xl [&_svg]:size-5',
-    lg: 'size-12 rounded-2xl [&_svg]:size-6',
-    xl: 'size-16 rounded-[22px] [&_svg]:size-8',
+    sm: 'size-8 rounded-md [&_svg]:size-4',
+    md: 'size-9 rounded-lg [&_svg]:size-[18px]',
+    lg: 'size-10 rounded-lg [&_svg]:size-5',
+    xl: 'size-14 rounded-xl [&_svg]:size-7',
 };
 </script>
 
@@ -35,6 +35,6 @@ const sizes = {
             )
         "
     >
-        <component :is="props.icon" stroke-width="2" />
+        <component :is="props.icon" stroke-width="1.75" />
     </span>
 </template>

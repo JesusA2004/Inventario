@@ -31,7 +31,17 @@ function label(raw: string): string {
 }
 
 const base =
-    'flex h-11 min-w-11 items-center justify-center rounded-xl px-3 text-sm font-medium tabular-nums sm:h-10 sm:min-w-10';
+    'h-11 min-w-11 items-center justify-center rounded-md px-3 text-sm font-medium tabular-nums lg:h-8 lg:min-w-8 lg:px-2';
+
+/**
+ * En el celular sólo se ven anterior, la página actual y siguiente; los
+ * demás números aparecen desde `sm` para no ocupar dos renglones.
+ */
+function visibility(link: PaginationLink): string {
+    return kind(link.label) === 'page' && !link.active
+        ? 'hidden sm:flex'
+        : 'flex';
+}
 </script>
 
 <template>
@@ -43,7 +53,7 @@ const base =
         <template v-for="(link, index) in links" :key="index">
             <span
                 v-if="!link.url"
-                :class="cn(base, 'text-muted-foreground/50')"
+                :class="cn(base, visibility(link), 'text-ink-3/60')"
                 :aria-label="
                     kind(link.label) === 'page' ? undefined : label(link.label)
                 "
@@ -71,10 +81,11 @@ const base =
                 :class="
                     cn(
                         base,
-                        'transition-[background-color,color,transform] duration-200 active:scale-95',
+                        visibility(link),
+                        'transition-colors duration-(--dur-micro) outline-none focus-visible:ring-2 focus-visible:ring-ring',
                         link.active
-                            ? 'bg-primary text-primary-foreground shadow-[var(--shadow-soft)]'
-                            : 'text-foreground hover:bg-p-sky hover:text-p-sky-ink',
+                            ? 'bg-primary-soft text-primary'
+                            : 'text-muted-foreground hover:bg-accent hover:text-foreground',
                     )
                 "
             >

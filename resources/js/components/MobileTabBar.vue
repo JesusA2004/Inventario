@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
 import {
+    ArrowLeftRight,
     Boxes,
+    ChevronRight,
     CircleHelp,
     Ellipsis,
     House,
     LogOut,
-    Route,
     ScanLine,
     UserRound,
 } from '@lucide/vue';
@@ -21,9 +22,9 @@ import {
 } from '@/components/ui/sheet';
 import UserInfo from '@/components/UserInfo.vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
-import { toneClasses } from '@/lib/tones';
 import { toUrl } from '@/lib/utils';
 import { dashboard, logout } from '@/routes';
+import { index as help } from '@/routes/help';
 import { edit } from '@/routes/profile';
 
 type Tab = {
@@ -31,7 +32,6 @@ type Tab = {
     href: string;
     icon: LucideIcon;
     permission?: string;
-    primary?: boolean;
 };
 
 const page = usePage();
@@ -40,48 +40,51 @@ const { navGroups, can } = useAppNavigation();
 const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
 const moreOpen = ref(false);
 
-const tabs = computed(() =>
+const home = toUrl(dashboard());
+
+/* Inicio · Inventario · [Escanear] · Movimientos · Más */
+const leftTabs = computed(() =>
     (
         [
-            { title: 'Inicio', href: toUrl(dashboard()), icon: House },
+            { title: 'Inicio', href: home, icon: House },
             {
-                title: 'Escanear',
-                href: '/escanear',
-                icon: ScanLine,
-                permission: 'ver-activos',
-                primary: true,
-            },
-            {
-                title: 'Activos',
+                title: 'Inventario',
                 href: '/activos',
                 icon: Boxes,
                 permission: 'ver-activos',
-            },
-            {
-                title: 'Rondas',
-                href: '/rondas',
-                icon: Route,
-                permission: 'ver-rondas',
             },
         ] satisfies Tab[]
     ).filter((tab) => can(tab.permission)),
 );
 
-/** Lo que no cabe en la barra: el resto del menú, en una sola cuadrícula. */
+const rightTabs = computed(() =>
+    (
+        [
+            {
+                title: 'Movimientos',
+                href: '/movimientos',
+                icon: ArrowLeftRight,
+                permission: 'ver-activos',
+            },
+        ] satisfies Tab[]
+    ).filter((tab) => can(tab.permission)),
+);
+
+const canScan = computed(() => can('ver-activos'));
+
+/** Lo que no cabe en la barra: el resto del menú, sin repetir destinos. */
 const moreItems = computed(() =>
     navGroups.value
         .flatMap((group) => group.items)
         .filter((item) => {
             const href = toUrl(item.href);
 
-            return href !== toUrl(dashboard()) && !tabBarHrefs.includes(href);
+            return href !== home && !tabBarHrefs.includes(href);
         }),
 );
 
 const isActive = (href: string) =>
-    href === toUrl(dashboard())
-        ? isCurrentUrl(href)
-        : isCurrentOrParentUrl(href);
+    href === home ? isCurrentUrl(href) : isCurrentOrParentUrl(href);
 
 const moreActive = computed(
     () =>
@@ -99,36 +102,66 @@ function handleLogout() {
 <template>
     <nav
         aria-label="Navegación principal"
-        class="tabbar fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur-md md:hidden"
+        class="tabbar fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card md:hidden"
     >
-        <ul class="mx-auto flex max-w-lg items-stretch justify-around px-2">
-            <li v-for="tab in tabs" :key="tab.href" class="flex-1">
+        <ul class="mx-auto flex max-w-lg items-stretch px-1">
+            <li v-for="tab in leftTabs" :key="tab.href" class="flex-1">
                 <Link
                     :href="tab.href"
                     class="tab"
                     :class="{ 'is-active': isActive(tab.href) }"
                     :aria-current="isActive(tab.href) ? 'page' : undefined"
                 >
-                    <span
+                    <component
+                        :is="tab.icon"
                         class="tab-icon"
-                        :class="{ 'is-primary': tab.primary }"
-                    >
-                        <component :is="tab.icon" class="size-[22px]" />
-                    </span>
+                        stroke-width="1.75"
+                    />
                     <span class="tab-label">{{ tab.title }}</span>
                 </Link>
             </li>
+
+            <!-- Escanear: la acción de campo, al centro y elevada. -->
+            <li v-if="canScan" class="flex-1">
+                <Link
+                    href="/escanear"
+                    class="tab tab-scan"
+                    :class="{ 'is-active': isActive('/escanear') }"
+                    :aria-current="isActive('/escanear') ? 'page' : undefined"
+                >
+                    <span class="scan-button">
+                        <ScanLine class="size-6" stroke-width="1.9" />
+                    </span>
+                    <span class="tab-label">Escanear</span>
+                </Link>
+            </li>
+
+            <li v-for="tab in rightTabs" :key="tab.href" class="flex-1">
+                <Link
+                    :href="tab.href"
+                    class="tab"
+                    :class="{ 'is-active': isActive(tab.href) }"
+                    :aria-current="isActive(tab.href) ? 'page' : undefined"
+                >
+                    <component
+                        :is="tab.icon"
+                        class="tab-icon"
+                        stroke-width="1.75"
+                    />
+                    <span class="tab-label">{{ tab.title }}</span>
+                </Link>
+            </li>
+
             <li class="flex-1">
                 <button
                     type="button"
                     class="tab w-full"
                     :class="{ 'is-active': moreActive || moreOpen }"
+                    aria-haspopup="dialog"
                     :aria-expanded="moreOpen"
                     @click="moreOpen = true"
                 >
-                    <span class="tab-icon">
-                        <Ellipsis class="size-[22px]" />
-                    </span>
+                    <Ellipsis class="tab-icon" stroke-width="1.75" />
                     <span class="tab-label">Más</span>
                 </button>
             </li>
@@ -138,64 +171,85 @@ function handleLogout() {
     <Sheet v-model:open="moreOpen">
         <SheetContent
             side="bottom"
-            class="max-h-[85svh] gap-0 overflow-y-auto rounded-t-[1.75rem] border-border bg-card px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+            class="max-h-[85svh] gap-0 overflow-y-auto overscroll-contain px-3 pt-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
         >
-            <div
-                class="mx-auto mb-3 h-1.5 w-10 rounded-full bg-muted-foreground/25"
-                aria-hidden="true"
-            />
             <SheetTitle class="sr-only">Más opciones</SheetTitle>
             <SheetDescription class="sr-only">
                 El resto del menú y tu cuenta.
             </SheetDescription>
 
-            <div class="flex items-center gap-3 px-1 pb-3">
+            <div class="flex items-center gap-3 px-2 pt-1 pr-10 pb-3">
                 <UserInfo :user="user" :show-email="true" />
             </div>
 
-            <ul v-if="moreItems.length" class="grid grid-cols-3 gap-2">
+            <ul
+                v-if="moreItems.length"
+                class="grid grid-cols-2 gap-x-1 border-t border-border pt-2"
+            >
                 <li v-for="item in moreItems" :key="toUrl(item.href)">
                     <Link
                         :href="item.href"
-                        class="more-tile"
+                        class="more-row"
                         :class="{
                             'is-active': isCurrentOrParentUrl(item.href),
                         }"
+                        :aria-current="
+                            isCurrentOrParentUrl(item.href) ? 'page' : undefined
+                        "
                         @click="moreOpen = false"
                     >
-                        <span
-                            class="grid size-11 place-items-center rounded-2xl"
-                            :class="toneClasses[item.tone ?? 'sky']"
-                        >
-                            <component :is="item.icon" class="size-[22px]" />
-                        </span>
-                        <span>{{ item.title }}</span>
+                        <component
+                            :is="item.icon"
+                            class="more-icon"
+                            stroke-width="1.75"
+                        />
+                        <span class="truncate">{{ item.title }}</span>
                     </Link>
                 </li>
             </ul>
 
-            <div
-                class="mt-3 grid grid-cols-3 gap-1 border-t border-border pt-3"
-            >
-                <Link href="/ayuda" class="more-row" @click="moreOpen = false">
-                    <CircleHelp class="size-5" />
-                    Ayuda
-                </Link>
-                <Link :href="edit()" class="more-row" @click="moreOpen = false">
-                    <UserRound class="size-5" />
-                    Mi cuenta
-                </Link>
-                <Link
-                    :href="logout()"
-                    as="button"
-                    class="more-row w-full text-destructive"
-                    data-test="mobile-logout-button"
-                    @click="handleLogout"
-                >
-                    <LogOut class="size-5" />
-                    Cerrar sesión
-                </Link>
-            </div>
+            <ul class="mt-2 border-t border-border pt-2">
+                <li>
+                    <Link
+                        :href="edit()"
+                        class="more-row"
+                        @click="moreOpen = false"
+                    >
+                        <UserRound class="more-icon" stroke-width="1.75" />
+                        <span class="flex-1">Mi cuenta</span>
+                        <ChevronRight
+                            class="size-4 text-ink-3"
+                            stroke-width="1.75"
+                        />
+                    </Link>
+                </li>
+                <li>
+                    <Link
+                        :href="help()"
+                        class="more-row"
+                        @click="moreOpen = false"
+                    >
+                        <CircleHelp class="more-icon" stroke-width="1.75" />
+                        <span class="flex-1">Ayuda</span>
+                        <ChevronRight
+                            class="size-4 text-ink-3"
+                            stroke-width="1.75"
+                        />
+                    </Link>
+                </li>
+                <li>
+                    <Link
+                        :href="logout()"
+                        as="button"
+                        class="more-row w-full text-left"
+                        data-test="mobile-logout-button"
+                        @click="handleLogout"
+                    >
+                        <LogOut class="more-icon" stroke-width="1.75" />
+                        Cerrar sesión
+                    </Link>
+                </li>
+            </ul>
         </SheetContent>
     </Sheet>
 </template>
@@ -203,110 +257,94 @@ function handleLogout() {
 <style scoped>
 .tabbar {
     padding-bottom: env(safe-area-inset-bottom);
-    box-shadow: 0 -8px 24px -12px rgb(15 27 51 / 0.18);
 }
 
 .tab {
     display: flex;
-    min-height: 60px;
+    height: 56px;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 2px;
-    border-radius: 14px;
+    justify-content: flex-end;
+    gap: 3px;
+    padding-bottom: 7px;
     color: var(--muted-foreground);
     -webkit-tap-highlight-color: transparent;
     outline: none;
 }
-.tab:focus-visible .tab-icon {
-    box-shadow: 0 0 0 2px var(--ring);
-}
 .tab-icon {
-    display: grid;
-    width: 52px;
-    height: 32px;
-    place-items: center;
-    border-radius: 999px;
-    transition:
-        background-color 200ms var(--ease-out),
-        color 200ms var(--ease-out),
-        transform 200ms var(--ease-out);
-}
-.tab:active .tab-icon {
-    transform: scale(0.92);
+    width: 22px;
+    height: 22px;
+    transition: transform var(--dur-micro) var(--ease-out);
 }
 .tab-label {
-    font-size: 0.72rem;
+    font-size: 11px;
     font-weight: 500;
-    line-height: 1.1;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+}
+.tab:active .tab-icon {
+    transform: scale(0.9);
 }
 .tab.is-active {
     color: var(--primary);
 }
-.dark .tab.is-active {
-    color: var(--ring);
-}
-.tab.is-active .tab-icon {
-    background: var(--accent);
-}
-.tab.is-active .tab-label {
-    font-weight: 600;
+.tab:focus-visible .tab-label {
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
-/* Escanear es la acción de campo: siempre en azul sólido. */
-.tab-icon.is-primary {
+/* Único elemento con relleno azul de la barra. */
+.scan-button {
+    display: grid;
+    width: 52px;
+    height: 52px;
+    margin-top: -22px;
+    place-items: center;
+    border-radius: 999px;
     background: var(--primary);
     color: var(--primary-foreground);
+    box-shadow:
+        0 0 0 4px var(--card),
+        var(--shadow-lift);
+    transition: transform var(--dur-micro) var(--ease-out);
 }
-.tab.is-active .tab-icon.is-primary {
-    background: var(--primary);
-    box-shadow: 0 0 0 3px var(--accent);
+.tab-scan:active .scan-button {
+    transform: scale(0.94);
 }
-
-.more-tile {
-    display: flex;
-    min-height: 92px;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 10px 6px;
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    background: var(--background);
-    color: var(--foreground);
-    font-size: 0.82rem;
-    font-weight: 500;
-    text-align: center;
-    line-height: 1.2;
-}
-.more-tile:active {
-    transform: scale(0.97);
-}
-.more-tile.is-active {
-    border-color: var(--primary);
-    background: var(--accent);
-}
-.more-tile:focus-visible,
-.more-row:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
+.tab-scan:focus-visible .scan-button {
+    box-shadow:
+        0 0 0 2px var(--card),
+        0 0 0 4px var(--ring);
 }
 
 .more-row {
     display: flex;
-    min-height: 56px;
-    flex-direction: column;
+    min-height: 48px;
     align-items: center;
-    justify-content: center;
-    gap: 4px;
-    padding: 6px;
-    border-radius: 14px;
-    font-size: 0.8rem;
+    gap: 12px;
+    padding: 0 8px;
+    border-radius: calc(var(--radius) - 2px);
+    color: var(--foreground);
+    font-size: 15px;
+    -webkit-tap-highlight-color: transparent;
+}
+.more-icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    color: var(--ink-3);
+}
+.more-row:active {
+    background: var(--accent);
+}
+.more-row.is-active {
     font-weight: 500;
 }
-.more-row:hover,
-.more-row:active {
-    background: var(--muted);
+.more-row.is-active .more-icon {
+    color: var(--primary);
+}
+.more-row:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
 }
 </style>

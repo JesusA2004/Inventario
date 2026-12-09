@@ -4,9 +4,11 @@ import {
     Building2,
     Cable,
     ClipboardCheck,
+    ClipboardPlus,
     FileBarChart,
     House,
     Package,
+    PackagePlus,
     Printer,
     Route,
     ScanLine,
@@ -17,9 +19,14 @@ import {
     UserCog,
     Wrench,
 } from '@lucide/vue';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useCan } from '@/composables/useCan';
 import { dashboard } from '@/routes';
+import { create as createAsset } from '@/routes/assets';
+import { create as createAudit } from '@/routes/audits';
+import { index as maintenanceIndex } from '@/routes/mantenimientos';
+import { create as createRonda } from '@/routes/rondas';
+import { index as scannerIndex } from '@/routes/scanner';
 import type { NavItem } from '@/types';
 
 /** Grupo del menú; sin título se dibuja como acceso suelto. */
@@ -35,7 +42,7 @@ export type AppNavGroup = {
 export const groups: AppNavGroup[] = [
     {
         items: [
-            { title: 'Inicio', href: dashboard(), icon: House, tone: 'sky' },
+            { title: 'Inicio', href: dashboard(), icon: House, tone: 'slate' },
         ],
     },
     {
@@ -44,21 +51,21 @@ export const groups: AppNavGroup[] = [
             {
                 title: 'Activos',
                 href: '/activos',
-                tone: 'sky',
+                tone: 'slate',
                 icon: Boxes,
                 permission: 'ver-activos',
             },
             {
                 title: 'Piezas',
                 href: '/piezas',
-                tone: 'lilac',
+                tone: 'slate',
                 icon: Package,
                 permission: 'ver-piezas',
             },
             {
                 title: 'Mantenimiento',
                 href: '/mantenimientos',
-                tone: 'peach',
+                tone: 'slate',
                 icon: Wrench,
                 permission: 'ver-mantenimientos',
             },
@@ -70,42 +77,42 @@ export const groups: AppNavGroup[] = [
             {
                 title: 'Escanear',
                 href: '/escanear',
-                tone: 'mint',
+                tone: 'slate',
                 icon: ScanLine,
                 permission: 'ver-activos',
             },
             {
                 title: 'Rondas',
                 href: '/rondas',
-                tone: 'lemon',
+                tone: 'slate',
                 icon: Route,
                 permission: 'ver-rondas',
             },
             {
                 title: 'Etiquetas',
                 href: '/etiquetas',
-                tone: 'rose',
+                tone: 'slate',
                 icon: Printer,
                 permission: 'ver-activos',
             },
             {
                 title: 'Auditorías',
                 href: '/auditorias',
-                tone: 'aqua',
+                tone: 'slate',
                 icon: ClipboardCheck,
                 permission: 'ver-auditorias',
             },
             {
                 title: 'Movimientos',
                 href: '/movimientos',
-                tone: 'lilac',
+                tone: 'slate',
                 icon: ArrowLeftRight,
                 permission: 'ver-activos',
             },
             {
                 title: 'Reportes',
                 href: '/reportes',
-                tone: 'mint',
+                tone: 'slate',
                 icon: FileBarChart,
                 permission: 'ver-reportes',
             },
@@ -116,7 +123,7 @@ export const groups: AppNavGroup[] = [
             {
                 title: 'Organización',
                 href: '/organizacion',
-                tone: 'peach',
+                tone: 'slate',
                 icon: Building2,
                 permission: 'ver-catalogos',
             },
@@ -128,14 +135,14 @@ export const groups: AppNavGroup[] = [
             {
                 title: 'Tipos de activo',
                 href: '/tipos-activo',
-                tone: 'lilac',
+                tone: 'slate',
                 icon: Shapes,
                 permission: 'ver-catalogos',
             },
             {
                 title: 'Marcas',
                 href: '/marcas',
-                tone: 'rose',
+                tone: 'slate',
                 icon: Tag,
                 permission: 'ver-catalogos',
             },
@@ -147,21 +154,21 @@ export const groups: AppNavGroup[] = [
             {
                 title: 'People',
                 href: '/integraciones/people',
-                tone: 'aqua',
+                tone: 'slate',
                 icon: Cable,
                 permission: 'ver-integraciones',
             },
             {
                 title: 'Usuarios',
                 href: '/usuarios',
-                tone: 'sky',
+                tone: 'slate',
                 icon: ShieldCheck,
                 permission: 'gestionar-usuarios',
             },
             {
                 title: 'Roles y permisos',
                 href: '/roles',
-                tone: 'lilac',
+                tone: 'slate',
                 icon: UserCog,
                 permission: 'gestionar-usuarios',
             },
@@ -176,8 +183,45 @@ export const groups: AppNavGroup[] = [
     },
 ];
 
-/** Hrefs que ya están en la barra inferior del celular. */
-export const tabBarHrefs = ['/escanear', '/activos', '/rondas'];
+/** Hrefs que ya están en la barra inferior del celular (no se repiten en "Más"). */
+export const tabBarHrefs = ['/activos', '/escanear', '/movimientos'];
+
+/*
+ * Acciones rápidas: las comparten Inicio y la paleta de comandos. Cada una
+ * es una ruta real y lleva el permiso que el backend exige para entrar.
+ */
+export const quickActions: NavItem[] = [
+    {
+        title: 'Escanear QR',
+        href: scannerIndex(),
+        icon: ScanLine,
+        permission: 'ver-activos',
+    },
+    {
+        title: 'Registrar equipo',
+        href: createAsset(),
+        icon: PackagePlus,
+        permission: 'crear-activos',
+    },
+    {
+        title: 'Mantenimiento',
+        href: maintenanceIndex(),
+        icon: Wrench,
+        permission: 'ver-mantenimientos',
+    },
+    {
+        title: 'Nueva ronda',
+        href: createRonda(),
+        icon: Route,
+        permission: 'gestionar-rondas',
+    },
+    {
+        title: 'Nueva auditoría',
+        href: createAudit(),
+        icon: ClipboardPlus,
+        permission: 'gestionar-auditorias',
+    },
+];
 
 /** Menú filtrado por los permisos de quien está dentro. */
 export function useAppNavigation() {
@@ -192,5 +236,34 @@ export function useAppNavigation() {
             .filter((group) => group.items.length > 0),
     );
 
-    return { navGroups, can };
+    const actions = computed(() =>
+        quickActions.filter((item) => can(item.permission)),
+    );
+
+    return { navGroups, actions, can };
 }
+
+/*
+ * Paleta de comandos: un solo diálogo (GlobalSearch, montado en el layout)
+ * que cualquier botón "Buscar" puede abrir.
+ */
+const paletteOpen = ref(false);
+
+export function useCommandPalette() {
+    return {
+        open: paletteOpen,
+        show: () => {
+            paletteOpen.value = true;
+        },
+        toggle: () => {
+            paletteOpen.value = !paletteOpen.value;
+        },
+    };
+}
+
+/** Atajo que se muestra junto a "Buscar": ⌘K en Mac, Ctrl K en el resto. */
+export const paletteShortcut =
+    typeof navigator !== 'undefined' &&
+    /Mac|iPhone|iPad/.test(navigator.userAgent)
+        ? '⌘K'
+        : 'Ctrl K';

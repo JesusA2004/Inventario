@@ -16,7 +16,7 @@ defineProps<{
         <TooltipTrigger as-child>
             <button
                 type="button"
-                class="inline-flex text-muted-foreground transition-colors hover:text-foreground"
+                class="inline-flex rounded-full text-ink-3 outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/25"
                 aria-label="Ayuda"
             >
                 <CircleHelp class="size-4" />

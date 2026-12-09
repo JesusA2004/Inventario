@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
-import { LogOut, Settings } from '@lucide/vue';
+import { CircleHelp, LogOut, UserRound } from '@lucide/vue';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import UserInfo from '@/components/UserInfo.vue';
 import { logout } from '@/routes';
+import { index as help } from '@/routes/help';
 import { edit } from '@/routes/profile';
 import type { User } from '@/types';
 
@@ -32,22 +33,35 @@ defineProps<Props>();
     <DropdownMenuSeparator />
     <DropdownMenuGroup>
         <DropdownMenuItem :as-child="true">
-            <Link class="block w-full cursor-pointer" :href="edit()" prefetch>
-                <Settings class="mr-2 h-4 w-4" />
-                Configuración
+            <Link
+                class="flex w-full cursor-pointer items-center gap-2"
+                :href="edit()"
+                prefetch
+            >
+                <UserRound class="size-4 text-ink-3" stroke-width="1.75" />
+                Mi cuenta
+            </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem :as-child="true">
+            <Link
+                class="flex w-full cursor-pointer items-center gap-2"
+                :href="help()"
+            >
+                <CircleHelp class="size-4 text-ink-3" stroke-width="1.75" />
+                Ayuda
             </Link>
         </DropdownMenuItem>
     </DropdownMenuGroup>
     <DropdownMenuSeparator />
     <DropdownMenuItem :as-child="true">
         <Link
-            class="block w-full cursor-pointer"
+            class="flex w-full cursor-pointer items-center gap-2"
             :href="logout()"
             @click="handleLogout"
             as="button"
             data-test="logout-button"
         >
-            <LogOut class="mr-2 h-4 w-4" />
+            <LogOut class="size-4 text-ink-3" stroke-width="1.75" />
             Cerrar sesión
         </Link>
     </DropdownMenuItem>

@@ -9,9 +9,8 @@
 
 @theme inline {
     --font-sans:
-        Instrument Sans, ui-sans-serif, system-ui, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-        'Noto Color Emoji';
+        Inter, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -54,6 +53,7 @@
     --color-chart-5: var(--chart-5);
 
     --color-ink-3: var(--ink-3);
+    --color-primary-soft: var(--primary-soft);
     --color-brand-navy: var(--brand-navy);
     --color-brand-sky: var(--brand-sky);
     --color-warning: var(--warning);
@@ -112,150 +112,158 @@
     body,
     html {
         --font-sans:
-            'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
-            'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-            'Noto Color Emoji';
+            'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+            'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
     }
 }
 
 :root {
-    /* Paleta de docs/DISENO.md: fondo azul muy claro, superficies blancas,
-       acento azul para la acción principal y marino/cielo de marca. */
-    --background: #f5f8fd;
-    --foreground: #0f1b33;
+    /* Sistema "Operativo": gris frío + un solo azul corporativo (docs/DISENO.md).
+       El color se reserva para la acción principal y los estados. */
+    --background: #f6f7f9;
+    --foreground: #0e1726;
     --card: #ffffff;
-    --card-foreground: #0f1b33;
+    --card-foreground: #0e1726;
     --popover: #ffffff;
-    --popover-foreground: #0f1b33;
-    --primary: #2563eb;
+    --popover-foreground: #0e1726;
+    --primary: #2457e6;
     --primary-foreground: #ffffff;
-    --secondary: #e9eff8;
-    --secondary-foreground: #0f1b33;
-    --muted: #eef3fa;
-    --muted-foreground: #46536a;
-    --accent: #e8f0fe;
-    --accent-foreground: #132a45;
-    --destructive: #c8325a;
+    --secondary: #eff1f4;
+    --secondary-foreground: #0e1726;
+    --muted: #f1f3f6;
+    --muted-foreground: #5a6474;
+    --accent: #f0f2f5;
+    --accent-foreground: #0e1726;
+    --destructive: #d23b3b;
     --destructive-foreground: #ffffff;
-    --border: #e3e9f2;
-    --input: #d3dce9;
-    --ring: #2563eb;
-    --chart-1: #2563eb;
-    --chart-2: #7ec3f0;
-    --chart-3: #132a45;
-    --chart-4: #c98306;
-    --chart-5: #db3f67;
-    --radius: 0.875rem;
-    --shadow-soft:
-        0 1px 2px rgb(16 32 64 / 0.04), 0 6px 20px -8px rgb(16 32 64 / 0.08);
+    --border: #e4e7ec;
+    --input: #d6dae1;
+    --ring: #2457e6;
+    --chart-1: #2457e6;
+    --chart-2: #8aa8f0;
+    --chart-3: #5a6474;
+    --chart-4: #c27c0e;
+    --chart-5: #d23b3b;
+    --radius: 0.625rem;
+    --shadow-soft: 0 1px 2px rgb(14 23 38 / 0.04);
     --shadow-lift:
-        0 2px 4px rgb(16 32 64 / 0.05), 0 16px 32px -12px rgb(30 70 160 / 0.18);
+        0 1px 2px rgb(14 23 38 / 0.05), 0 4px 12px -2px rgb(14 23 38 / 0.08);
+    --shadow-overlay:
+        0 0 0 1px rgb(14 23 38 / 0.06), 0 12px 32px -8px rgb(14 23 38 / 0.18);
 
-    /* Tokens propios del rediseño */
-    --ink-3: #7a879c;
-    --brand-navy: #132a45;
-    --brand-sky: #7ec3f0;
-    --warning: #c98306;
-    --warning-soft: #fdf3e1;
-    --coral: #db3f67;
-    --coral-soft: #fdecf0;
-    --success: #1f8a5b;
-    --success-soft: #e5f5ec;
-    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    /* Tokens de soporte */
+    --ink-3: #8a93a3;
+    --brand-navy: #0e1f3d;
+    --brand-sky: #8aa8f0;
+    --primary-soft: #edf2fe;
+    --warning: #b4690e;
+    --warning-soft: #fdf4e3;
+    --coral: #d23b3b;
+    --coral-soft: #fdeded;
+    --success: #18794e;
+    --success-soft: #e8f5ee;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+    --dur-micro: 140ms;
+    --dur-control: 180ms;
+    --dur-panel: 260ms;
+    --dur-nav: 220ms;
 
-    /* Pastel por módulo (lib/tones.ts): fondo suave + tinta legible. */
-    --p-sky: #e3f0fd;
-    --p-sky-ink: #1d69b6;
-    --p-mint: #dcf4e7;
-    --p-mint-ink: #137a54;
-    --p-lilac: #ece7fe;
-    --p-lilac-ink: #5d43c9;
-    --p-peach: #ffe9dd;
-    --p-peach-ink: #b94f25;
-    --p-lemon: #fbf1cb;
-    --p-lemon-ink: #876400;
-    --p-rose: #fde5ee;
-    --p-rose-ink: #b83262;
-    --p-aqua: #d9f3f3;
-    --p-aqua-ink: #0c7880;
-    --p-slate: #e9eef6;
-    --p-slate-ink: #475670;
+    /* Tonos semánticos (lib/tones.ts). Sólo sky/mint/lemon/rose llevan color:
+       el resto es neutro a propósito, para que la pantalla no sea un arcoíris. */
+    --p-sky: #edf2fe;
+    --p-sky-ink: #1d4ccc;
+    --p-mint: #e8f5ee;
+    --p-mint-ink: #18794e;
+    --p-lilac: #f0effb;
+    --p-lilac-ink: #4f46b8;
+    --p-peach: #fcf0e6;
+    --p-peach-ink: #a4521a;
+    --p-lemon: #fdf4e3;
+    --p-lemon-ink: #8f5a07;
+    --p-rose: #fdeded;
+    --p-rose-ink: #b42828;
+    --p-aqua: #e7f4f4;
+    --p-aqua-ink: #0f6c70;
+    --p-slate: #f0f2f5;
+    --p-slate-ink: #3d4757;
 
-    --sidebar-background: #ffffff;
-    --sidebar-foreground: #46536a;
-    --sidebar-primary: #2563eb;
+    --sidebar-background: #fbfbfc;
+    --sidebar-foreground: #4a5465;
+    --sidebar-primary: #2457e6;
     --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #edf3fd;
-    --sidebar-accent-foreground: #0f1b33;
-    --sidebar-border: #dfe6f0;
-    --sidebar-ring: #2563eb;
-    --sidebar: #ffffff;
+    --sidebar-accent: #eff1f4;
+    --sidebar-accent-foreground: #0e1726;
+    --sidebar-border: #e4e7ec;
+    --sidebar-ring: #2457e6;
+    --sidebar: #fbfbfc;
 }
 
 .dark {
-    --background: #0b1428;
-    --foreground: #ecf2ff;
-    --card: #13203b;
-    --card-foreground: #ecf2ff;
-    --popover: #13203b;
-    --popover-foreground: #ecf2ff;
-    --primary: #2f6df2;
+    --background: #0d1015;
+    --foreground: #e8ebf0;
+    --card: #14181f;
+    --card-foreground: #e8ebf0;
+    --popover: #171c24;
+    --popover-foreground: #e8ebf0;
+    --primary: #4c7dff;
     --primary-foreground: #ffffff;
-    --secondary: #1b2a48;
-    --secondary-foreground: #ecf2ff;
-    --muted: #172440;
-    --muted-foreground: #b3c2de;
-    --accent: #1c2d50;
-    --accent-foreground: #ecf2ff;
-    --destructive: #f0567e;
+    --secondary: #1b2029;
+    --secondary-foreground: #e8ebf0;
+    --muted: #1a1f27;
+    --muted-foreground: #9aa3b2;
+    --accent: #1d232c;
+    --accent-foreground: #e8ebf0;
+    --destructive: #f06464;
     --destructive-foreground: #ffffff;
-    --border: #22324f;
-    --input: #2a3b5c;
-    --ring: #5b8eff;
-    --chart-1: #5b8eff;
-    --chart-2: #7ec3f0;
-    --chart-3: #b3c2de;
+    --border: #252b35;
+    --input: #2e3540;
+    --ring: #4c7dff;
+    --chart-1: #4c7dff;
+    --chart-2: #8aa8f0;
+    --chart-3: #9aa3b2;
     --chart-4: #e0a23a;
-    --chart-5: #f0567e;
+    --chart-5: #f06464;
 
-    --ink-3: #8a9bbb;
+    --ink-3: #6f7889;
+    --primary-soft: rgb(76 125 255 / 0.14);
     --warning: #e0a23a;
-    --warning-soft: rgba(201, 131, 6, 0.18);
-    --coral: #f0567e;
-    --coral-soft: rgba(219, 63, 103, 0.18);
+    --warning-soft: rgb(224 162 58 / 0.14);
+    --coral: #f06464;
+    --coral-soft: rgb(240 100 100 / 0.14);
     --success: #4cc38a;
-    --success-soft: rgba(31, 138, 91, 0.2);
+    --success-soft: rgb(76 195 138 / 0.14);
 
-    --p-sky: rgb(96 165 250 / 0.16);
-    --p-sky-ink: #93c8fb;
-    --p-mint: rgb(52 211 153 / 0.15);
-    --p-mint-ink: #74e1b4;
-    --p-lilac: rgb(167 139 250 / 0.18);
-    --p-lilac-ink: #beadff;
-    --p-peach: rgb(251 146 96 / 0.17);
-    --p-peach-ink: #ffb38f;
-    --p-lemon: rgb(250 204 21 / 0.14);
-    --p-lemon-ink: #f2d36d;
-    --p-rose: rgb(244 114 182 / 0.16);
-    --p-rose-ink: #f8a5c8;
-    --p-aqua: rgb(45 212 191 / 0.15);
-    --p-aqua-ink: #71ddd4;
-    --p-slate: rgb(148 163 184 / 0.15);
-    --p-slate-ink: #b8c5dd;
+    --p-sky: rgb(76 125 255 / 0.14);
+    --p-sky-ink: #9db8ff;
+    --p-mint: rgb(76 195 138 / 0.14);
+    --p-mint-ink: #6fd3a2;
+    --p-lilac: rgb(139 132 245 / 0.14);
+    --p-lilac-ink: #b3adff;
+    --p-peach: rgb(240 150 90 / 0.14);
+    --p-peach-ink: #f2b08a;
+    --p-lemon: rgb(224 162 58 / 0.14);
+    --p-lemon-ink: #ecc06e;
+    --p-rose: rgb(240 100 100 / 0.14);
+    --p-rose-ink: #f7a0a0;
+    --p-aqua: rgb(60 190 190 / 0.14);
+    --p-aqua-ink: #7fd6d6;
+    --p-slate: #1d232c;
+    --p-slate-ink: #c2c9d4;
 
-    --sidebar-background: #0e1930;
-    --sidebar-foreground: #b3c2de;
-    --sidebar-primary: #5b8eff;
-    --sidebar-primary-foreground: #0b1428;
-    --sidebar-accent: #1a2a4a;
-    --sidebar-accent-foreground: #ecf2ff;
-    --sidebar-border: #1d2c48;
-    --sidebar-ring: #5b8eff;
-    --sidebar: #0e1930;
-    --shadow-soft:
-        0 1px 2px rgb(0 0 0 / 0.25), 0 8px 24px -12px rgb(0 0 0 / 0.5);
-    --shadow-lift:
-        0 2px 6px rgb(0 0 0 / 0.3), 0 18px 36px -14px rgb(0 0 0 / 0.6);
+    --sidebar-background: #10141a;
+    --sidebar-foreground: #9aa3b2;
+    --sidebar-primary: #4c7dff;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #1b2029;
+    --sidebar-accent-foreground: #e8ebf0;
+    --sidebar-border: #20262f;
+    --sidebar-ring: #4c7dff;
+    --sidebar: #10141a;
+    --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3);
+    --shadow-lift: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 16px -4px rgb(0 0 0 / 0.5);
+    --shadow-overlay:
+        0 0 0 1px rgb(255 255 255 / 0.06), 0 16px 40px -8px rgb(0 0 0 / 0.6);
 }
 
 @layer base {
@@ -343,139 +351,228 @@
     }
 }
 
-/* ── Kit visual del rediseño ─────────────────────────────── */
+/* ── Kit visual: movimiento corto y funcional ─────────────── */
 
-/* Halo pastel muy tenue arriba del contenido: da profundidad sin ruido. */
+/* Fondo plano: la jerarquía la dan las superficies, no los degradados. */
 .app-aurora {
-    background:
-        radial-gradient(
-            60rem 22rem at 12% -6rem,
-            rgb(126 195 240 / 0.22),
-            transparent 70%
-        ),
-        radial-gradient(
-            46rem 20rem at 88% -8rem,
-            rgb(190 173 255 / 0.18),
-            transparent 70%
-        ),
-        radial-gradient(
-            40rem 16rem at 50% -10rem,
-            rgb(116 225 180 / 0.12),
-            transparent 70%
-        );
-    background-repeat: no-repeat;
-}
-.dark .app-aurora {
-    background:
-        radial-gradient(
-            60rem 22rem at 12% -6rem,
-            rgb(91 142 255 / 0.14),
-            transparent 70%
-        ),
-        radial-gradient(
-            46rem 20rem at 88% -8rem,
-            rgb(167 139 250 / 0.1),
-            transparent 70%
-        );
-    background-repeat: no-repeat;
+    background: none;
 }
 
-/* Entrada de cada pantalla: un solo movimiento corto al navegar. */
+/* Entrada de pantalla: sólo opacidad y 4px, rápida para no retrasar. */
+/* Sólo opacidad: un transform aquí volvería este contenedor la referencia de
+   las barras fijas (position: fixed) de las páginas y las sacaría de lugar. */
 @keyframes page-in {
     from {
         opacity: 0;
-        transform: translateY(6px);
-    }
-    to {
-        opacity: 1;
-        transform: none;
     }
 }
 .page-enter {
-    animation: page-in 380ms var(--ease-out) both;
+    animation: page-in var(--dur-nav) var(--ease-out) backwards;
 }
 
-/* Tarjetas que llevan a algún lado: se levantan al pasar el cursor. */
 @layer components {
+    /* Superficies que llevan a algún lado: el borde y la sombra responden,
+       sin saltos ni giros. */
     .lift {
         transition:
-            transform 220ms var(--ease-out),
-            box-shadow 220ms var(--ease-out),
-            border-color 220ms var(--ease-out),
-            background-color 220ms var(--ease-out);
+            box-shadow var(--dur-control) var(--ease-out),
+            border-color var(--dur-control) var(--ease-out),
+            background-color var(--dur-control) var(--ease-out);
     }
     @media (hover: hover) {
         .lift:hover {
-            transform: translateY(-2px);
             box-shadow: var(--shadow-lift);
             border-color: color-mix(
                 in oklab,
-                var(--primary) 22%,
+                var(--foreground) 16%,
                 var(--border)
             );
         }
-        .lift:hover .icon-tile {
-            transform: scale(1.06) rotate(-3deg);
-        }
     }
     .lift:active {
-        transform: translateY(0) scale(0.99);
+        background-color: var(--accent);
     }
     .icon-tile {
-        transition: transform 260ms var(--ease-out);
+        transition: color var(--dur-control) var(--ease-out);
     }
-
-    /* Ícono que "respira" una vez al cargar el encabezado. */
-    @keyframes tile-pop {
-        0% {
-            transform: scale(0.6) rotate(-8deg);
-            opacity: 0;
-        }
-        70% {
-            transform: scale(1.06) rotate(2deg);
-            opacity: 1;
-        }
-        100% {
-            transform: none;
-        }
-    }
-    .tile-pop {
-        animation: tile-pop 520ms var(--ease-out) both;
-    }
-
-    /* Flotación lenta para ilustraciones de estados vacíos. */
-    @keyframes float-y {
-        0%,
-        100% {
-            transform: translateY(0);
-        }
-        50% {
-            transform: translateY(-6px);
-        }
-    }
+    .tile-pop,
     .float-y {
-        animation: float-y 4.5s ease-in-out infinite;
+        animation: none;
+    }
+
+    /* Esqueletos de carga */
+    @keyframes shimmer {
+        to {
+            background-position: -200% 0;
+        }
+    }
+    .skeleton {
+        background: linear-gradient(
+            90deg,
+            var(--muted) 25%,
+            color-mix(in oklab, var(--muted) 50%, var(--card)) 50%,
+            var(--muted) 75%
+        );
+        background-size: 200% 100%;
+        animation: shimmer 1.4s linear infinite;
+        border-radius: calc(var(--radius) - 4px);
+    }
+
+    /* Área segura inferior para barras fijas en iOS/Android. */
+    .pb-safe {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+    .tabular {
+        font-variant-numeric: tabular-nums;
     }
 }
 
-/* Superficies base: tarjetas y tablas con la sombra suave del sistema. */
+/* Superficies base */
 [data-slot='card'] {
     box-shadow: var(--shadow-soft);
 }
 [data-slot='table-container'] thead th {
-    color: var(--ink-3);
+    color: var(--muted-foreground);
     font-weight: 500;
+    font-size: 0.75rem;
 }
 [data-slot='table-container'] tbody tr {
-    transition: background-color 160ms var(--ease-out);
+    transition: background-color var(--dur-micro) var(--ease-out);
 }
 @media (hover: hover) {
     [data-slot='table-container'] tbody tr:hover {
-        background: color-mix(in oklab, var(--p-sky) 55%, transparent);
+        background: var(--accent);
     }
 }
 
-/* Botones: respuesta táctil al presionar. */
+/* Presión táctil discreta. */
 [data-slot='button']:not(:disabled):active {
-    transform: scale(0.97);
+    transform: scale(0.98);
+}
+
+/* Objetivos táctiles cómodos en pantallas táctiles. */
+@media (pointer: coarse) {
+    [data-slot='button']:not([class*='size-6']):not([class*='h-6']) {
+        min-height: 2.5rem;
+    }
+}
+
+/* Inter con cifras tabulares y la "l" con cola para leer códigos. */
+body {
+    font-feature-settings: 'cv11', 'ss01', 'cv05';
+}
+
+/* ── Sistema «Operativo»: afinado de primitivos ───────────── */
+
+/* Avisos (vue-sonner): superficie de menú, sin color de fondo por estado;
+   el estado lo comunica sólo el ícono. */
+[data-sonner-toaster] [data-sonner-toast] {
+    box-shadow: var(--shadow-overlay);
+    padding: 0.75rem 0.875rem;
+    gap: 0.625rem;
+    font-family: inherit;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+}
+[data-sonner-toaster] [data-sonner-toast] [data-title] {
+    font-weight: 500;
+}
+[data-sonner-toaster] [data-sonner-toast] [data-description] {
+    color: var(--muted-foreground);
+}
+[data-sonner-toaster] [data-sonner-toast] [data-icon] {
+    color: var(--ink-3);
+}
+[data-sonner-toaster] [data-sonner-toast][data-type='success'] [data-icon] {
+    color: var(--success);
+}
+[data-sonner-toaster] [data-sonner-toast][data-type='warning'] [data-icon] {
+    color: var(--warning);
+}
+[data-sonner-toaster] [data-sonner-toast][data-type='error'] [data-icon] {
+    color: var(--destructive);
+}
+[data-sonner-toaster] [data-sonner-toast][data-type='info'] [data-icon] {
+    color: var(--primary);
+}
+
+/* Lista enriquecida (móvil): filas táctiles separadas por una línea fina.
+   Se usa en lugar de tablas por debajo de `md`. */
+@layer components {
+    .rich-list > * + * {
+        border-top: 1px solid var(--border);
+    }
+    .rich-row {
+        display: flex;
+        min-height: 3.5rem;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.625rem 1rem;
+        transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    a.rich-row:active,
+    button.rich-row:active {
+        background-color: var(--accent);
+    }
+    @media (hover: hover) {
+        a.rich-row:hover,
+        button.rich-row:hover {
+            background-color: var(--accent);
+        }
+    }
+
+    /* Fila de chips de filtro con desplazamiento horizontal, sin barra. */
+    .chip-row {
+        display: flex;
+        gap: 0.375rem;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+    .chip-row::-webkit-scrollbar {
+        display: none;
+    }
+    .chip {
+        display: inline-flex;
+        height: 2rem;
+        flex-shrink: 0;
+        align-items: center;
+        gap: 0.375rem;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        padding: 0 0.75rem;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        color: var(--muted-foreground);
+        white-space: nowrap;
+    }
+    .chip[aria-pressed='true'],
+    .chip[data-active='true'] {
+        border-color: transparent;
+        background: var(--primary-soft);
+        color: var(--primary);
+    }
+    @media (pointer: coarse) {
+        .chip {
+            height: 2.25rem;
+        }
+    }
+}
+
+/* Barra contextual del celular (ficha del activo y formularios de activos y
+   piezas): fija justo encima de la navegación inferior. 57px = alto de
+   MobileTabBar (56px + borde); si cambia allá, se ajusta aquí. El relleno
+   inferior deja libre el botón central de Escanear, que sobresale 22px. Va en
+   la capa de componentes para que las utilidades (md:static…) la sustituyan. */
+@layer components {
+    .context-bar {
+        position: fixed;
+        inset-inline: 0;
+        bottom: calc(57px + env(safe-area-inset-bottom));
+        z-index: 30;
+        border-top: 1px solid var(--border);
+        background: var(--card);
+        padding: 0.5rem 1rem 1.625rem;
+    }
 }

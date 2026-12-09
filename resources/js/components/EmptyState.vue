@@ -2,52 +2,34 @@
 import type { LucideIcon } from '@lucide/vue';
 import { computed } from 'vue';
 import { usePageMeta } from '@/composables/usePageMeta';
-import { toneBg, toneClasses } from '@/lib/tones';
-import type { Tone } from '@/lib/tones';
 
 /**
- * Estado vacío ilustrado: el ícono del módulo flotando sobre dos tarjetas
- * pastel. Sin ícono propio, usa el del módulo de la página.
+ * Estado vacío: ícono del módulo en un marco discreto, qué pasa y qué hacer.
  */
 const props = defineProps<{
     title: string;
     description?: string;
     icon?: LucideIcon;
-    tone?: Tone;
+    /** Se acepta por compatibilidad; el estado vacío siempre es neutro. */
+    tone?: string;
 }>();
 
 const meta = usePageMeta();
 const icon = computed(() => props.icon ?? meta.value.icon);
-const tone = computed(() => props.tone ?? meta.value.tone);
 </script>
 
 <template>
     <div
-        class="flex flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-border bg-card/60 px-6 py-14 text-center"
+        class="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border px-6 py-12 text-center"
     >
-        <div class="relative h-24 w-28" aria-hidden="true">
-            <span
-                class="absolute top-4 left-1 size-16 -rotate-12 rounded-2xl opacity-60"
-                :class="toneBg[tone]"
-            />
-            <span
-                class="absolute top-2 right-1 size-16 rotate-12 rounded-2xl bg-p-slate opacity-70"
-            />
-            <span
-                class="float-y absolute inset-x-0 top-1 mx-auto grid size-[72px] place-items-center rounded-[22px] border border-white/60 shadow-[var(--shadow-lift)] dark:border-white/5"
-                :class="toneClasses[tone]"
-            >
-                <component :is="icon" class="size-8" />
-            </span>
-            <span
-                class="absolute -top-1 right-3 size-2 rounded-full bg-p-lemon-ink/60"
-            />
-            <span
-                class="absolute bottom-3 left-0 size-1.5 rounded-full bg-p-lilac-ink/50"
-            />
-        </div>
+        <span
+            aria-hidden="true"
+            class="grid size-11 place-items-center rounded-lg bg-card text-muted-foreground shadow-[var(--shadow-soft)] ring-1 ring-border"
+        >
+            <component :is="icon" class="size-5" stroke-width="1.75" />
+        </span>
         <div class="space-y-1">
-            <p class="font-semibold text-foreground">{{ title }}</p>
+            <p class="text-sm font-medium text-foreground">{{ title }}</p>
             <p
                 v-if="description"
                 class="max-w-xs text-sm text-muted-foreground"

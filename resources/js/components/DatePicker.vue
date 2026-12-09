@@ -66,13 +66,13 @@ const maxValue = computed(() =>
                 :disabled="disabled"
                 :class="
                     cn(
-                        'w-full justify-start text-left font-normal',
-                        !modelValue && 'text-muted-foreground',
+                        'w-full justify-start px-3 text-left font-normal pointer-coarse:min-h-11',
+                        !modelValue && 'text-ink-3',
                         props.class,
                     )
                 "
             >
-                <CalendarIcon class="mr-2 size-4 shrink-0" />
+                <CalendarIcon class="size-4 shrink-0 text-ink-3" />
                 <span class="truncate">{{ formatted ?? placeholder }}</span>
             </Button>
         </PopoverTrigger>

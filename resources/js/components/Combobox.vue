@@ -80,8 +80,8 @@ function onClear(event: Event) {
                 :disabled="disabled || loading"
                 :class="
                     cn(
-                        'w-full justify-between font-normal',
-                        !selected && 'text-muted-foreground',
+                        'w-full justify-between px-3 font-normal pointer-coarse:min-h-11',
+                        !selected && 'text-ink-3',
                         props.class,
                     )
                 "
@@ -91,16 +91,16 @@ function onClear(event: Event) {
                 }}</span>
                 <Loader2
                     v-if="loading"
-                    class="ml-2 size-4 shrink-0 animate-spin opacity-50"
+                    class="ml-2 size-4 shrink-0 animate-spin text-ink-3"
                 />
                 <X
                     v-else-if="clearable && selected"
-                    class="ml-2 size-4 shrink-0 opacity-50 hover:opacity-100"
+                    class="ml-2 size-4 shrink-0 text-ink-3 hover:text-foreground"
                     @click="onClear"
                 />
                 <ChevronsUpDown
                     v-else
-                    class="ml-2 size-4 shrink-0 opacity-50"
+                    class="ml-2 size-4 shrink-0 text-ink-3"
                 />
             </Button>
         </PopoverTrigger>
@@ -122,14 +122,14 @@ function onClear(event: Event) {
                             <Check
                                 :class="
                                     cn(
-                                        'mr-2 size-4',
+                                        'size-4 text-primary',
                                         modelValue === option.value
                                             ? 'opacity-100'
                                             : 'opacity-0',
                                     )
                                 "
                             />
-                            <div class="flex flex-col">
+                            <div class="flex min-w-0 flex-col">
                                 <span>{{ option.label }}</span>
                                 <span
                                     v-if="option.description"

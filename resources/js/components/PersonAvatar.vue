@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { toneClasses, tones } from '@/lib/tones';
 import type { Tone } from '@/lib/tones';
 import { cn } from '@/lib/utils';
 
 /**
- * Círculo con las iniciales de una persona sobre un pastel fijo para ese
- * nombre: la misma persona siempre tiene el mismo color.
+ * Círculo neutro con las iniciales de una persona. No lleva color por
+ * persona: el color se reserva para acciones y estados. `tone` y `muted` se
+ * conservan sólo por compatibilidad con quien ya los pasa.
  */
 const props = withDefaults(
     defineProps<{
@@ -29,25 +29,10 @@ const initials = computed(() =>
         .toUpperCase(),
 );
 
-const pastel = computed<Tone>(() => {
-    if (props.tone) {
-        return props.tone;
-    }
-
-    const palette = tones.filter((tone) => tone !== 'slate');
-    let hash = 0;
-
-    for (const char of props.name) {
-        hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-    }
-
-    return palette[hash % palette.length];
-});
-
 const sizes = {
     sm: 'size-8 text-xs',
-    md: 'size-11 text-sm',
-    lg: 'size-14 text-base',
+    md: 'size-10 text-[13px]',
+    lg: 'size-12 text-sm',
 };
 </script>
 
@@ -56,8 +41,8 @@ const sizes = {
         aria-hidden="true"
         :class="
             cn(
-                'icon-tile grid shrink-0 place-items-center rounded-full font-semibold',
-                muted ? toneClasses.slate : toneClasses[pastel],
+                'grid shrink-0 place-items-center rounded-full bg-muted font-medium tracking-tight text-muted-foreground select-none',
+                muted && 'text-ink-3',
                 sizes[props.size],
                 props.class,
             )

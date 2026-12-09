@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { Link, usePage } from '@inertiajs/vue3';
-import { ChevronsUpDown, CircleHelp } from '@lucide/vue';
+import { usePage } from '@inertiajs/vue3';
+import { ChevronsUpDown } from '@lucide/vue';
 import { computed } from 'vue';
 import {
     DropdownMenu,
     DropdownMenuContent,
-    DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
@@ -29,32 +28,29 @@ const { isMobile, state } = useSidebar();
                 <DropdownMenuTrigger as-child>
                     <SidebarMenuButton
                         size="lg"
-                        class="rounded-xl border border-sidebar-border text-sidebar-accent-foreground group-data-[collapsible=icon]:border-0 data-[state=open]:bg-sidebar-accent"
+                        class="h-11 gap-2.5 rounded-md px-1.5 text-sidebar-accent-foreground data-[state=open]:bg-sidebar-accent"
                         data-test="sidebar-menu-button"
                     >
                         <UserInfo :user="user" />
-                        <ChevronsUpDown class="ml-auto size-4 text-ink-3" />
+                        <ChevronsUpDown
+                            class="ml-auto size-4 text-ink-3"
+                            stroke-width="1.75"
+                        />
                     </SidebarMenuButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
-                    class="w-(--reka-dropdown-menu-trigger-width) min-w-56 rounded-2xl"
+                    class="w-(--reka-dropdown-menu-trigger-width) min-w-56 rounded-lg border-0 shadow-[var(--shadow-overlay)]"
                     :side="
                         isMobile
                             ? 'bottom'
                             : state === 'collapsed'
-                              ? 'left'
-                              : 'bottom'
+                              ? 'right'
+                              : 'top'
                     "
                     align="end"
                     :side-offset="4"
                 >
                     <UserMenuContent :user="user" />
-                    <DropdownMenuItem :as-child="true">
-                        <Link class="block w-full cursor-pointer" href="/ayuda">
-                            <CircleHelp class="mr-2 h-4 w-4" />
-                            Ayuda
-                        </Link>
-                    </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
         </SidebarMenuItem>

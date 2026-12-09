@@ -18,11 +18,11 @@ type PageMeta = { icon: LucideIcon; tone: Tone };
 
 /** Pantallas que ya no están en el menú pero siguen abiertas. */
 const extra: Record<string, PageMeta> = {
-    '/prestamos': { icon: ArrowLeftRight, tone: 'peach' },
-    '/consumibles': { icon: PackageOpen, tone: 'lemon' },
-    '/responsivas': { icon: FileSignature, tone: 'aqua' },
-    '/responsables': { icon: UsersRound, tone: 'peach' },
-    '/ayuda': { icon: CircleHelp, tone: 'sky' },
+    '/prestamos': { icon: ArrowLeftRight, tone: 'slate' },
+    '/consumibles': { icon: PackageOpen, tone: 'slate' },
+    '/responsivas': { icon: FileSignature, tone: 'slate' },
+    '/responsables': { icon: UsersRound, tone: 'slate' },
+    '/ayuda': { icon: CircleHelp, tone: 'slate' },
     '/settings': { icon: Settings2, tone: 'slate' },
 };
 
@@ -39,7 +39,7 @@ export function usePageMeta() {
             .filter((item) => item.icon)
             .map((item) => [
                 toUrl(item.href),
-                { icon: item.icon as LucideIcon, tone: item.tone ?? 'sky' },
+                { icon: item.icon as LucideIcon, tone: item.tone ?? 'slate' },
             ]);
 
         return [...list, ...Object.entries(extra)]
@@ -53,6 +53,6 @@ export function usePageMeta() {
             ([href]) => url === href || url.startsWith(`${href}/`),
         );
 
-        return match?.[1] ?? { icon: LayoutGrid, tone: 'sky' };
+        return match?.[1] ?? { icon: LayoutGrid, tone: 'slate' };
     });
 }
