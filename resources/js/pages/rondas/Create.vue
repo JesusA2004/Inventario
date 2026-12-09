@@ -226,11 +226,11 @@ function submit() {
         >
             <div class="grid gap-5 lg:grid-cols-2">
                 <fieldset
-                    class="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5"
+                    class="space-y-4 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5"
                 >
                     <legend class="sr-only">Alcance</legend>
                     <h2 class="flex items-center gap-2.5 font-semibold">
-                        <IconTile :icon="MapPin" tone="lemon" size="sm" />
+                        <IconTile :icon="MapPin" size="sm" />
                         Alcance
                     </h2>
                     <div class="grid gap-4 sm:grid-cols-2">
@@ -301,10 +301,10 @@ function submit() {
                                 "
                                 :class="
                                     cn(
-                                        'inline-flex h-9 items-center gap-1 rounded-full border px-3 text-sm transition-colors',
+                                        'inline-flex h-9 items-center gap-1 rounded-md border px-3 text-sm',
                                         form.asset_type_ids.includes(t.id)
-                                            ? 'border-transparent bg-p-lemon font-medium text-p-lemon-ink'
-                                            : 'border-border bg-background text-muted-foreground hover:bg-p-lemon/40 hover:text-foreground',
+                                            ? 'border-primary bg-primary-soft font-medium text-foreground'
+                                            : 'border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground',
                                     )
                                 "
                                 @click="toggleType(t.id)"
@@ -321,11 +321,11 @@ function submit() {
                 </fieldset>
 
                 <fieldset
-                    class="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5"
+                    class="space-y-4 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5"
                 >
                     <legend class="sr-only">Responsable y fechas</legend>
                     <h2 class="flex items-center gap-2.5 font-semibold">
-                        <IconTile :icon="CalendarClock" tone="sky" size="sm" />
+                        <IconTile :icon="CalendarClock" size="sm" />
                         Quién y cuándo
                     </h2>
                     <div class="grid gap-4 sm:grid-cols-2">
@@ -409,13 +409,13 @@ function submit() {
                 </fieldset>
 
                 <fieldset
-                    class="grid gap-4 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5 lg:col-span-2 lg:grid-cols-2"
+                    class="grid gap-4 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5 lg:col-span-2 lg:grid-cols-2"
                 >
                     <legend class="sr-only">Detalles</legend>
                     <h2
                         class="flex items-center gap-2.5 font-semibold lg:col-span-2"
                     >
-                        <IconTile :icon="NotebookPen" tone="peach" size="sm" />
+                        <IconTile :icon="NotebookPen" size="sm" />
                         Detalles
                     </h2>
                     <div class="grid content-start gap-2">
@@ -445,12 +445,12 @@ function submit() {
                     <Button
                         type="submit"
                         :disabled="!canSubmit"
-                        class="h-11 flex-1 rounded-xl px-6 sm:flex-none"
+                        class="h-11 flex-1 px-6 sm:flex-none"
                     >
                         <Spinner v-if="form.processing" />
                         Programar ronda
                     </Button>
-                    <Button variant="ghost" as-child class="h-11 rounded-xl">
+                    <Button variant="ghost" as-child class="h-11">
                         <Link href="/rondas">Cancelar</Link>
                     </Button>
                 </div>
@@ -458,15 +458,11 @@ function submit() {
 
             <!-- Conteo en vivo -->
             <aside
-                class="relative h-fit overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5 xl:sticky xl:top-4"
+                class="relative h-fit overflow-hidden rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5 xl:sticky xl:top-4"
                 aria-live="polite"
             >
-                <span
-                    aria-hidden="true"
-                    class="pointer-events-none absolute -top-10 -right-10 size-28 rounded-full bg-p-lemon opacity-80 blur-2xl"
-                />
                 <div class="relative flex items-center gap-3">
-                    <IconTile :icon="Boxes" tone="lemon" />
+                    <IconTile :icon="Boxes" />
                     <p
                         class="flex items-center gap-1.5 text-sm text-muted-foreground"
                     >
@@ -478,7 +474,7 @@ function submit() {
                 </div>
                 <div class="relative mt-3 flex items-baseline gap-2">
                     <span
-                        class="text-4xl font-semibold tracking-tight text-p-lemon-ink tabular-nums"
+                        class="text-3xl font-semibold tracking-tight text-foreground tabular-nums"
                         >{{ conteo ? conteo.total : '—' }}</span
                     >
                     <Loader2
@@ -495,7 +491,7 @@ function submit() {
                 </p>
                 <p
                     v-else-if="conteo && conteo.total === 0"
-                    class="relative mt-2 text-xs text-p-peach-ink"
+                    class="relative mt-2 text-xs text-warning"
                 >
                     Sin activos con este alcance; solo se registrará lo que se
                     encuentre.

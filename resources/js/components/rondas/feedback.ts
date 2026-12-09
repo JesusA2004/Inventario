@@ -1,22 +1,23 @@
 import type { ResultadoEscaneoValor } from '@/types/rondas';
 
+/** Resultado del servidor, fallo de red o lectura en espera de conexión. */
+type Kind = ResultadoEscaneoValor | 'error' | 'en_cola';
+
 /**
  * Retroalimentación no visual de cada lectura: vibración y un tono corto.
  * Cada resultado tiene un patrón distinto para reconocerlo sin mirar.
  */
-const vibration: Record<ResultadoEscaneoValor | 'error', number[]> = {
+const vibration: Record<Kind, number[]> = {
     verificado: [60],
     duplicado: [30, 60, 30],
     fuera_de_ruta: [120, 80, 120],
     no_reconocido: [300],
     ronda_cerrada: [300],
     error: [300],
+    en_cola: [30, 60, 30],
 };
 
-const tones: Record<
-    ResultadoEscaneoValor | 'error',
-    Array<{ freq: number; ms: number }>
-> = {
+const tones: Record<Kind, Array<{ freq: number; ms: number }>> = {
     verificado: [{ freq: 1046, ms: 90 }],
     duplicado: [
         { freq: 660, ms: 60 },
@@ -29,6 +30,7 @@ const tones: Record<
     no_reconocido: [{ freq: 220, ms: 260 }],
     ronda_cerrada: [{ freq: 220, ms: 260 }],
     error: [{ freq: 220, ms: 260 }],
+    en_cola: [{ freq: 523, ms: 90 }],
 };
 
 let audioContext: AudioContext | null = null;
@@ -61,7 +63,7 @@ export function unlockAudio(): void {
     }
 }
 
-export function beep(kind: ResultadoEscaneoValor | 'error'): void {
+export function beep(kind: Kind): void {
     const ctx = context();
 
     if (!ctx) {
@@ -87,7 +89,7 @@ export function beep(kind: ResultadoEscaneoValor | 'error'): void {
     }
 }
 
-export function vibrate(kind: ResultadoEscaneoValor | 'error'): void {
+export function vibrate(kind: Kind): void {
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
         navigator.vibrate(vibration[kind]);
     }

@@ -1,14 +1,9 @@
 <script setup lang="ts">
-import {
-    ArrowRightLeft,
-    ClipboardCheck,
-    History,
-    UsersRound,
-} from '@lucide/vue';
-import type { Component } from 'vue';
-import { computed } from 'vue';
+import { ChevronDown, History } from '@lucide/vue';
+import { computed, ref } from 'vue';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
+import { Button } from '@/components/ui/button';
 
 type Movement = {
     id: number;
@@ -39,18 +34,23 @@ type Loan = {
     reason: string | null;
 };
 
-const props = defineProps<{
-    movements: Movement[];
-    reviews: Review[];
-    loans: Loan[];
-}>();
+const props = withDefaults(
+    defineProps<{
+        movements: Movement[];
+        reviews: Review[];
+        loans: Loan[];
+        /** Eventos visibles antes de "Ver más". 0 los muestra todos. */
+        limit?: number;
+    }>(),
+    { limit: 12 },
+);
 
 type Event = {
     key: string;
     at: number;
     dateOnly: boolean;
-    icon: Component;
-    tone: string;
+    /** Sólo las revisiones con hallazgos llevan color (atención). */
+    dot: string;
     title: string;
     change?: { from: string; to: string };
     detail?: string | null;
@@ -74,8 +74,7 @@ const events = computed<Event[]>(() => {
         list.push({
             key: `m-${movement.id}`,
             ...parse(movement.created_at),
-            icon: ArrowRightLeft,
-            tone: 'bg-p-sky text-p-sky-ink',
+            dot: 'bg-ink-3',
             title: movement.type_label,
             change:
                 movement.old_value || movement.new_value
@@ -98,10 +97,7 @@ const events = computed<Event[]>(() => {
         list.push({
             key: `r-${review.id}`,
             ...parse(review.reviewed_at),
-            icon: ClipboardCheck,
-            tone: issues.length
-                ? 'bg-p-lemon text-p-lemon-ink'
-                : 'bg-p-mint text-p-mint-ink',
+            dot: issues.length ? 'bg-warning' : 'bg-success',
             title: `Revisión · ${review.physical_status}`,
             detail: issues.length
                 ? `Con ${issues.join(' y ')}. ${review.notes ?? ''}`.trim()
@@ -114,8 +110,7 @@ const events = computed<Event[]>(() => {
         list.push({
             key: `l-${loan.id}`,
             ...parse(loan.loan_date),
-            icon: UsersRound,
-            tone: 'bg-p-peach text-p-peach-ink',
+            dot: 'bg-ink-3',
             title: `Préstamo a ${loan.assigned_to ?? 'sin asignar'}`,
             detail: loan.reason,
             chip: loan.status,
@@ -124,6 +119,14 @@ const events = computed<Event[]>(() => {
 
     return list.sort((a, b) => b.at - a.at);
 });
+
+const expanded = ref(false);
+const visible = computed(() =>
+    expanded.value || !props.limit
+        ? events.value
+        : events.value.slice(0, props.limit),
+);
+const hidden = computed(() => events.value.length - visible.value.length);
 
 function formatWhen(event: Event): string {
     return new Intl.DateTimeFormat('es-MX', {
@@ -140,58 +143,78 @@ function formatWhen(event: Event): string {
         v-if="events.length === 0"
         title="Sin movimientos todavía"
         :icon="History"
-        tone="sky"
     />
 
-    <ol v-else class="relative">
-        <li
-            v-for="(event, i) in events"
-            :key="event.key"
-            class="group relative flex gap-4 pb-6 last:pb-0"
-        >
-            <span
-                v-if="i < events.length - 1"
-                class="absolute top-10 bottom-0 left-[19px] w-px bg-border"
-                aria-hidden="true"
-            />
-            <span
-                class="relative flex size-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-3"
-                :class="event.tone"
+    <div v-else>
+        <ol class="relative">
+            <li
+                v-for="(event, i) in visible"
+                :key="event.key"
+                class="relative flex gap-3 pb-4 last:pb-0"
             >
-                <component :is="event.icon" class="size-[18px]" />
-            </span>
-            <div class="min-w-0 flex-1 pt-0.5">
-                <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <p class="font-medium text-foreground">{{ event.title }}</p>
-                    <StatusBadge
-                        v-if="event.chip"
-                        :label="event.chip.label"
-                        :color="event.chip.color"
-                        class="rounded-full"
-                    />
+                <span
+                    v-if="i < visible.length - 1"
+                    class="absolute top-4 bottom-0 left-[4.5px] w-px bg-border"
+                    aria-hidden="true"
+                />
+                <span
+                    class="relative mt-[7px] size-2.5 shrink-0 rounded-full ring-4 ring-card"
+                    :class="event.dot"
+                    aria-hidden="true"
+                />
+                <div class="min-w-0 flex-1">
+                    <div
+                        class="flex flex-wrap items-baseline justify-between gap-x-3"
+                    >
+                        <p
+                            class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-foreground"
+                        >
+                            {{ event.title }}
+                            <StatusBadge
+                                v-if="event.chip"
+                                :label="event.chip.label"
+                                :color="event.chip.color"
+                            />
+                        </p>
+                        <p
+                            class="shrink-0 text-xs text-muted-foreground tabular-nums"
+                        >
+                            {{ formatWhen(event) }}
+                        </p>
+                    </div>
+                    <p
+                        v-if="event.change"
+                        class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground"
+                    >
+                        <span class="line-through decoration-border">{{
+                            event.change.from
+                        }}</span>
+                        <span aria-hidden="true">→</span>
+                        <span class="sr-only">cambió a</span>
+                        <span class="text-foreground">{{
+                            event.change.to
+                        }}</span>
+                    </p>
+                    <p
+                        v-if="event.detail"
+                        class="mt-0.5 text-[13px] text-muted-foreground"
+                    >
+                        {{ event.detail }}
+                    </p>
+                    <p v-if="event.by" class="mt-0.5 text-xs text-ink-3">
+                        {{ event.by }}
+                    </p>
                 </div>
-                <p
-                    v-if="event.change"
-                    class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground"
-                >
-                    <span class="line-through decoration-border">{{
-                        event.change.from
-                    }}</span>
-                    <span aria-hidden="true">→</span>
-                    <span class="sr-only">cambió a</span>
-                    <span class="text-foreground">{{ event.change.to }}</span>
-                </p>
-                <p
-                    v-if="event.detail"
-                    class="mt-0.5 text-sm text-muted-foreground"
-                >
-                    {{ event.detail }}
-                </p>
-                <p class="mt-1 text-xs text-muted-foreground tabular-nums">
-                    {{ formatWhen(event) }}
-                    <template v-if="event.by"> · {{ event.by }}</template>
-                </p>
-            </div>
-        </li>
-    </ol>
+            </li>
+        </ol>
+        <Button
+            v-if="hidden > 0"
+            variant="ghost"
+            class="mt-2 h-10 w-full text-muted-foreground"
+            @click="expanded = true"
+        >
+            <ChevronDown stroke-width="1.75" />
+            Ver {{ hidden }} más
+        </Button>
+    </div>
 </template>

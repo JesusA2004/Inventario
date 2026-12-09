@@ -1,86 +1,104 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
-import { Camera } from '@lucide/vue';
+import AssetContextMenu from '@/components/assets/AssetContextMenu.vue';
+import { assetSubtitle } from '@/components/assets/assetList';
+import type { AssetAction } from '@/components/assets/assetList';
+import AssetThumb from '@/components/assets/AssetThumb.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { AssetListItem } from '@/types/assets';
 
 /**
- * Tarjeta de activo para el celular: foto a la izquierda, nombre, clave y
- * estado. En modo selección (etiquetas QR) el toque marca en vez de abrir.
+ * Tarjeta compacta para la vista de cuadrícula: foto proporcionada, nombre,
+ * código y estado. Un clic abre el panel de detalle; con `selectable` el
+ * clic marca en vez de abrir.
  */
-withDefaults(
+const props = withDefaults(
     defineProps<{
         asset: AssetListItem;
+        actions?: AssetAction[];
         selectable?: boolean;
         selected?: boolean;
+        active?: boolean;
     }>(),
-    {
-        selectable: false,
-        selected: false,
-    },
+    { actions: () => [], selectable: false, selected: false, active: false },
 );
 
-defineEmits<{
+const emit = defineEmits<{
+    open: [asset: AssetListItem];
+    visit: [asset: AssetListItem];
     'toggle-select': [id: number];
 }>();
+
+function onClick(event: MouseEvent) {
+    if (props.selectable || event.metaKey || event.ctrlKey) {
+        emit('toggle-select', props.asset.id);
+
+        return;
+    }
+
+    emit('open', props.asset);
+}
 </script>
 
 <template>
-    <component
-        :is="selectable ? 'button' : Link"
-        v-bind="
-            selectable
-                ? { type: 'button', 'aria-pressed': selected }
-                : { href: `/activos/${asset.public_id}` }
-        "
-        class="lift group flex h-full w-full items-center gap-3 rounded-2xl border bg-card p-2.5 pr-3 text-left shadow-[var(--shadow-soft)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:bg-muted/60"
-        :class="
-            selectable && selected
-                ? 'border-primary bg-primary/[0.04]'
-                : 'border-border'
-        "
-        @click="selectable && $emit('toggle-select', asset.id)"
-    >
+    <AssetContextMenu :asset="asset" :actions="actions">
         <div
-            class="relative size-16 shrink-0 overflow-hidden rounded-xl bg-p-sky"
+            role="button"
+            tabindex="0"
+            :data-asset-row="asset.id"
+            :aria-pressed="selectable ? selected : active"
+            class="lift group relative flex h-full cursor-default scroll-my-20 flex-col overflow-hidden rounded-lg border bg-card text-left shadow-[var(--shadow-soft)] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            :class="
+                active || selected
+                    ? 'border-primary bg-primary-soft'
+                    : 'border-border'
+            "
+            @click="onClick"
+            @dblclick="emit('visit', asset)"
         >
-            <img
-                v-if="asset.photo_url"
-                :src="asset.photo_url"
-                :alt="asset.name"
-                loading="lazy"
-                class="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+            <AssetThumb
+                :photo-url="asset.photo_url"
+                :type-name="asset.assetType?.name"
+                class="aspect-[4/3] size-auto w-full rounded-none"
+                icon-class="size-6"
             />
-            <div
-                v-else
-                class="flex size-full items-center justify-center bg-p-sky text-p-sky-ink"
+            <span
+                class="absolute top-2 left-2 grid place-items-center"
+                @click.stop
             >
-                <Camera class="size-5" />
+                <Checkbox
+                    :model-value="selected"
+                    :aria-label="`Seleccionar ${asset.name}`"
+                    class="shadow-[var(--shadow-soft)] transition-opacity duration-(--dur-micro)"
+                    :class="
+                        !selected &&
+                        !selectable &&
+                        'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100'
+                    "
+                    @update:model-value="emit('toggle-select', asset.id)"
+                />
+            </span>
+            <div
+                class="flex min-w-0 flex-col gap-0.5 border-t border-border p-2.5"
+            >
+                <p
+                    class="truncate text-sm leading-5 font-medium text-foreground"
+                >
+                    {{ asset.name }}
+                </p>
+                <p class="truncate text-xs text-muted-foreground">
+                    <span class="tabular-nums">{{ asset.internal_code }}</span>
+                    <template v-if="assetSubtitle(asset)">
+                        · {{ assetSubtitle(asset) }}</template
+                    >
+                </p>
+                <StatusBadge
+                    v-if="asset.status"
+                    :label="asset.status.label"
+                    :color="asset.status.color"
+                    class="mt-1.5 self-start"
+                />
             </div>
         </div>
-
-        <div class="min-w-0 flex-1 space-y-1">
-            <p class="truncate font-medium text-foreground">
-                {{ asset.name }}
-            </p>
-            <p class="truncate font-mono text-[13px] text-muted-foreground">
-                {{ asset.internal_code }}
-            </p>
-            <StatusBadge
-                v-if="asset.status"
-                :label="asset.status.label"
-                :color="asset.status.color"
-                class="rounded-full"
-            />
-        </div>
-
-        <Checkbox
-            v-if="selectable"
-            :model-value="selected"
-            tabindex="-1"
-            aria-hidden="true"
-            class="pointer-events-none size-5 shrink-0"
-        />
-    </component>
+    </AssetContextMenu>
 </template>

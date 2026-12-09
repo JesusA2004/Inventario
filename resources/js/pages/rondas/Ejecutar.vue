@@ -2,27 +2,24 @@
 import { Head, Link, router, setLayoutProps } from '@inertiajs/vue3';
 import {
     Camera,
+    CameraOff,
     ChevronLeft,
     CircleCheck,
-    CircleSlash,
     Flag,
-    Hourglass,
+    Flashlight,
+    FlashlightOff,
     Keyboard,
-    LocateFixed,
     MapPin,
-    MapPinned,
     MapPinOff,
-    PartyPopper,
-    QrCode,
-    RefreshCw,
-    Route as RouteIcon,
+    Package,
+    SwitchCamera,
     Volume2,
     VolumeX,
 } from '@lucide/vue';
-import QrScanner from 'qr-scanner';
-import QrScannerWorkerPath from 'qr-scanner/qr-scanner-worker.min.js?url';
+import { useMediaQuery, useOnline } from '@vueuse/core';
 import {
     computed,
+    nextTick,
     onBeforeUnmount,
     onMounted,
     ref,
@@ -30,7 +27,6 @@ import {
     watch,
 } from 'vue';
 import { toast } from 'vue-sonner';
-import IconTile from '@/components/IconTile.vue';
 import {
     beep,
     scanKey,
@@ -39,7 +35,6 @@ import {
 } from '@/components/rondas/feedback';
 import { formatHora } from '@/components/rondas/format';
 import PendientesList from '@/components/rondas/PendientesList.vue';
-import ProgressRing from '@/components/rondas/ProgressRing.vue';
 import ScanFeedback from '@/components/rondas/ScanFeedback.vue';
 import type {
     Feedback,
@@ -75,6 +70,7 @@ import {
 } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { qrCameraNotices, useQrCamera } from '@/composables/useQrCamera';
 import type { ApiValidationError } from '@/lib/http';
 import { postJson } from '@/lib/http';
 import { cn } from '@/lib/utils';
@@ -86,8 +82,6 @@ import type {
     RondaEscaneo,
     RondaResumen,
 } from '@/types/rondas';
-
-QrScanner.WORKER_PATH = QrScannerWorkerPath;
 
 const props = defineProps<{
     ronda: RondaResumen;
@@ -105,6 +99,11 @@ setLayoutProps({
 });
 
 const DEBOUNCE_MS = 2500;
+/** Espera antes de reintentar una lectura que no salió por falta de red. */
+const RETRY_MS = 4000;
+
+// En celular y tableta la ronda ocupa toda la pantalla (modo de campo).
+const isMobile = useMediaQuery('(max-width: 1023.98px)');
 
 // --- Estado local (se actualiza con cada respuesta del servidor) ---------
 const activos = ref<RondaActivo[]>([...props.activos]);
@@ -112,20 +111,37 @@ const recientes = ref<RondaEscaneo[]>([...props.recientes]);
 const totales = ref({ ...props.ronda.totales });
 const estado = ref<EnumValue>(props.ronda.estado);
 
-const pendientes = computed(() =>
+const porLeer = computed(() =>
+    activos.value.filter((a) => a.esperado && a.estado.value === 'pendiente'),
+);
+const faltantes = computed(() =>
     activos.value.filter(
-        (a) =>
-            a.esperado &&
-            (a.estado.value === 'pendiente' ||
-                a.estado.value === 'no_localizado'),
+        (a) => a.esperado && a.estado.value === 'no_localizado',
     ),
 );
-const registrados = computed(() =>
+const porHora = (a: RondaActivo, b: RondaActivo) =>
+    (b.escaneado_en ?? '').localeCompare(a.escaneado_en ?? '');
+const encontrados = computed(() =>
     activos.value
-        .filter((a) => a.escaneado_en && a.estado.value !== 'no_localizado')
-        .sort((a, b) =>
-            (b.escaneado_en ?? '').localeCompare(a.escaneado_en ?? ''),
-        ),
+        .filter(
+            (a) =>
+                a.esperado &&
+                (a.estado.value === 'verificado' ||
+                    a.estado.value === 'con_incidencia'),
+        )
+        .sort(porHora),
+);
+/** Lo que no cuadra: equipos de otra ubicación y equipos con incidencia. */
+const diferencias = computed(() =>
+    activos.value
+        .filter((a) => !a.esperado || a.estado.value === 'con_incidencia')
+        .sort(porHora),
+);
+
+const avance = computed(() =>
+    totales.value.esperados > 0
+        ? Math.min(1, totales.value.escaneados / totales.value.esperados)
+        : 0,
 );
 
 function upsertActivo(activo: RondaActivo) {
@@ -219,66 +235,63 @@ function geoPayload(): Record<string, number> {
 
 // --- Cámara ---------------------------------------------------------------
 const videoRef = useTemplateRef<HTMLVideoElement>('video');
-let scanner: QrScanner | null = null;
-const cameraState = ref<'idle' | 'starting' | 'on' | 'error'>('idle');
-const cameraError = ref<string | null>(null);
+const camera = useQrCamera(videoRef, onDecoded, { maxScansPerSecond: 8 });
+const cameraNotice = computed(() => qrCameraNotices[camera.state.value]);
 
-async function startCamera() {
-    unlockAudio();
+// Al pasar de pantalla completa a escritorio el video cambia de lugar en el
+// documento y el navegador lo detiene: se reabre la cámara.
+watch(isMobile, async () => {
+    const wasOn = camera.state.value === 'live';
 
-    if (!videoRef.value) {
-        return;
+    await nextTick();
+
+    if (wasOn) {
+        camera.stop();
+        await camera.start();
     }
-
-    cameraState.value = 'starting';
-    cameraError.value = null;
-
-    try {
-        scanner ??= new QrScanner(
-            videoRef.value,
-            (result) => onDecoded(result.data),
-            {
-                preferredCamera: 'environment',
-                maxScansPerSecond: 8,
-                highlightScanRegion: false,
-                highlightCodeOutline: false,
-            },
-        );
-        await scanner.start();
-        cameraState.value = 'on';
-    } catch {
-        cameraState.value = 'error';
-        cameraError.value = window.isSecureContext
-            ? 'No se pudo abrir la cámara. Revisa el permiso del navegador para este sitio.'
-            : 'La cámara requiere una conexión segura (https). Usa la búsqueda por código.';
-    }
-}
-
-function onVisibilityChange() {
-    if (!scanner || cameraState.value === 'error') {
-        return;
-    }
-
-    if (document.hidden) {
-        scanner.stop();
-        cameraState.value = 'idle';
-    } else {
-        void startCamera();
-    }
-}
+});
 
 // --- Lecturas -------------------------------------------------------------
 type Pending = { valor: string; origen: 'camara' | 'manual' };
-const queue: Pending[] = [];
+/** Lecturas por enviar. Sin red se quedan aquí y salen al volver. */
+const queue = ref<Pending[]>([]);
 const busy = ref(false);
+const online = useOnline();
+/** El último envío no salió (sin red aunque el equipo diga tener conexión). */
+const stalled = ref(false);
+const avisados = new Set<string>();
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
 let lastKey = '';
 let lastAt = 0;
 let lastFailed: Pending | null = null;
 
 const feedback = ref<Feedback | null>(null);
+const feedbackOpen = ref(false);
 let feedbackSeq = 0;
+let feedbackTimer: ReturnType<typeof setTimeout> | undefined;
 const flash = ref<FeedbackKind | null>(null);
 let flashTimer: ReturnType<typeof setTimeout> | undefined;
+
+const sync = computed<{ label: string; dot: string; busy: boolean }>(() => {
+    const enCola = queue.value.length;
+
+    if (!online.value || stalled.value) {
+        return {
+            label:
+                enCola > 0
+                    ? `Sin conexión · ${enCola} en cola`
+                    : 'Sin conexión',
+            dot: 'bg-[#f06464]',
+            busy: false,
+        };
+    }
+
+    if (busy.value || enCola > 0) {
+        return { label: 'Guardando', dot: '', busy: true };
+    }
+
+    return { label: 'Sincronizado', dot: 'bg-[#4cc38a]', busy: false };
+});
 
 function onDecoded(text: string) {
     const key = scanKey(text);
@@ -295,20 +308,27 @@ function onDecoded(text: string) {
 }
 
 function enqueue(item: Pending) {
-    if (queue.some((q) => scanKey(q.valor) === scanKey(item.valor))) {
+    if (queue.value.some((q) => scanKey(q.valor) === scanKey(item.valor))) {
         return;
     }
 
-    queue.push(item);
+    queue.value.push(item);
+
+    if (!online.value) {
+        avisarEnCola(item);
+    }
+
     void drain();
 }
 
 async function drain() {
-    if (busy.value) {
+    clearTimeout(retryTimer);
+
+    if (busy.value || !online.value) {
         return;
     }
 
-    const next = queue.shift();
+    const next = queue.value[0];
 
     if (!next) {
         return;
@@ -316,8 +336,10 @@ async function drain() {
 
     busy.value = true;
 
+    let esperar = false;
+
     try {
-        const result = await postJson<ResultadoEscaneo>(
+        const result = await postJson<ResultadoEscaneo | null>(
             `/rondas/${props.ronda.id}/escanear`,
             {
                 valor: next.valor,
@@ -326,15 +348,63 @@ async function drain() {
                 ...geoPayload(),
             },
         );
-        lastFailed = null;
-        handleResult(result);
+
+        queue.value.shift();
+        stalled.value = false;
+        avisados.delete(scanKey(next.valor));
+
+        if (result?.resultado) {
+            lastFailed = null;
+            handleResult(result);
+        } else {
+            lastFailed = next;
+            handleError({ status: 500, errors: {} });
+        }
     } catch (error) {
-        lastFailed = next;
-        handleError(error);
+        if (typeof (error as Partial<ApiValidationError>).status === 'number') {
+            // El servidor respondió: la lectura no vuelve sola a la cola.
+            queue.value.shift();
+            stalled.value = false;
+            avisados.delete(scanKey(next.valor));
+            lastFailed = next;
+            handleError(error);
+        } else {
+            // No hubo respuesta: se conserva y se reintenta.
+            esperar = true;
+            stalled.value = true;
+            avisarEnCola(next);
+        }
     } finally {
         busy.value = false;
+
+        if (esperar) {
+            retryTimer = setTimeout(() => void drain(), RETRY_MS);
+        } else {
+            void drain();
+        }
+    }
+}
+
+watch(online, (value) => {
+    if (value) {
         void drain();
     }
+});
+
+function showFeedback(next: Omit<Feedback, 'id'>) {
+    feedback.value = { ...next, id: ++feedbackSeq };
+    feedbackOpen.value = true;
+    clearTimeout(feedbackTimer);
+
+    // Los que piden una acción (reintentar) se quedan hasta la siguiente lectura.
+    if (!next.retryable) {
+        feedbackTimer = setTimeout(
+            () => (feedbackOpen.value = false),
+            next.kind === 'verificado' ? 2200 : 3600,
+        );
+    }
+
+    signal(next.kind);
 }
 
 function signal(kind: FeedbackKind) {
@@ -345,7 +415,25 @@ function signal(kind: FeedbackKind) {
     vibrate(kind);
     flash.value = kind;
     clearTimeout(flashTimer);
-    flashTimer = setTimeout(() => (flash.value = null), 700);
+    flashTimer = setTimeout(() => (flash.value = null), 600);
+}
+
+/** Avisa una sola vez por lectura que quedó en espera de conexión. */
+function avisarEnCola(item: Pending) {
+    const key = scanKey(item.valor);
+
+    if (avisados.has(key)) {
+        return;
+    }
+
+    avisados.add(key);
+    showFeedback({
+        kind: 'en_cola',
+        title: 'En cola',
+        message: 'Sin conexión. Se envía sola al volver la red.',
+        activo: null,
+        valor: key,
+    });
 }
 
 function handleResult(result: ResultadoEscaneo) {
@@ -358,15 +446,6 @@ function handleResult(result: ResultadoEscaneo) {
 
     recientes.value = [result.escaneo, ...recientes.value].slice(0, 30);
 
-    feedback.value = {
-        id: ++feedbackSeq,
-        kind: result.resultado,
-        title: result.etiqueta,
-        message: result.mensaje,
-        activo: result.activo,
-        valor: result.escaneo.valor_leido,
-    };
-
     // El selector de condición aparece tras una lectura nueva y se descarta con la siguiente.
     const isNew =
         result.resultado === 'verificado' ||
@@ -376,41 +455,40 @@ function handleResult(result: ResultadoEscaneo) {
     condicionComentario.value = '';
     condicionError.value = null;
 
-    signal(result.resultado);
+    showFeedback({
+        kind: result.resultado,
+        title: result.etiqueta,
+        message: result.mensaje,
+        activo: result.activo,
+        valor: result.escaneo.valor_leido,
+    });
 }
 
 function handleError(error: unknown) {
     const api = error as Partial<ApiValidationError>;
-    let message = 'Sin conexión. La lectura no se guardó.';
-    let retryable = true;
+    const status = api.status ?? 0;
 
-    if (api && typeof api.status === 'number') {
-        retryable = api.status >= 500 || api.status === 429;
-        message =
-            api.status === 403
-                ? 'No tienes permiso para registrar lecturas en esta ronda.'
-                : api.status === 419
-                  ? 'Tu sesión expiró. Recarga la página para continuar.'
-                  : api.status === 429
-                    ? 'Demasiadas lecturas seguidas. Espera un momento y reintenta.'
-                    : (api.message ?? 'No se pudo registrar la lectura.');
-    }
-
-    feedback.value = {
-        id: ++feedbackSeq,
+    showFeedback({
         kind: 'error',
         title: 'Lectura no registrada',
-        message,
+        message:
+            status === 403
+                ? 'No tienes permiso para registrar lecturas en esta ronda.'
+                : status === 419
+                  ? 'Tu sesión expiró. Recarga la página para continuar.'
+                  : status === 429
+                    ? 'Demasiadas lecturas seguidas. Espera un momento y reintenta.'
+                    : (api.message ?? 'No se pudo registrar la lectura.'),
         activo: null,
-        retryable,
-    };
-    signal('error');
+        retryable: status >= 500 || status === 429,
+    });
 }
 
 function retry() {
     if (lastFailed) {
         const item = lastFailed;
         lastFailed = null;
+        feedbackOpen.value = false;
         enqueue(item);
     }
 }
@@ -571,8 +649,6 @@ function unlockOnce() {
 
 onMounted(() => {
     document.addEventListener('pointerdown', unlockOnce);
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    void startCamera();
 
     if (geoOn.value) {
         startGeo();
@@ -581,417 +657,662 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
     document.removeEventListener('pointerdown', unlockOnce);
-    document.removeEventListener('visibilitychange', onVisibilityChange);
-    scanner?.stop();
-    scanner?.destroy();
-    scanner = null;
     stopGeo();
     clearTimeout(flashTimer);
+    clearTimeout(feedbackTimer);
+    clearTimeout(retryTimer);
 });
 
-const tab = ref<'pendientes' | 'registrados' | 'bitacora'>('pendientes');
+// --- Listas ---------------------------------------------------------------
+type Tab =
+    'pendientes' | 'encontrados' | 'faltantes' | 'diferencias' | 'lecturas';
+const tab = ref<Tab>('pendientes');
 
-const flashRing: Record<FeedbackKind, string> = {
-    verificado: 'ring-emerald-500',
-    duplicado: 'ring-slate-400',
-    fuera_de_ruta: 'ring-sky-500',
-    no_reconocido: 'ring-red-500',
-    ronda_cerrada: 'ring-slate-400',
-    error: 'ring-red-500',
+const tabs = computed<Array<{ key: Tab; label: string; count: number | null }>>(
+    () => [
+        { key: 'pendientes', label: 'Pendientes', count: porLeer.value.length },
+        {
+            key: 'encontrados',
+            label: 'Encontrados',
+            count: encontrados.value.length,
+        },
+        { key: 'faltantes', label: 'Faltantes', count: faltantes.value.length },
+        {
+            key: 'diferencias',
+            label: 'Diferencias',
+            count: diferencias.value.length,
+        },
+        { key: 'lecturas', label: 'Lecturas', count: null },
+    ],
+);
+
+const resumen = computed<
+    Array<{ key: Tab; label: string; value: number; dot: string }>
+>(() => [
+    {
+        key: 'encontrados',
+        label: 'Encontrados',
+        value: totales.value.escaneados,
+        dot: 'bg-success',
+    },
+    {
+        key: 'pendientes',
+        label: 'Pendientes',
+        value: totales.value.pendientes,
+        dot: 'bg-ink-3',
+    },
+    {
+        key: 'faltantes',
+        label: 'Faltantes',
+        value: totales.value.no_localizados,
+        dot: 'bg-destructive',
+    },
+    {
+        key: 'diferencias',
+        label: 'Diferencias',
+        value: diferencias.value.length,
+        dot: 'bg-warning',
+    },
+]);
+
+const ultima = computed(() => recientes.value[0] ?? null);
+
+/** Borde del visor al registrar: confirma sin tapar la imagen. */
+const flashBorder: Record<FeedbackKind, string> = {
+    verificado: 'border-[#4cc38a]',
+    duplicado: 'border-white/70',
+    fuera_de_ruta: 'border-[#4c7dff]',
+    no_reconocido: 'border-[#f06464]',
+    ronda_cerrada: 'border-white/70',
+    error: 'border-[#f06464]',
+    en_cola: 'border-[#e0a23a]',
 };
 
-const resultadoText: Record<string, string> = {
-    green: 'text-p-mint-ink',
-    blue: 'text-p-sky-ink',
-    red: 'text-p-rose-ink',
-    amber: 'text-p-lemon-ink',
-    slate: 'text-muted-foreground',
-    gray: 'text-muted-foreground',
+const dots: Record<string, string> = {
+    green: 'bg-success',
+    blue: 'bg-primary',
+    red: 'bg-destructive',
+    amber: 'bg-warning',
+    orange: 'bg-warning',
+    slate: 'bg-ink-3',
+    gray: 'bg-ink-3',
 };
 
-/** Color del botón de condición elegido (bueno, regular, dañado…). */
-const condicionTone: Record<string, string> = {
-    green: 'border-transparent bg-p-mint text-p-mint-ink',
-    blue: 'border-transparent bg-p-sky text-p-sky-ink',
-    amber: 'border-transparent bg-p-lemon text-p-lemon-ink',
-    orange: 'border-transparent bg-p-peach text-p-peach-ink',
-    red: 'border-transparent bg-p-rose text-p-rose-ink',
-};
+function detalleDiferencia(a: RondaActivo): string {
+    if (!a.esperado) {
+        const lugar = [a.asset?.sucursal, a.asset?.area]
+            .filter(Boolean)
+            .join(' · ');
+
+        return lugar ? `Asignado a ${lugar}` : 'No se esperaba en esta ronda';
+    }
+
+    return a.comentario ?? 'Con incidencia';
+}
 </script>
 
 <template>
     <Head :title="`Ronda ${ronda.folio}`" />
 
-    <div
-        class="fixed inset-0 z-40 flex flex-col bg-background lg:static lg:z-auto lg:w-full lg:bg-transparent"
-    >
-        <!-- Barra superior -->
-        <header
-            class="flex shrink-0 items-center gap-1 border-b border-border bg-card px-1 pt-[env(safe-area-inset-top)] lg:mb-5 lg:rounded-2xl lg:border lg:px-2 lg:shadow-[var(--shadow-soft)]"
-        >
-            <Button
-                variant="ghost"
-                size="icon-lg"
-                class="size-12"
-                as-child
-                aria-label="Salir de la ronda"
-            >
-                <Link :href="`/rondas/${ronda.id}`">
-                    <ChevronLeft class="size-5" />
-                </Link>
-            </Button>
-            <IconTile
-                :icon="RouteIcon"
-                tone="lemon"
-                size="sm"
-                class="mr-1.5 hidden sm:grid"
-            />
-            <div class="min-w-0 flex-1 py-2">
-                <p class="truncate text-sm leading-tight font-semibold">
-                    {{ ronda.branch
-                    }}<span v-if="ronda.department" class="font-normal">
-                        · {{ ronda.department }}</span
-                    >
-                </p>
-                <p class="truncate text-xs text-muted-foreground">
-                    <span class="font-mono">{{ ronda.folio }}</span> ·
-                    {{ estado.label }}
-                    <span v-if="ronda.fuera_de_plazo" class="text-p-peach-ink">
-                        · fuera de plazo</span
-                    >
-                </p>
-            </div>
-            <Button
-                variant="ghost"
-                size="icon-lg"
-                class="size-12"
-                :aria-pressed="soundOn"
-                :aria-label="soundOn ? 'Silenciar sonido' : 'Activar sonido'"
-                @click="soundOn = !soundOn"
-            >
-                <Volume2 v-if="soundOn" class="size-5" />
-                <VolumeX v-else class="size-5 text-muted-foreground" />
-            </Button>
-            <Button
-                variant="ghost"
-                size="icon-lg"
-                class="size-12"
-                :aria-pressed="geoOn"
-                :aria-label="
-                    geoOn
-                        ? 'Dejar de registrar ubicación'
-                        : 'Registrar ubicación'
-                "
-                @click="geoOn = !geoOn"
-            >
-                <MapPin v-if="geoOn" class="size-5 text-p-mint-ink" />
-                <MapPinOff v-else class="size-5 text-muted-foreground" />
-            </Button>
-        </header>
-
-        <!-- Contenido -->
+    <Teleport to="body" :disabled="!isMobile">
         <div
-            class="min-h-0 flex-1 overflow-y-auto overscroll-contain lg:overflow-visible"
+            :class="
+                isMobile
+                    ? 'fixed inset-0 z-50 flex flex-col bg-background'
+                    : 'flex flex-col gap-5'
+            "
         >
-            <div
-                class="lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-6 2xl:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]"
+            <!-- Encabezado -->
+            <header
+                class="flex shrink-0 items-center gap-1 border-b border-border bg-card px-1 pt-[env(safe-area-inset-top)] lg:rounded-xl lg:border lg:px-2 lg:py-1 lg:shadow-[var(--shadow-soft)]"
             >
-                <div class="space-y-3 lg:sticky lg:top-4">
-                    <!-- Cámara -->
+                <Button
+                    variant="ghost"
+                    size="icon-lg"
+                    class="size-11"
+                    as-child
+                    aria-label="Salir de la ronda"
+                >
+                    <Link :href="`/rondas/${ronda.id}`">
+                        <ChevronLeft class="size-5" stroke-width="1.75" />
+                    </Link>
+                </Button>
+                <div class="min-w-0 flex-1 py-2">
+                    <p class="truncate text-sm leading-tight font-semibold">
+                        {{ ronda.branch ?? ronda.nombre
+                        }}<span
+                            v-if="ronda.department"
+                            class="font-normal text-muted-foreground"
+                        >
+                            · {{ ronda.department }}</span
+                        >
+                    </p>
+                    <p
+                        class="truncate text-xs text-muted-foreground tabular-nums"
+                    >
+                        {{ ronda.folio }} · {{ estado.label }}
+                        <span v-if="ronda.fuera_de_plazo" class="text-warning">
+                            · fuera de plazo</span
+                        >
+                    </p>
+                </div>
+                <Button
+                    variant="ghost"
+                    size="icon-lg"
+                    class="size-11"
+                    :aria-pressed="soundOn"
+                    :aria-label="
+                        soundOn ? 'Silenciar sonido' : 'Activar sonido'
+                    "
+                    @click="soundOn = !soundOn"
+                >
+                    <Volume2
+                        v-if="soundOn"
+                        class="size-5"
+                        stroke-width="1.75"
+                    />
+                    <VolumeX
+                        v-else
+                        class="size-5 text-ink-3"
+                        stroke-width="1.75"
+                    />
+                </Button>
+                <Button
+                    variant="ghost"
+                    size="icon-lg"
+                    class="size-11"
+                    :aria-pressed="geoOn"
+                    :aria-label="
+                        geoOn
+                            ? 'Dejar de registrar ubicación'
+                            : 'Registrar ubicación'
+                    "
+                    @click="geoOn = !geoOn"
+                >
+                    <MapPin
+                        v-if="geoOn"
+                        class="size-5 text-primary"
+                        stroke-width="1.75"
+                    />
+                    <MapPinOff
+                        v-else
+                        class="size-5 text-ink-3"
+                        stroke-width="1.75"
+                    />
+                </Button>
+                <div class="hidden items-center gap-2 pr-1 pl-2 lg:flex">
+                    <Button variant="outline" @click="searchOpen = true">
+                        <Keyboard stroke-width="1.75" />
+                        Por código
+                    </Button>
+                    <Button @click="terminarOpen = true">
+                        <Flag stroke-width="1.75" />
+                        Terminar ronda
+                    </Button>
+                </div>
+            </header>
+
+            <div
+                class="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-5 2xl:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]"
+            >
+                <div
+                    :class="
+                        isMobile
+                            ? 'contents'
+                            : 'sticky top-4 flex flex-col gap-4'
+                    "
+                >
+                    <!-- Cámara: siempre a la vista -->
                     <div
-                        :class="
-                            cn(
-                                'relative overflow-hidden bg-black ring-0 transition-shadow ring-inset motion-reduce:transition-none lg:rounded-2xl',
-                                flash && ['ring-8', flashRing[flash]],
-                            )
-                        "
+                        class="relative h-[30dvh] min-h-44 shrink-0 overflow-hidden bg-black text-white lg:aspect-[4/3] lg:h-auto lg:rounded-xl lg:shadow-[var(--shadow-soft)]"
                     >
                         <video
                             ref="video"
-                            class="aspect-[4/3] max-h-[42dvh] w-full object-cover lg:aspect-square lg:max-h-none"
+                            class="absolute inset-0 size-full object-cover"
                             muted
                             playsinline
                         ></video>
 
                         <!-- Marco de lectura -->
                         <div
-                            v-if="cameraState === 'on'"
+                            v-if="camera.state.value === 'live'"
                             class="pointer-events-none absolute inset-0 flex items-center justify-center"
                             aria-hidden="true"
                         >
-                            <div class="relative size-[55%] max-w-64">
+                            <div
+                                class="relative aspect-square h-[58%] max-h-52"
+                            >
                                 <span
-                                    class="absolute top-0 left-0 size-7 rounded-tl-lg border-t-4 border-l-4 border-white/90"
+                                    class="absolute top-0 left-0 size-5 rounded-tl-xl border-t-2 border-l-2 border-white/90"
                                 />
                                 <span
-                                    class="absolute top-0 right-0 size-7 rounded-tr-lg border-t-4 border-r-4 border-white/90"
+                                    class="absolute top-0 right-0 size-5 rounded-tr-xl border-t-2 border-r-2 border-white/90"
                                 />
                                 <span
-                                    class="absolute bottom-0 left-0 size-7 rounded-bl-lg border-b-4 border-l-4 border-white/90"
+                                    class="absolute bottom-0 left-0 size-5 rounded-bl-xl border-b-2 border-l-2 border-white/90"
                                 />
                                 <span
-                                    class="absolute right-0 bottom-0 size-7 rounded-br-lg border-r-4 border-b-4 border-white/90"
+                                    class="absolute right-0 bottom-0 size-5 rounded-br-xl border-r-2 border-b-2 border-white/90"
                                 />
                             </div>
                         </div>
 
+                        <!-- Confirmación en el borde -->
                         <div
-                            v-if="cameraState !== 'on'"
-                            class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/70 p-6 text-center text-white"
+                            class="pointer-events-none absolute inset-0 border-[3px] transition-opacity duration-(--dur-control) ease-(--ease-out) lg:rounded-xl"
+                            :class="
+                                flash
+                                    ? [flashBorder[flash], 'opacity-100']
+                                    : 'border-transparent opacity-0'
+                            "
+                            aria-hidden="true"
+                        />
+
+                        <!-- Estado de la cámara -->
+                        <div
+                            v-if="camera.state.value !== 'live'"
+                            class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/80 px-6 pt-10 text-center"
                         >
-                            <template v-if="cameraState === 'error'">
-                                <p class="max-w-xs text-sm">
-                                    {{ cameraError }}
-                                </p>
-                                <Button
-                                    variant="secondary"
-                                    class="h-11"
-                                    @click="startCamera"
-                                >
-                                    <RefreshCw />
-                                    Reintentar cámara
-                                </Button>
-                            </template>
-                            <template v-else-if="cameraState === 'starting'">
-                                <Camera
-                                    class="size-8 animate-pulse motion-reduce:animate-none"
-                                />
-                                <p class="text-sm">Abriendo cámara…</p>
-                            </template>
-                            <Button
-                                v-else
-                                variant="secondary"
-                                class="h-12"
-                                @click="startCamera"
+                            <template
+                                v-if="camera.state.value === 'requesting'"
                             >
-                                <Camera />
-                                Activar cámara
-                            </Button>
+                                <Spinner class="size-5" />
+                                <p class="text-sm text-white/80">
+                                    Abriendo cámara
+                                </p>
+                            </template>
+                            <template v-else-if="cameraNotice">
+                                <p
+                                    class="flex items-center gap-2 text-sm font-medium"
+                                >
+                                    <component
+                                        :is="
+                                            camera.state.value === 'idle'
+                                                ? Camera
+                                                : CameraOff
+                                        "
+                                        class="size-[18px] text-white/80"
+                                        stroke-width="1.75"
+                                    />
+                                    {{ cameraNotice.title }}
+                                </p>
+                                <p
+                                    class="line-clamp-3 max-w-xs text-xs text-white/70"
+                                >
+                                    {{ cameraNotice.text }}
+                                </p>
+                                <div class="mt-1 flex gap-2">
+                                    <Button
+                                        variant="secondary"
+                                        class="h-10"
+                                        @click="camera.start"
+                                    >
+                                        {{ cameraNotice.retry }}
+                                    </Button>
+                                    <Button
+                                        variant="ghost"
+                                        class="h-10 text-white hover:bg-white/10 hover:text-white"
+                                        @click="searchOpen = true"
+                                    >
+                                        Por código
+                                    </Button>
+                                </div>
+                            </template>
                         </div>
 
+                        <!-- Sincronización y controles de cámara -->
                         <div
-                            v-if="busy"
-                            class="absolute top-2 right-2 flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-xs text-white"
+                            class="absolute inset-x-0 top-0 flex items-start gap-2 p-2"
                         >
-                            <Spinner class="size-3" /> Registrando
+                            <p
+                                class="flex h-7 min-w-0 items-center gap-1.5 rounded-full bg-black/55 px-2.5 text-xs text-white/90"
+                                role="status"
+                            >
+                                <Spinner v-if="sync.busy" class="size-3" />
+                                <span
+                                    v-else
+                                    class="size-1.5 shrink-0 rounded-full"
+                                    :class="sync.dot"
+                                />
+                                <span class="truncate">{{ sync.label }}</span>
+                            </p>
+                            <p
+                                v-if="geoOn"
+                                class="flex h-7 shrink-0 items-center rounded-full bg-black/55 px-2.5 text-xs text-white/90 tabular-nums"
+                            >
+                                {{
+                                    position
+                                        ? `GPS ±${position.precision} m`
+                                        : 'Buscando GPS'
+                                }}
+                            </p>
+                            <span class="flex-1" />
+                            <button
+                                v-if="camera.canSwitch.value"
+                                type="button"
+                                class="grid size-11 shrink-0 place-items-center rounded-full bg-black/55 text-white outline-none focus-visible:ring-2 focus-visible:ring-white active:scale-95"
+                                aria-label="Cambiar de cámara"
+                                @click="camera.switchCamera"
+                            >
+                                <SwitchCamera
+                                    class="size-5"
+                                    stroke-width="1.75"
+                                />
+                            </button>
+                            <button
+                                v-if="camera.hasFlash.value"
+                                type="button"
+                                class="grid size-11 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white active:scale-95"
+                                :class="
+                                    camera.flashOn.value
+                                        ? 'bg-white text-[#0e1726]'
+                                        : 'bg-black/55 text-white'
+                                "
+                                :aria-pressed="camera.flashOn.value"
+                                :aria-label="
+                                    camera.flashOn.value
+                                        ? 'Apagar linterna'
+                                        : 'Encender linterna'
+                                "
+                                @click="camera.toggleFlash"
+                            >
+                                <Flashlight
+                                    v-if="camera.flashOn.value"
+                                    class="size-5"
+                                    stroke-width="1.75"
+                                />
+                                <FlashlightOff
+                                    v-else
+                                    class="size-5"
+                                    stroke-width="1.75"
+                                />
+                            </button>
+                        </div>
+
+                        <!-- Aviso de cada lectura: aparece y se va solo -->
+                        <div class="absolute inset-x-2 bottom-2">
+                            <Transition name="aviso">
+                                <ScanFeedback
+                                    v-if="feedback && feedbackOpen"
+                                    :key="feedback.id"
+                                    :feedback="feedback"
+                                    @retry="retry"
+                                />
+                            </Transition>
                         </div>
                     </div>
 
-                    <div class="space-y-3 px-3 pt-1 lg:px-0">
-                        <!-- Progreso -->
-                        <div class="flex items-center gap-4">
-                            <ProgressRing
-                                :value="totales.escaneados"
-                                :max="totales.esperados"
-                                :size="96"
-                                :stroke="8"
-                            />
-                            <dl class="grid flex-1 grid-cols-2 gap-2 text-sm">
-                                <div
-                                    class="rounded-xl bg-p-lemon/70 px-2.5 py-1.5"
+                    <!-- Avance (escritorio: tarjeta bajo la cámara) -->
+                    <section
+                        v-if="!isMobile"
+                        class="rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
+                        aria-label="Avance de la ronda"
+                    >
+                        <div class="flex items-baseline justify-between gap-3">
+                            <p class="text-sm text-muted-foreground">
+                                <span
+                                    class="text-2xl font-semibold tracking-tight text-foreground tabular-nums"
+                                    >{{ totales.escaneados }}</span
                                 >
-                                    <dt
-                                        class="flex items-center gap-1 text-xs text-p-lemon-ink"
-                                    >
-                                        <Hourglass class="size-3.5" />
-                                        Pendientes
-                                    </dt>
-                                    <dd
-                                        class="text-lg leading-tight font-semibold tabular-nums"
-                                    >
-                                        {{ totales.pendientes }}
-                                    </dd>
-                                </div>
-                                <div
-                                    class="rounded-xl bg-p-sky/70 px-2.5 py-1.5"
-                                >
-                                    <dt
-                                        class="flex items-center gap-1 text-xs text-p-sky-ink"
-                                    >
-                                        <MapPinned class="size-3.5" />
-                                        Fuera de ruta
-                                    </dt>
-                                    <dd
-                                        class="text-lg leading-tight font-semibold tabular-nums"
-                                    >
-                                        {{ totales.fuera_de_ruta }}
-                                    </dd>
-                                </div>
-                                <div
-                                    class="rounded-xl bg-p-rose/70 px-2.5 py-1.5"
-                                >
-                                    <dt
-                                        class="flex items-center gap-1 truncate text-xs text-p-rose-ink"
-                                    >
-                                        <CircleSlash
-                                            class="size-3.5 shrink-0"
-                                        />
-                                        No están
-                                    </dt>
-                                    <dd
-                                        class="text-lg leading-tight font-semibold tabular-nums"
-                                    >
-                                        {{ totales.no_localizados }}
-                                    </dd>
-                                </div>
-                                <div
-                                    class="rounded-xl bg-p-mint/70 px-2.5 py-1.5"
-                                >
-                                    <dt
-                                        class="flex items-center gap-1 text-xs text-p-mint-ink"
-                                    >
-                                        <LocateFixed class="size-3.5" />
-                                        GPS
-                                    </dt>
-                                    <dd
-                                        class="truncate pt-1 text-xs font-medium"
-                                    >
-                                        <template v-if="!geoOn"
-                                            >Desactivada</template
-                                        >
-                                        <template v-else-if="position"
-                                            >±{{
-                                                position.precision
-                                            }}
-                                            m</template
-                                        >
-                                        <template v-else>Buscando…</template>
-                                    </dd>
-                                </div>
-                            </dl>
-                        </div>
-
-                        <!-- Resultado de la última lectura -->
-                        <ScanFeedback
-                            v-if="feedback"
-                            :key="feedback.id"
-                            :feedback="feedback"
-                            @retry="retry"
-                        />
-                        <p
-                            v-else
-                            class="flex items-center gap-3 rounded-2xl border border-dashed border-border p-3 text-sm text-muted-foreground"
-                        >
-                            <IconTile :icon="QrCode" tone="lemon" size="sm" />
-                            Apunta al QR; se guarda solo.
-                        </p>
-
-                        <!-- Condición (opcional) -->
-                        <div
-                            v-if="condicionTarget"
-                            class="space-y-2 rounded-2xl border border-border bg-card p-3 shadow-[var(--shadow-soft)]"
-                        >
-                            <div
-                                class="flex items-center justify-between gap-2"
-                            >
-                                <p
-                                    class="text-xs font-medium text-muted-foreground"
-                                >
-                                    Condición de
-                                    <span class="font-mono text-foreground">{{
-                                        condicionTarget.asset?.internal_code
-                                    }}</span>
-                                </p>
-                                <button
-                                    type="button"
-                                    class="h-11 px-2 text-xs text-muted-foreground underline-offset-2 hover:underline"
-                                    @click="condicionTarget = null"
-                                >
-                                    Omitir
-                                </button>
-                            </div>
-                            <div
-                                class="grid grid-cols-3 gap-2"
-                                role="radiogroup"
-                                aria-label="Condición del activo"
-                            >
-                                <button
-                                    v-for="c in condiciones"
-                                    :key="c.value"
-                                    type="button"
-                                    role="radio"
-                                    :aria-checked="condicionSel === c.value"
-                                    :disabled="savingCondicion"
-                                    :class="
-                                        cn(
-                                            'h-12 rounded-xl border text-sm font-medium transition-colors disabled:opacity-60',
-                                            condicionSel === c.value
-                                                ? (condicionTone[c.color] ??
-                                                      'border-primary bg-accent text-accent-foreground')
-                                                : 'border-border bg-background hover:bg-muted',
-                                        )
-                                    "
-                                    @click="guardarCondicion(c.value)"
-                                >
-                                    {{ c.label }}
-                                </button>
-                            </div>
-                            <template v-if="condicionSel === 'danado'">
-                                <Textarea
-                                    v-model="condicionComentario"
-                                    rows="2"
-                                    maxlength="1000"
-                                    placeholder="Describe el daño (obligatorio)"
-                                    aria-label="Descripción del daño"
-                                />
-                                <Button
-                                    class="h-11 w-full rounded-xl"
-                                    :disabled="
-                                        savingCondicion ||
-                                        !condicionComentario.trim()
-                                    "
-                                    @click="guardarCondicion('danado')"
-                                >
-                                    <Spinner v-if="savingCondicion" />
-                                    Guardar incidencia
-                                </Button>
-                            </template>
+                                de {{ totales.esperados }} encontrados
+                            </p>
                             <p
-                                v-if="condicionError"
-                                class="text-xs text-destructive"
+                                class="text-sm font-medium text-muted-foreground tabular-nums"
                             >
-                                {{ condicionError }}
+                                {{ totales.porcentaje }}%
                             </p>
                         </div>
-                    </div>
+                        <!-- La barra avanza con transform (scaleX), no con el ancho. -->
+                        <div
+                            class="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"
+                            role="progressbar"
+                            :aria-valuenow="totales.escaneados"
+                            :aria-valuemin="0"
+                            :aria-valuemax="totales.esperados"
+                            aria-label="Avance de la ronda"
+                        >
+                            <div
+                                class="h-full origin-left bg-primary transition-transform duration-(--dur-panel) ease-(--ease-out)"
+                                :style="{ transform: `scaleX(${avance})` }"
+                            />
+                        </div>
+                        <div
+                            class="mt-3 grid grid-cols-4 divide-x divide-border rounded-lg border border-border"
+                        >
+                            <button
+                                v-for="r in resumen"
+                                :key="r.key"
+                                type="button"
+                                class="min-w-0 px-2 py-2 text-left first:rounded-l-lg last:rounded-r-lg hover:bg-accent"
+                                :aria-label="`${r.label}: ${r.value}. Ver lista`"
+                                @click="tab = r.key"
+                            >
+                                <span
+                                    class="flex items-center gap-1 text-[11px] text-muted-foreground"
+                                >
+                                    <span
+                                        class="size-1.5 shrink-0 rounded-full"
+                                        :class="r.dot"
+                                    />
+                                    <span class="truncate">{{ r.label }}</span>
+                                </span>
+                                <span
+                                    class="mt-0.5 block text-base leading-tight font-semibold tabular-nums"
+                                    >{{ r.value }}</span
+                                >
+                            </button>
+                        </div>
+                    </section>
                 </div>
 
-                <!-- Listas -->
+                <!-- Listas. En móvil, todo lo que va bajo la cámara se desplaza junto. -->
                 <section
-                    class="mt-4 overflow-hidden border-t border-border bg-card lg:mt-0 lg:rounded-2xl lg:border lg:shadow-[var(--shadow-soft)]"
+                    class="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-card lg:overflow-hidden lg:rounded-xl lg:border lg:border-border lg:shadow-[var(--shadow-soft)]"
                 >
                     <div
-                        class="flex border-b border-border"
+                        v-if="isMobile"
+                        class="border-b border-border px-4 py-3"
+                    >
+                        <div class="flex items-baseline justify-between gap-3">
+                            <p class="text-sm text-muted-foreground">
+                                <span
+                                    class="text-2xl font-semibold tracking-tight text-foreground tabular-nums"
+                                    >{{ totales.escaneados }}</span
+                                >
+                                de {{ totales.esperados }} encontrados
+                            </p>
+                            <p
+                                class="text-sm font-medium text-muted-foreground tabular-nums"
+                            >
+                                {{ totales.porcentaje }}%
+                            </p>
+                        </div>
+                        <!-- La barra avanza con transform (scaleX), no con el ancho. -->
+                        <div
+                            class="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"
+                            role="progressbar"
+                            :aria-valuenow="totales.escaneados"
+                            :aria-valuemin="0"
+                            :aria-valuemax="totales.esperados"
+                            aria-label="Avance de la ronda"
+                        >
+                            <div
+                                class="h-full origin-left bg-primary transition-transform duration-(--dur-panel) ease-(--ease-out)"
+                                :style="{ transform: `scaleX(${avance})` }"
+                            />
+                        </div>
+                        <div
+                            class="mt-3 grid grid-cols-4 divide-x divide-border rounded-lg border border-border"
+                        >
+                            <button
+                                v-for="r in resumen"
+                                :key="r.key"
+                                type="button"
+                                class="min-w-0 px-2 py-2 text-left first:rounded-l-lg last:rounded-r-lg hover:bg-accent"
+                                :aria-label="`${r.label}: ${r.value}. Ver lista`"
+                                @click="tab = r.key"
+                            >
+                                <span
+                                    class="flex items-center gap-1 text-[11px] text-muted-foreground"
+                                >
+                                    <span
+                                        class="size-1.5 shrink-0 rounded-full"
+                                        :class="r.dot"
+                                    />
+                                    <span class="truncate">{{ r.label }}</span>
+                                </span>
+                                <span
+                                    class="mt-0.5 block text-base leading-tight font-semibold tabular-nums"
+                                    >{{ r.value }}</span
+                                >
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Última lectura -->
+                    <div
+                        class="flex min-h-14 items-center gap-3 border-b border-border px-3 py-2"
+                    >
+                        <span
+                            class="grid size-9 shrink-0 place-items-center rounded-md bg-muted text-ink-3"
+                            aria-hidden="true"
+                        >
+                            <Package class="size-4" stroke-width="1.75" />
+                        </span>
+                        <div v-if="ultima" class="min-w-0 flex-1">
+                            <p class="truncate text-sm">
+                                <template v-if="ultima.asset">{{
+                                    ultima.asset.name
+                                }}</template>
+                                <span
+                                    v-else
+                                    class="font-mono text-xs text-muted-foreground"
+                                    >{{ ultima.valor_leido }}</span
+                                >
+                            </p>
+                            <p
+                                class="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums"
+                            >
+                                <span
+                                    class="size-1.5 shrink-0 rounded-full"
+                                    :class="
+                                        dots[ultima.resultado.color] ??
+                                        dots.gray
+                                    "
+                                />
+                                <span class="truncate">
+                                    {{ ultima.resultado.label }}
+                                    <template v-if="ultima.asset">
+                                        · {{ ultima.asset.internal_code }}
+                                    </template>
+                                    · {{ formatHora(ultima.created_at, true) }}
+                                </span>
+                            </p>
+                        </div>
+                        <p v-else class="flex-1 text-sm text-muted-foreground">
+                            Apunta a una etiqueta; se guarda sola.
+                        </p>
+                        <span
+                            v-if="ultima"
+                            class="shrink-0 text-[11px] text-ink-3"
+                            >Última lectura</span
+                        >
+                    </div>
+
+                    <!-- Condición (opcional, tras una lectura nueva) -->
+                    <div
+                        v-if="condicionTarget"
+                        class="space-y-2 border-b border-border px-3 py-3"
+                    >
+                        <div class="flex items-center gap-2">
+                            <p
+                                class="min-w-0 flex-1 truncate text-xs text-muted-foreground tabular-nums"
+                            >
+                                Condición de
+                                {{ condicionTarget.asset?.internal_code }}
+                            </p>
+                            <button
+                                type="button"
+                                class="-my-2 h-11 shrink-0 rounded-md px-2 text-xs text-muted-foreground hover:text-foreground"
+                                @click="condicionTarget = null"
+                            >
+                                Omitir
+                            </button>
+                        </div>
+                        <div
+                            class="grid grid-cols-3 gap-2"
+                            role="radiogroup"
+                            aria-label="Condición del activo"
+                        >
+                            <button
+                                v-for="c in condiciones"
+                                :key="c.value"
+                                type="button"
+                                role="radio"
+                                :aria-checked="condicionSel === c.value"
+                                :disabled="savingCondicion"
+                                :class="
+                                    cn(
+                                        'flex h-11 items-center justify-center gap-1.5 rounded-md border text-sm font-medium disabled:opacity-60',
+                                        condicionSel === c.value
+                                            ? 'border-primary bg-primary-soft text-foreground'
+                                            : 'border-border bg-card text-muted-foreground hover:bg-accent',
+                                    )
+                                "
+                                @click="guardarCondicion(c.value)"
+                            >
+                                <span
+                                    class="size-1.5 rounded-full"
+                                    :class="dots[c.color] ?? dots.gray"
+                                />
+                                {{ c.label }}
+                            </button>
+                        </div>
+                        <template v-if="condicionSel === 'danado'">
+                            <Textarea
+                                v-model="condicionComentario"
+                                rows="2"
+                                maxlength="1000"
+                                placeholder="Describe el daño (obligatorio)"
+                                aria-label="Descripción del daño"
+                            />
+                            <Button
+                                class="h-11 w-full"
+                                :disabled="
+                                    savingCondicion ||
+                                    !condicionComentario.trim()
+                                "
+                                @click="guardarCondicion('danado')"
+                            >
+                                <Spinner v-if="savingCondicion" />
+                                Guardar incidencia
+                            </Button>
+                        </template>
+                        <p
+                            v-if="condicionError"
+                            class="text-xs text-destructive"
+                        >
+                            {{ condicionError }}
+                        </p>
+                    </div>
+
+                    <!-- Segmentos -->
+                    <div
+                        class="sticky top-0 z-10 flex [scrollbar-width:none] overflow-x-auto border-b border-border bg-card px-1"
                         role="tablist"
                         aria-label="Activos de la ronda"
                     >
                         <button
-                            v-for="t in [
-                                {
-                                    key: 'pendientes',
-                                    label: 'Pendientes',
-                                    count: totales.pendientes,
-                                },
-                                {
-                                    key: 'registrados',
-                                    label: 'Registrados',
-                                    count: registrados.length,
-                                },
-                                {
-                                    key: 'bitacora',
-                                    label: 'Lecturas',
-                                    count: null,
-                                },
-                            ] as const"
+                            v-for="t in tabs"
                             :key="t.key"
                             type="button"
                             role="tab"
                             :aria-selected="tab === t.key"
                             :class="
                                 cn(
-                                    '-mb-px flex h-12 flex-1 items-center justify-center gap-1.5 border-b-2 text-sm transition-colors',
+                                    '-mb-px flex h-11 shrink-0 items-center gap-1.5 border-b-2 px-2.5 text-sm whitespace-nowrap',
                                     tab === t.key
-                                        ? 'border-p-lemon-ink font-medium text-foreground'
+                                        ? 'border-primary font-medium text-foreground'
                                         : 'border-transparent text-muted-foreground hover:text-foreground',
                                 )
                             "
@@ -1000,161 +1321,192 @@ const condicionTone: Record<string, string> = {
                             {{ t.label }}
                             <span
                                 v-if="t.count !== null"
-                                :class="
-                                    cn(
-                                        'rounded-full px-2 text-xs tabular-nums',
-                                        tab === t.key
-                                            ? 'bg-p-lemon text-p-lemon-ink'
-                                            : 'bg-muted',
-                                    )
-                                "
+                                class="text-xs font-normal text-ink-3 tabular-nums"
                                 >{{ t.count }}</span
                             >
                         </button>
                     </div>
 
-                    <div v-if="tab === 'pendientes'">
-                        <div
-                            v-if="pendientes.length === 0"
-                            class="flex flex-col items-center gap-2 p-8 text-sm text-muted-foreground"
+                    <!-- Pendientes / Faltantes -->
+                    <template
+                        v-if="tab === 'pendientes' || tab === 'faltantes'"
+                    >
+                        <p
+                            v-if="
+                                (tab === 'pendientes' ? porLeer : faltantes)
+                                    .length === 0
+                            "
+                            class="flex flex-col items-center gap-2 px-6 py-10 text-center text-sm text-muted-foreground"
                         >
-                            <IconTile
-                                :icon="PartyPopper"
-                                tone="mint"
-                                size="lg"
-                                class="tile-pop"
+                            <CircleCheck
+                                class="size-5 text-ink-3"
+                                stroke-width="1.75"
                             />
-                            No quedan pendientes
-                        </div>
+                            {{
+                                tab === 'pendientes'
+                                    ? 'No quedan pendientes'
+                                    : 'Nada marcado como no localizado'
+                            }}
+                        </p>
                         <PendientesList
                             v-else
-                            :activos="pendientes"
+                            :activos="
+                                tab === 'pendientes' ? porLeer : faltantes
+                            "
                             :disabled="marcando"
                             @marcar="abrirMarca"
                         />
-                    </div>
+                    </template>
 
-                    <ul
-                        v-else-if="tab === 'registrados'"
-                        class="divide-y divide-border"
+                    <!-- Encontrados / Diferencias -->
+                    <template
+                        v-else-if="
+                            tab === 'encontrados' || tab === 'diferencias'
+                        "
                     >
-                        <li
-                            v-if="registrados.length === 0"
-                            class="p-8 text-center text-sm text-muted-foreground"
+                        <p
+                            v-if="
+                                (tab === 'encontrados'
+                                    ? encontrados
+                                    : diferencias
+                                ).length === 0
+                            "
+                            class="px-6 py-10 text-center text-sm text-muted-foreground"
                         >
-                            Aún no hay registrados
-                        </li>
-                        <li
-                            v-for="a in registrados"
-                            :key="a.id"
-                            class="flex items-center gap-3 px-3 py-2.5"
+                            {{
+                                tab === 'encontrados'
+                                    ? 'Aún no hay encontrados'
+                                    : 'Sin diferencias'
+                            }}
+                        </p>
+                        <TransitionGroup
+                            v-else
+                            :key="tab"
+                            tag="ul"
+                            name="fila"
+                            class="divide-y divide-border"
                         >
-                            <IconTile
-                                :icon="CircleCheck"
-                                tone="mint"
-                                size="sm"
-                            />
-                            <div class="min-w-0 flex-1">
-                                <p class="truncate text-sm">
-                                    <span class="font-mono text-xs">{{
-                                        a.asset?.internal_code
-                                    }}</span>
-                                    · {{ a.asset?.name }}
-                                </p>
-                                <p
-                                    class="truncate text-xs text-muted-foreground"
+                            <li
+                                v-for="a in tab === 'encontrados'
+                                    ? encontrados
+                                    : diferencias"
+                                :key="a.id"
+                                class="flex min-h-14 items-center gap-3 px-3 py-1.5"
+                            >
+                                <span
+                                    class="grid size-9 shrink-0 place-items-center rounded-md bg-muted text-ink-3"
+                                    aria-hidden="true"
                                 >
-                                    {{ formatHora(a.escaneado_en) }} ·
-                                    {{ a.escaneado_por }}
-                                    <span v-if="a.condicion">
-                                        · {{ a.condicion.label }}</span
+                                    <Package
+                                        class="size-4"
+                                        stroke-width="1.75"
+                                    />
+                                </span>
+                                <div class="min-w-0 flex-1">
+                                    <p class="truncate text-sm">
+                                        {{ a.asset?.name }}
+                                    </p>
+                                    <p
+                                        class="truncate text-xs text-muted-foreground tabular-nums"
                                     >
-                                </p>
-                            </div>
-                            <StatusBadge
-                                :label="a.estado.label"
-                                :color="a.estado.color"
-                            />
-                        </li>
-                    </ul>
+                                        {{ a.asset?.internal_code }}
+                                        <template v-if="a.escaneado_en">
+                                            ·
+                                            {{ formatHora(a.escaneado_en) }}
+                                        </template>
+                                        <template v-if="a.condicion">
+                                            · {{ a.condicion.label }}
+                                        </template>
+                                    </p>
+                                    <p
+                                        v-if="tab === 'diferencias'"
+                                        class="truncate text-xs text-ink-3"
+                                    >
+                                        {{ detalleDiferencia(a) }}
+                                    </p>
+                                </div>
+                                <StatusBadge
+                                    :label="a.estado.label"
+                                    :color="a.estado.color"
+                                />
+                            </li>
+                        </TransitionGroup>
+                    </template>
 
-                    <ol v-else class="divide-y divide-border">
-                        <li
+                    <!-- Lecturas -->
+                    <template v-else>
+                        <p
                             v-if="recientes.length === 0"
-                            class="p-8 text-center text-sm text-muted-foreground"
+                            class="px-6 py-10 text-center text-sm text-muted-foreground"
                         >
                             Sin lecturas todavía
-                        </li>
-                        <li
-                            v-for="e in recientes"
-                            :key="e.id"
-                            class="flex items-start gap-3 px-3 py-2.5 text-sm"
-                        >
-                            <span
-                                class="w-16 shrink-0 pt-0.5 font-mono text-xs text-muted-foreground tabular-nums"
-                                >{{ formatHora(e.created_at, true) }}</span
+                        </p>
+                        <ol v-else class="divide-y divide-border">
+                            <li
+                                v-for="e in recientes"
+                                :key="e.id"
+                                class="flex min-h-14 items-center gap-3 px-3 py-1.5"
                             >
-                            <div class="min-w-0 flex-1">
-                                <p
-                                    :class="
-                                        cn(
-                                            'text-xs font-medium',
-                                            resultadoText[e.resultado.color],
-                                        )
-                                    "
-                                >
-                                    {{ e.resultado.label }}
-                                </p>
-                                <p class="truncate">
-                                    <template v-if="e.asset"
-                                        ><span class="font-mono text-xs">{{
-                                            e.asset.internal_code
-                                        }}</span>
-                                        · {{ e.asset.name }}</template
+                                <div class="min-w-0 flex-1">
+                                    <p class="truncate text-sm">
+                                        <template v-if="e.asset">{{
+                                            e.asset.name
+                                        }}</template>
+                                        <span
+                                            v-else
+                                            class="font-mono text-xs text-muted-foreground"
+                                            >{{ e.valor_leido }}</span
+                                        >
+                                    </p>
+                                    <p
+                                        class="truncate text-xs text-muted-foreground tabular-nums"
                                     >
-                                    <span
-                                        v-else
-                                        class="font-mono text-xs text-muted-foreground"
-                                        >{{ e.valor_leido }}</span
-                                    >
-                                </p>
-                                <p class="text-xs text-muted-foreground">
-                                    {{ e.usuario }} ·
-                                    {{
-                                        e.origen === 'manual'
-                                            ? 'manual'
-                                            : 'cámara'
-                                    }}
-                                </p>
-                            </div>
-                        </li>
-                    </ol>
+                                        {{ formatHora(e.created_at, true) }}
+                                        <template v-if="e.asset">
+                                            · {{ e.asset.internal_code }}
+                                        </template>
+                                        · {{ e.usuario }} ·
+                                        {{
+                                            e.origen === 'manual'
+                                                ? 'manual'
+                                                : 'cámara'
+                                        }}
+                                    </p>
+                                </div>
+                                <StatusBadge
+                                    :label="e.resultado.label"
+                                    :color="e.resultado.color"
+                                />
+                            </li>
+                        </ol>
+                    </template>
                 </section>
             </div>
-        </div>
 
-        <!-- Acciones -->
-        <footer
-            class="flex shrink-0 gap-2 border-t border-border bg-card px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:mt-5 lg:rounded-2xl lg:border lg:pb-2 lg:shadow-[var(--shadow-soft)]"
-        >
-            <Button
-                variant="outline"
-                class="h-12 flex-1 rounded-xl"
-                @click="searchOpen = true"
+            <!-- Acciones (móvil) -->
+            <footer
+                v-if="isMobile"
+                class="flex shrink-0 gap-2 border-t border-border bg-card px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
             >
-                <Keyboard />
-                Por código
-            </Button>
-            <Button class="h-12 flex-1 rounded-xl" @click="terminarOpen = true">
-                <Flag />
-                Terminar ronda
-            </Button>
-        </footer>
-    </div>
+                <Button
+                    variant="outline"
+                    class="h-11 flex-1"
+                    @click="searchOpen = true"
+                >
+                    <Keyboard stroke-width="1.75" />
+                    Por código
+                </Button>
+                <Button class="h-11 flex-1" @click="terminarOpen = true">
+                    <Flag stroke-width="1.75" />
+                    Terminar ronda
+                </Button>
+            </footer>
+        </div>
+    </Teleport>
 
     <!-- Búsqueda manual -->
     <Sheet v-model:open="searchOpen">
-        <SheetContent side="bottom" class="max-h-[85dvh] gap-0 rounded-t-3xl">
+        <SheetContent side="bottom" class="max-h-[85dvh] gap-0">
             <SheetHeader>
                 <SheetTitle>Registrar por código</SheetTitle>
                 <SheetDescription>
@@ -1162,46 +1514,46 @@ const condicionTone: Record<string, string> = {
                 </SheetDescription>
             </SheetHeader>
             <form
-                class="space-y-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+                class="space-y-2 px-4 pb-4"
                 @submit.prevent="registrarManual(searchText)"
             >
                 <div class="flex gap-2">
                     <Input
                         v-model="searchText"
-                        class="h-12 text-base"
-                        placeholder="Ejemplo: CML-LAP-0012"
+                        class="h-11 text-base"
+                        placeholder="CML-LAP-0012"
                         autocomplete="off"
                         autocapitalize="characters"
+                        spellcheck="false"
                         enterkeyhint="go"
                         aria-label="Código del activo"
                     />
                     <Button
                         type="submit"
-                        class="h-12"
+                        class="h-11"
                         :disabled="!searchText.trim()"
                         >Registrar</Button
                     >
                 </div>
                 <ul
                     v-if="sugerencias.length > 0"
-                    class="max-h-72 divide-y divide-border overflow-y-auto rounded-2xl border border-border"
+                    class="max-h-72 divide-y divide-border overflow-y-auto rounded-lg border border-border"
                 >
                     <li v-for="s in sugerencias" :key="s.id">
                         <button
                             type="button"
-                            class="flex min-h-12 w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-p-lemon/50"
+                            class="flex min-h-12 w-full items-center gap-3 px-3 py-2 text-left hover:bg-accent"
                             @click="registrarManual(s.asset!.public_id)"
                         >
                             <div class="min-w-0 flex-1">
-                                <p class="font-mono text-xs">
-                                    {{ s.asset?.internal_code }}
-                                </p>
                                 <p class="truncate text-sm">
                                     {{ s.asset?.name }}
-                                    <span class="text-muted-foreground"
-                                        >·
-                                        {{ s.asset?.area ?? 'Sin área' }}</span
-                                    >
+                                </p>
+                                <p
+                                    class="truncate text-xs text-muted-foreground tabular-nums"
+                                >
+                                    {{ s.asset?.internal_code }} ·
+                                    {{ s.asset?.area ?? 'Sin área' }}
                                 </p>
                             </div>
                             <StatusBadge
@@ -1289,29 +1641,34 @@ const condicionTone: Record<string, string> = {
                     Ya no se podrán registrar lecturas en {{ ronda.folio }}.
                 </AlertDialogDescription>
             </AlertDialogHeader>
-            <dl class="grid grid-cols-2 gap-2 text-sm">
-                <div class="rounded-xl bg-p-mint p-3">
-                    <dt class="text-xs text-muted-foreground">Localizados</dt>
-                    <dd class="text-lg font-semibold tabular-nums">
-                        {{ totales.escaneados }} / {{ totales.esperados }}
+            <dl
+                class="grid grid-cols-3 divide-x divide-border rounded-lg border border-border text-sm"
+            >
+                <div class="px-3 py-2.5">
+                    <dt class="text-xs text-muted-foreground">Encontrados</dt>
+                    <dd class="mt-0.5 text-lg font-semibold tabular-nums">
+                        {{ totales.escaneados
+                        }}<span class="text-sm font-normal text-ink-3">
+                            / {{ totales.esperados }}</span
+                        >
                     </dd>
                 </div>
-                <div class="rounded-xl bg-p-sky p-3">
+                <div class="px-3 py-2.5">
                     <dt class="text-xs text-muted-foreground">Fuera de ruta</dt>
-                    <dd class="text-lg font-semibold tabular-nums">
+                    <dd class="mt-0.5 text-lg font-semibold tabular-nums">
                         {{ totales.fuera_de_ruta }}
                     </dd>
                 </div>
-                <div class="col-span-2 rounded-xl bg-p-rose/60 p-3">
+                <div class="px-3 py-2.5">
                     <dt class="text-xs text-muted-foreground">
-                        Quedarán como no localizados
+                        No localizados
                     </dt>
                     <dd
                         :class="
                             cn(
-                                'text-lg font-semibold tabular-nums',
+                                'mt-0.5 text-lg font-semibold tabular-nums',
                                 totales.pendientes + totales.no_localizados >
-                                    0 && 'text-p-rose-ink',
+                                    0 && 'text-destructive',
                             )
                         "
                     >
@@ -1319,13 +1676,25 @@ const condicionTone: Record<string, string> = {
                     </dd>
                 </div>
             </dl>
+            <p
+                v-if="totales.pendientes > 0"
+                class="text-sm text-muted-foreground"
+            >
+                Los pendientes ({{ totales.pendientes }}) quedarán como no
+                localizados.
+            </p>
+            <p v-if="queue.length > 0" class="text-sm text-warning">
+                Hay {{ queue.length }}
+                {{ queue.length === 1 ? 'lectura' : 'lecturas' }} por enviar.
+                Espera a tener conexión para terminar.
+            </p>
             <AlertDialogFooter>
                 <AlertDialogCancel class="h-11" :disabled="terminando"
                     >Seguir escaneando</AlertDialogCancel
                 >
                 <AlertDialogAction
                     class="h-11"
-                    :disabled="terminando"
+                    :disabled="terminando || queue.length > 0"
                     @click.prevent="terminar"
                 >
                     <Spinner v-if="terminando" />
@@ -1335,3 +1704,38 @@ const condicionTone: Record<string, string> = {
         </AlertDialogContent>
     </AlertDialog>
 </template>
+
+<style scoped>
+/* Aviso de lectura: entra desde abajo; el anterior se desvanece en su sitio. */
+.aviso-enter-active {
+    transition:
+        transform var(--dur-panel) var(--ease-spring),
+        opacity var(--dur-control) var(--ease-out);
+}
+.aviso-leave-active {
+    position: absolute;
+    inset: auto 0 0 0;
+    transition: opacity var(--dur-micro) var(--ease-out);
+}
+.aviso-enter-from {
+    transform: translateY(12px);
+    opacity: 0;
+}
+.aviso-leave-to {
+    opacity: 0;
+}
+
+/* Filas que entran o cambian de lugar al registrar. */
+.fila-enter-active {
+    transition:
+        transform var(--dur-panel) var(--ease-out),
+        opacity var(--dur-panel) var(--ease-out);
+}
+.fila-move {
+    transition: transform var(--dur-panel) var(--ease-out);
+}
+.fila-enter-from {
+    transform: translateY(-6px);
+    opacity: 0;
+}
+</style>

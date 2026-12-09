@@ -60,7 +60,7 @@ const RING = 2 * Math.PI * 15;
     <Transition name="tray">
         <section
             v-if="items.length"
-            class="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] z-40 mx-auto max-w-lg overflow-hidden rounded-[20px] border border-border bg-card shadow-[0_18px_50px_-12px_rgb(15_27_51/0.35)] md:right-6 md:bottom-6 md:left-auto md:mx-0 md:w-[26rem]"
+            class="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] z-40 mx-auto max-w-lg overflow-hidden rounded-lg border border-border bg-card shadow-[0_18px_50px_-12px_rgb(15_27_51/0.35)] md:right-6 md:bottom-6 md:left-auto md:mx-0 md:w-[26rem]"
             aria-label="Fotos por subir"
         >
             <div class="h-1 bg-muted" aria-hidden="true">

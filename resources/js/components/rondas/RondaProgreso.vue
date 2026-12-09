@@ -11,16 +11,17 @@ const props = withDefaults(
 );
 
 const total = computed(() => Math.max(1, props.totales.esperados));
-const pctOk = computed(() => (props.totales.escaneados / total.value) * 100);
-const pctMissing = computed(
-    () => (props.totales.no_localizados / total.value) * 100,
+const ok = computed(() => Math.min(1, props.totales.escaneados / total.value));
+const missing = computed(() =>
+    Math.min(1 - ok.value, props.totales.no_localizados / total.value),
 );
 </script>
 
 <template>
     <div class="flex min-w-0 items-center gap-2">
+        <!-- Las barras se mueven con transform (scaleX), no con el ancho. -->
         <div
-            class="relative h-2 flex-1 overflow-hidden rounded-full bg-p-slate"
+            class="relative h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
             role="progressbar"
             :aria-valuenow="totales.escaneados"
             :aria-valuemin="0"
@@ -28,12 +29,14 @@ const pctMissing = computed(
             :aria-label="`${totales.escaneados} de ${totales.esperados} activos localizados`"
         >
             <div
-                class="absolute inset-y-0 left-0 rounded-full bg-p-mint-ink transition-[width] duration-300 motion-reduce:transition-none"
-                :style="{ width: `${pctOk}%` }"
+                class="absolute inset-0 origin-left bg-primary transition-transform duration-(--dur-panel) ease-(--ease-out)"
+                :style="{ transform: `scaleX(${ok})` }"
             />
             <div
-                class="absolute inset-y-0 bg-p-rose-ink/70 transition-[width] duration-300 motion-reduce:transition-none"
-                :style="{ left: `${pctOk}%`, width: `${pctMissing}%` }"
+                class="absolute inset-0 origin-left bg-destructive/70 transition-transform duration-(--dur-panel) ease-(--ease-out)"
+                :style="{
+                    transform: `translateX(${ok * 100}%) scaleX(${missing})`,
+                }"
             />
         </div>
         <span

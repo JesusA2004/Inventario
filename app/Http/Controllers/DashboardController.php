@@ -10,6 +10,7 @@ use App\Http\Resources\AssetMovementResource;
 use App\Models\Asset;
 use App\Models\AssetMovement;
 use App\Models\Loan;
+use App\Models\Mantenimiento;
 use App\Models\Part;
 use App\Models\Ronda;
 use App\Models\User;
@@ -46,6 +47,14 @@ class DashboardController extends Controller
                 'assets' => (clone $inventory)->count(),
                 'unassigned' => (clone $inventory)->whereNull('current_responsible_id')->count(),
                 'inReview' => (clone $inventory)->where('status', AssetStatus::EnRevision)->count(),
+                'maintenanceOpen' => $user->can('ver-mantenimientos')
+                    ? Mantenimiento::query()
+                        ->abiertos()
+                        ->when($companyId || $branchId, fn ($query) => $query->whereHas('asset', fn ($asset) => $asset
+                            ->when($companyId, fn ($inner) => $inner->where('company_id', $companyId))
+                            ->when($branchId, fn ($inner) => $inner->where('branch_id', $branchId))))
+                        ->count()
+                    : null,
                 'pendingRondas' => $canSeeRondas
                     ? Ronda::query()->visiblesPara($user)->abiertas()->count()
                     : null,

@@ -64,7 +64,6 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { statusColorClass } from '@/lib/statusColors';
-import type { Tone } from '@/lib/tones';
 import { cn } from '@/lib/utils';
 import type {
     EnumValue,
@@ -203,10 +202,10 @@ const resultadoIcon: Record<string, LucideIcon> = {
 };
 
 const toneText: Record<string, string> = {
-    green: 'text-p-mint-ink',
-    blue: 'text-p-sky-ink',
-    red: 'text-p-rose-ink',
-    amber: 'text-p-lemon-ink',
+    green: 'text-success',
+    blue: 'text-primary',
+    red: 'text-destructive',
+    amber: 'text-warning',
     slate: 'text-muted-foreground',
     gray: 'text-muted-foreground',
 };
@@ -235,13 +234,12 @@ const escaneosPorDia = computed(() => {
 });
 
 const datos = computed<
-    Array<{ label: string; value: string; icon: LucideIcon; tone: Tone }>
+    Array<{ label: string; value: string; icon: LucideIcon }>
 >(() => [
     {
         label: 'Responsable',
         value: props.ronda.responsable?.name ?? '—',
         icon: UserRound,
-        tone: 'peach',
     },
     {
         label: 'Programada',
@@ -252,7 +250,6 @@ const datos = computed<
             .filter(Boolean)
             .join(' '),
         icon: CalendarClock,
-        tone: 'sky',
     },
     {
         label: 'Límite',
@@ -260,13 +257,11 @@ const datos = computed<
             ? formatFecha(props.ronda.fecha_limite)
             : 'Mismo día',
         icon: CalendarCheck,
-        tone: 'lemon',
     },
     {
         label: 'Inicio',
         value: formatFechaHora(props.ronda.iniciada_en),
         icon: Play,
-        tone: 'mint',
     },
     {
         label: props.ronda.cancelada_en ? 'Cancelación' : 'Cierre',
@@ -274,13 +269,11 @@ const datos = computed<
             props.ronda.completada_en ?? props.ronda.cancelada_en,
         ),
         icon: props.ronda.cancelada_en ? Ban : Flag,
-        tone: props.ronda.cancelada_en ? 'rose' : 'aqua',
     },
     {
         label: 'Duración',
         value: formatDuracion(props.ronda.duracion_min),
         icon: Timer,
-        tone: 'lilac',
     },
 ]);
 
@@ -299,7 +292,7 @@ const lectoresUnicos = computed(
                     <template v-if="permisos.ejecutar">
                         <Button
                             v-if="!ronda.iniciada_en"
-                            class="h-11 flex-1 rounded-xl px-5 sm:flex-none"
+                            class="h-11 flex-1 px-5 sm:flex-none"
                             @click="iniciar"
                         >
                             <Play />
@@ -308,7 +301,7 @@ const lectoresUnicos = computed(
                         <Button
                             v-else
                             as-child
-                            class="h-11 flex-1 rounded-xl px-5 sm:flex-none"
+                            class="h-11 flex-1 px-5 sm:flex-none"
                         >
                             <Link :href="`/rondas/${ronda.id}/ejecutar`">
                                 <ScanLine />
@@ -317,7 +310,7 @@ const lectoresUnicos = computed(
                         </Button>
                         <Button
                             variant="outline"
-                            class="h-11 rounded-xl"
+                            class="h-11"
                             @click="completarOpen = true"
                         >
                             <Flag />
@@ -328,16 +321,13 @@ const lectoresUnicos = computed(
                         <DropdownMenuTrigger as-child>
                             <Button
                                 variant="outline"
-                                class="size-11 shrink-0 rounded-xl"
+                                class="size-11 shrink-0"
                                 aria-label="Más acciones"
                             >
                                 <Ellipsis />
                             </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                            align="end"
-                            class="w-56 rounded-2xl p-1.5"
-                        >
+                        <DropdownMenuContent align="end" class="w-56">
                             <DropdownMenuItem as-child>
                                 <a
                                     :href="`/rondas/${ronda.id}/pdf`"
@@ -366,12 +356,8 @@ const lectoresUnicos = computed(
 
         <!-- Resumen: avance + datos -->
         <section
-            class="relative overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-6"
+            class="relative overflow-hidden rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-6"
         >
-            <span
-                aria-hidden="true"
-                class="pointer-events-none absolute -top-16 -left-16 size-48 rounded-full bg-p-lemon opacity-70 blur-3xl"
-            />
             <div
                 class="relative flex flex-col items-center gap-6 sm:flex-row sm:items-start"
             >
@@ -383,7 +369,7 @@ const lectoresUnicos = computed(
                 <div class="flex w-full min-w-0 flex-1 flex-col gap-4">
                     <div class="flex flex-wrap items-center gap-2 text-sm">
                         <span
-                            class="rounded-full bg-muted px-2.5 py-0.5 font-mono text-xs"
+                            class="rounded-md bg-muted px-2 py-0.5 text-xs font-medium tabular-nums"
                             >{{ ronda.folio }}</span
                         >
                         <StatusBadge
@@ -401,7 +387,7 @@ const lectoresUnicos = computed(
                                     ? 'Completada fuera de plazo'
                                     : 'Fuera de plazo'
                             "
-                            color="orange"
+                            color="amber"
                         />
                         <span
                             class="inline-flex min-w-0 items-center gap-1 text-muted-foreground"
@@ -423,7 +409,7 @@ const lectoresUnicos = computed(
                             :key="d.label"
                             class="flex min-w-0 items-center gap-2.5"
                         >
-                            <IconTile :icon="d.icon" :tone="d.tone" size="sm" />
+                            <IconTile :icon="d.icon" size="sm" />
                             <div class="min-w-0">
                                 <dt
                                     class="truncate text-xs text-muted-foreground"
@@ -447,14 +433,12 @@ const lectoresUnicos = computed(
                 title="Esperados"
                 :value="ronda.totales.esperados"
                 :icon="Boxes"
-                tone="sky"
             />
             <StatCard
                 title="Localizados"
                 :value="ronda.totales.escaneados"
                 :hint="`${ronda.totales.porcentaje}%`"
                 :icon="CircleCheck"
-                tone="mint"
             />
             <StatCard
                 :title="abierta ? 'Pendientes' : 'No localizados'"
@@ -474,13 +458,12 @@ const lectoresUnicos = computed(
                 title="Fuera de ruta"
                 :value="ronda.totales.fuera_de_ruta"
                 :icon="MapPinned"
-                tone="lilac"
             />
             <StatCard
                 title="Incidencias"
                 :value="incidencias"
                 :icon="TriangleAlert"
-                :tone="incidencias > 0 ? 'peach' : 'slate'"
+                :tone="incidencias > 0 ? 'lemon' : 'slate'"
                 class="col-span-2 sm:col-span-1"
             />
         </div>
@@ -497,9 +480,9 @@ const lectoresUnicos = computed(
         >
             <div
                 v-if="ronda.motivo_cancelacion"
-                class="flex gap-3 rounded-2xl border border-border bg-card p-4 text-sm"
+                class="flex gap-3 rounded-xl border border-border bg-card p-4 text-sm"
             >
-                <IconTile :icon="Ban" tone="rose" size="sm" />
+                <IconTile :icon="Ban" size="sm" />
                 <div class="min-w-0">
                     <p class="text-xs text-muted-foreground">Motivo</p>
                     <p>{{ ronda.motivo_cancelacion }}</p>
@@ -507,9 +490,9 @@ const lectoresUnicos = computed(
             </div>
             <div
                 v-if="ronda.notas"
-                class="flex gap-3 rounded-2xl border border-border bg-card p-4 text-sm sm:col-span-2"
+                class="flex gap-3 rounded-xl border border-border bg-card p-4 text-sm sm:col-span-2"
             >
-                <IconTile :icon="NotebookPen" tone="peach" size="sm" />
+                <IconTile :icon="NotebookPen" size="sm" />
                 <div class="min-w-0">
                     <p class="text-xs text-muted-foreground">Instrucciones</p>
                     <p class="whitespace-pre-line">{{ ronda.notas }}</p>
@@ -517,9 +500,9 @@ const lectoresUnicos = computed(
             </div>
             <div
                 v-if="ronda.alcance_tipos.length"
-                class="flex gap-3 rounded-2xl border border-border bg-card p-4 text-sm"
+                class="flex gap-3 rounded-xl border border-border bg-card p-4 text-sm"
             >
-                <IconTile :icon="Shapes" tone="lilac" size="sm" />
+                <IconTile :icon="Shapes" size="sm" />
                 <div class="min-w-0">
                     <p class="text-xs text-muted-foreground">Tipos</p>
                     <p>{{ ronda.alcance_tipos.join(', ') }}</p>
@@ -527,9 +510,9 @@ const lectoresUnicos = computed(
             </div>
             <div
                 v-if="ronda.recurrencia.value !== 'ninguna'"
-                class="flex gap-3 rounded-2xl border border-border bg-card p-4 text-sm"
+                class="flex gap-3 rounded-xl border border-border bg-card p-4 text-sm"
             >
-                <IconTile :icon="Repeat" tone="aqua" size="sm" />
+                <IconTile :icon="Repeat" size="sm" />
                 <div class="min-w-0">
                     <p class="text-xs text-muted-foreground">Repetición</p>
                     <p>{{ ronda.recurrencia.label }}</p>
@@ -542,13 +525,13 @@ const lectoresUnicos = computed(
         >
             <!-- Activos -->
             <section
-                class="min-w-0 overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
+                class="min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]"
             >
                 <header
                     class="flex flex-wrap items-center gap-1.5 border-b border-border px-4 py-3"
                 >
                     <h2 class="mr-2 flex items-center gap-2 font-semibold">
-                        <IconTile :icon="Boxes" tone="sky" size="sm" />
+                        <IconTile :icon="Boxes" size="sm" />
                         Activos
                     </h2>
                     <button
@@ -558,9 +541,9 @@ const lectoresUnicos = computed(
                         :aria-pressed="filtro === f.key"
                         :class="
                             cn(
-                                'inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs transition-colors',
+                                'inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-xs',
                                 filtro === f.key
-                                    ? 'bg-p-lemon font-medium text-p-lemon-ink'
+                                    ? 'bg-accent font-medium text-foreground ring-1 ring-border ring-inset'
                                     : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                             )
                         "
@@ -677,7 +660,7 @@ const lectoresUnicos = computed(
                                 <tr
                                     v-for="a in activosFiltrados"
                                     :key="a.id"
-                                    class="align-top transition-colors hover:bg-p-lemon/40"
+                                    class="align-top hover:bg-accent"
                                 >
                                     <td class="max-w-80 px-3 py-2">
                                         <Link
@@ -786,13 +769,13 @@ const lectoresUnicos = computed(
 
             <!-- Bitácora -->
             <section
-                class="min-w-0 overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
+                class="min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]"
                 aria-labelledby="bitacora"
             >
                 <header
                     class="flex items-center gap-2.5 border-b border-border px-4 py-3"
                 >
-                    <IconTile :icon="History" tone="lilac" size="sm" />
+                    <IconTile :icon="History" size="sm" />
                     <div class="min-w-0">
                         <h2 id="bitacora" class="font-semibold">Lecturas</h2>
                         <p class="truncate text-xs text-muted-foreground">
@@ -813,16 +796,12 @@ const lectoresUnicos = computed(
                     </div>
                 </header>
                 <div v-if="escaneos.length === 0" class="p-4">
-                    <EmptyState
-                        :icon="History"
-                        tone="lilac"
-                        title="Sin lecturas todavía"
-                    />
+                    <EmptyState :icon="History" title="Sin lecturas todavía" />
                 </div>
                 <div v-else class="max-h-[44rem] overflow-y-auto">
                     <div v-for="g in escaneosPorDia" :key="g.dia">
                         <p
-                            class="sticky top-0 z-10 border-b border-border bg-muted/80 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur first-letter:uppercase"
+                            class="sticky top-0 z-10 border-b border-border bg-muted px-3 py-1 text-xs font-medium text-muted-foreground first-letter:uppercase"
                         >
                             {{ g.dia }}
                         </p>
@@ -917,12 +896,12 @@ const lectoresUnicos = computed(
         <!-- Serie -->
         <section
             v-if="serie.length > 1"
-            class="rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
+            class="rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]"
         >
             <h2
                 class="flex items-center gap-2.5 border-b border-border px-4 py-3 font-semibold"
             >
-                <IconTile :icon="Repeat" tone="aqua" size="sm" />
+                <IconTile :icon="Repeat" size="sm" />
                 Serie
                 <span class="text-sm font-normal text-muted-foreground">{{
                     ronda.recurrencia.label.toLowerCase()
@@ -935,9 +914,9 @@ const lectoresUnicos = computed(
                         :aria-current="s.id === ronda.id ? 'page' : undefined"
                         :class="
                             cn(
-                                'lift inline-flex min-h-11 items-center gap-2 rounded-xl border bg-background px-3 py-1.5 text-xs',
+                                'lift inline-flex min-h-11 items-center gap-2 rounded-lg border bg-card px-3 py-1.5 text-xs',
                                 s.id === ronda.id
-                                    ? 'border-primary bg-p-lemon/50'
+                                    ? 'border-primary bg-primary-soft'
                                     : 'border-border',
                             )
                         "

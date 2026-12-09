@@ -64,10 +64,10 @@ const emit = defineEmits<{
 
         <div
             v-else
-            class="flex flex-col items-center gap-4 rounded-[20px] border border-dashed border-border px-6 py-12 text-center"
+            class="flex flex-col items-center gap-4 rounded-lg border border-dashed border-border px-6 py-12 text-center"
         >
             <span
-                class="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary"
+                class="flex size-14 items-center justify-center rounded-xl bg-primary-soft text-primary"
             >
                 <Camera class="size-6" />
             </span>

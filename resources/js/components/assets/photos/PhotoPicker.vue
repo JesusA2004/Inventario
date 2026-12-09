@@ -82,7 +82,7 @@ function removeAt(index: number) {
             <li class="shrink-0">
                 <button
                     type="button"
-                    class="flex size-20 flex-col items-center justify-center gap-1 rounded-2xl bg-primary text-primary-foreground transition-transform focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none active:scale-95 disabled:opacity-50"
+                    class="flex size-20 flex-col items-center justify-center gap-1 rounded-xl bg-primary text-primary-foreground transition-transform focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none active:scale-95 disabled:opacity-50"
                     :disabled="remaining <= 0"
                     @click="inputs?.openCamera()"
                 >
@@ -100,7 +100,7 @@ function removeAt(index: number) {
                 <img
                     :src="previewOf(file)"
                     :alt="`Foto ${i + 1}`"
-                    class="size-20 rounded-2xl object-cover"
+                    class="size-20 rounded-xl object-cover"
                 />
                 <button
                     type="button"
@@ -114,7 +114,7 @@ function removeAt(index: number) {
             <li
                 v-for="n in preparing"
                 :key="`prep-${n}`"
-                class="flex size-20 shrink-0 items-center justify-center rounded-2xl bg-muted text-muted-foreground"
+                class="flex size-20 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground"
             >
                 <Spinner />
             </li>

@@ -118,7 +118,7 @@ function submit(createAnother: boolean) {
 <template>
     <Head title="Nuevo activo" />
 
-    <div class="flex w-full flex-col gap-5 pb-20 md:pb-0">
+    <div class="flex w-full flex-col gap-4 pb-16 md:gap-5 md:pb-0">
         <PageHeader title="Nuevo activo" />
 
         <AssetForm
@@ -129,12 +129,12 @@ function submit(createAnother: boolean) {
         />
 
         <div
-            class="fixed inset-x-3 bottom-[calc(88px+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 rounded-2xl border border-border bg-card/95 p-2 shadow-[0_12px_40px_-12px_rgb(15_27_51/0.3)] backdrop-blur md:static md:inset-auto md:justify-end md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none"
+            class="context-bar flex items-center gap-2 md:static md:z-auto md:justify-end md:border-0 md:bg-transparent md:p-0"
         >
             <Button
                 type="button"
-                variant="ghost"
-                class="h-11 rounded-xl px-4"
+                variant="outline"
+                class="h-11 px-4 text-[15px] md:h-9 md:text-sm"
                 :disabled="form.processing"
                 @click="submit(true)"
             >
@@ -142,7 +142,7 @@ function submit(createAnother: boolean) {
             </Button>
             <Button
                 type="button"
-                class="h-11 flex-1 rounded-xl text-[15px] sm:ml-auto sm:flex-none sm:px-8"
+                class="h-11 flex-1 text-[15px] md:h-9 md:flex-none md:px-6 md:text-sm"
                 :disabled="form.processing"
                 @click="submit(false)"
             >

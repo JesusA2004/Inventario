@@ -113,23 +113,20 @@ function dotClass(color: string): string {
 
 <template>
     <section
-        class="overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
+        class="overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]"
     >
         <header
             class="flex items-center justify-between gap-2 border-b border-border px-4 py-3"
         >
             <h2 class="text-lg font-semibold">{{ title }}</h2>
             <div class="flex items-center gap-1">
-                <Button
-                    variant="outline"
-                    class="h-10 rounded-xl"
-                    @click="goToday"
+                <Button variant="outline" class="h-10" @click="goToday"
                     >Hoy</Button
                 >
                 <Button
                     variant="ghost"
                     size="icon"
-                    class="size-10 rounded-xl"
+                    class="size-10"
                     aria-label="Mes anterior"
                     @click="shift(-1)"
                 >
@@ -138,7 +135,7 @@ function dotClass(color: string): string {
                 <Button
                     variant="ghost"
                     size="icon"
-                    class="size-10 rounded-xl"
+                    class="size-10"
                     aria-label="Mes siguiente"
                     @click="shift(1)"
                 >
@@ -162,7 +159,7 @@ function dotClass(color: string): string {
                     :key="d.iso"
                     :class="
                         cn(
-                            'min-h-28 border-border p-1.5 transition-colors hover:bg-p-lemon/30 2xl:min-h-32',
+                            'min-h-28 border-border p-1.5 hover:bg-accent/60 2xl:min-h-32',
                             index % 7 !== 6 && 'border-r',
                             index < days.length - 7 && 'border-b',
                             !d.inMonth && 'bg-muted/40',
@@ -175,7 +172,7 @@ function dotClass(color: string): string {
                                 cn(
                                     'inline-flex size-6 items-center justify-center rounded-full text-xs tabular-nums',
                                     d.isToday
-                                        ? 'bg-p-lemon font-semibold text-p-lemon-ink ring-2 ring-p-lemon-ink/40'
+                                        ? 'bg-primary font-semibold text-primary-foreground'
                                         : d.inMonth
                                           ? 'text-foreground'
                                           : 'text-muted-foreground',
@@ -242,7 +239,7 @@ function dotClass(color: string): string {
                         cn(
                             'bg-muted/50 px-3 py-1.5 text-xs font-medium capitalize',
                             d.isToday
-                                ? 'text-p-lemon-ink'
+                                ? 'text-primary'
                                 : 'text-muted-foreground',
                         )
                     "
@@ -254,7 +251,7 @@ function dotClass(color: string): string {
                     v-for="r in d.rondas"
                     :key="r.id"
                     :href="`/rondas/${r.id}`"
-                    class="flex min-h-14 items-center justify-between gap-3 px-3 py-2.5 transition-colors hover:bg-p-lemon/40"
+                    class="flex min-h-14 items-center justify-between gap-3 px-3 py-2.5 hover:bg-accent"
                 >
                     <div class="min-w-0">
                         <p class="truncate text-sm font-medium">

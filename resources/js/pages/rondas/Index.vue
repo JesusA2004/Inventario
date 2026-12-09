@@ -9,7 +9,6 @@ import {
     Route as RouteIcon,
     ScanLine,
     Search,
-    Sun,
     TriangleAlert,
     UserRound,
     X,
@@ -184,7 +183,7 @@ function programacion(r: RondaResumen): string {
             :count="rondas.total"
         >
             <template v-if="puedeGestionar" #actions>
-                <Button as-child class="h-11 rounded-xl px-5">
+                <Button as-child class="h-11 px-5">
                     <Link href="/rondas/crear">
                         <Plus />
                         Programar ronda
@@ -201,9 +200,8 @@ function programacion(r: RondaResumen): string {
         >
             <h2
                 id="mis-rondas"
-                class="flex items-center gap-2 text-lg font-semibold"
+                class="text-sm font-medium text-muted-foreground"
             >
-                <IconTile :icon="Sun" tone="lemon" size="sm" />
                 Mis rondas de hoy
             </h2>
             <ul
@@ -212,10 +210,10 @@ function programacion(r: RondaResumen): string {
                 <li
                     v-for="r in misRondasHoy"
                     :key="r.id"
-                    class="lift flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
+                    class="lift flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
                 >
                     <div class="flex items-start gap-3">
-                        <IconTile :icon="RouteIcon" tone="lemon" />
+                        <IconTile :icon="RouteIcon" />
                         <div class="min-w-0 flex-1">
                             <Link
                                 :href="`/rondas/${r.id}`"
@@ -248,7 +246,7 @@ function programacion(r: RondaResumen): string {
                         </span>
                         <RondaProgreso :totales="r.totales" class="flex-1" />
                     </div>
-                    <Button as-child class="h-11 w-full rounded-xl">
+                    <Button as-child class="h-11 w-full">
                         <Link :href="`/rondas/${r.id}/ejecutar`">
                             <ScanLine />
                             {{ actionLabel(r) }}
@@ -260,10 +258,10 @@ function programacion(r: RondaResumen): string {
 
         <!-- Vista y filtros -->
         <div
-            class="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3 shadow-[var(--shadow-soft)] lg:flex-row lg:flex-wrap lg:items-center"
+            class="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 shadow-[var(--shadow-soft)] lg:flex-row lg:flex-wrap lg:items-center"
         >
             <div
-                class="inline-flex shrink-0 self-start rounded-xl bg-muted/60 p-1"
+                class="inline-flex shrink-0 self-start rounded-lg bg-muted p-0.5"
                 role="tablist"
                 aria-label="Vista"
             >
@@ -273,9 +271,9 @@ function programacion(r: RondaResumen): string {
                     :aria-selected="vista === 'lista'"
                     :class="
                         cn(
-                            'inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm transition-colors',
+                            'inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-sm',
                             vista === 'lista'
-                                ? 'bg-background font-medium shadow-xs'
+                                ? 'bg-card font-medium text-foreground shadow-[var(--shadow-soft)]'
                                 : 'text-muted-foreground hover:text-foreground',
                         )
                     "
@@ -289,9 +287,9 @@ function programacion(r: RondaResumen): string {
                     :aria-selected="vista === 'calendario'"
                     :class="
                         cn(
-                            'inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm transition-colors',
+                            'inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-sm',
                             vista === 'calendario'
-                                ? 'bg-background font-medium shadow-xs'
+                                ? 'bg-card font-medium text-foreground shadow-[var(--shadow-soft)]'
                                 : 'text-muted-foreground hover:text-foreground',
                         )
                     "
@@ -399,7 +397,7 @@ function programacion(r: RondaResumen): string {
                 "
             >
                 <template v-if="puedeGestionar && !hasFilters" #action>
-                    <Button as-child class="h-11 rounded-xl">
+                    <Button as-child class="h-11">
                         <Link href="/rondas/crear">
                             <Plus />
                             Programar ronda
@@ -409,30 +407,27 @@ function programacion(r: RondaResumen): string {
             </EmptyState>
 
             <template v-else>
-                <!-- Celular y tableta: tarjetas -->
-                <ul class="grid gap-3 sm:grid-cols-2 lg:hidden">
+                <!-- Celular y tableta: lista enriquecida -->
+                <ul
+                    class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)] lg:hidden"
+                >
                     <li v-for="r in rondas.data" :key="r.id">
                         <Link
                             :href="`/rondas/${r.id}`"
-                            class="lift flex h-full flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            class="flex flex-col gap-2 px-4 py-3 outline-none focus-visible:bg-accent active:bg-accent"
                         >
                             <div class="flex items-start gap-3">
-                                <IconTile
-                                    :icon="RouteIcon"
-                                    tone="lemon"
-                                    size="sm"
-                                />
                                 <div class="min-w-0 flex-1">
-                                    <p class="truncate font-medium">
+                                    <p class="truncate text-sm font-medium">
                                         {{ r.nombre }}
                                     </p>
                                     <p
-                                        class="truncate text-xs text-muted-foreground"
+                                        class="truncate text-xs text-muted-foreground tabular-nums"
                                     >
-                                        <span class="font-mono">{{
-                                            r.folio
-                                        }}</span>
-                                        · {{ r.branch }}
+                                        {{ r.folio }} · {{ r.branch
+                                        }}<template v-if="r.department">
+                                            · {{ r.department }}</template
+                                        >
                                     </p>
                                 </div>
                                 <StatusBadge
@@ -440,44 +435,53 @@ function programacion(r: RondaResumen): string {
                                     :color="r.estado.color"
                                 />
                             </div>
+                            <RondaProgreso :totales="r.totales" />
                             <div
-                                class="flex items-center justify-between gap-2 text-xs text-muted-foreground"
+                                class="flex items-center gap-3 text-xs text-muted-foreground"
                             >
                                 <span
-                                    class="inline-flex items-center gap-1 tabular-nums"
+                                    class="inline-flex shrink-0 items-center gap-1 tabular-nums"
                                 >
-                                    <CalendarDays class="size-3.5" />
+                                    <CalendarDays
+                                        class="size-3.5 text-ink-3"
+                                        stroke-width="1.75"
+                                    />
                                     {{ programacion(r) }}
                                 </span>
                                 <span
                                     v-if="r.responsable"
                                     class="inline-flex min-w-0 items-center gap-1"
                                 >
-                                    <UserRound class="size-3.5 shrink-0" />
+                                    <UserRound
+                                        class="size-3.5 shrink-0 text-ink-3"
+                                        stroke-width="1.75"
+                                    />
                                     <span class="truncate">{{
                                         r.responsable.name
                                     }}</span>
                                 </span>
+                                <span
+                                    v-if="
+                                        r.fuera_de_plazo &&
+                                        r.estado.value !== 'vencida' &&
+                                        r.estado.value !== 'cancelada'
+                                    "
+                                    class="ml-auto inline-flex shrink-0 items-center gap-1 font-medium text-warning"
+                                >
+                                    <TriangleAlert
+                                        class="size-3.5"
+                                        stroke-width="1.75"
+                                    />
+                                    Fuera de plazo
+                                </span>
                             </div>
-                            <RondaProgreso :totales="r.totales" />
-                            <p
-                                v-if="
-                                    r.fuera_de_plazo &&
-                                    r.estado.value !== 'vencida' &&
-                                    r.estado.value !== 'cancelada'
-                                "
-                                class="inline-flex items-center gap-1 text-xs font-medium text-p-peach-ink"
-                            >
-                                <TriangleAlert class="size-3.5" />
-                                Fuera de plazo
-                            </p>
                         </Link>
                     </li>
                 </ul>
 
                 <!-- Escritorio: tabla -->
                 <div
-                    class="hidden overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)] lg:block"
+                    class="hidden overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)] lg:block"
                 >
                     <table class="w-full text-sm">
                         <thead>
@@ -501,16 +505,12 @@ function programacion(r: RondaResumen): string {
                             <tr
                                 v-for="r in rondas.data"
                                 :key="r.id"
-                                class="cursor-pointer transition-colors hover:bg-p-lemon/50"
+                                class="cursor-pointer"
                                 @click="router.visit(`/rondas/${r.id}`)"
                             >
                                 <td class="px-4 py-3">
                                     <div class="flex items-center gap-3">
-                                        <IconTile
-                                            :icon="RouteIcon"
-                                            tone="lemon"
-                                            size="sm"
-                                        />
+                                        <IconTile :icon="RouteIcon" size="sm" />
                                         <div class="min-w-0">
                                             <Link
                                                 :href="`/rondas/${r.id}`"
@@ -521,7 +521,7 @@ function programacion(r: RondaResumen): string {
                                             <p
                                                 class="truncate text-xs text-muted-foreground"
                                             >
-                                                <span class="font-mono">{{
+                                                <span class="tabular-nums">{{
                                                     r.folio
                                                 }}</span>
                                                 · {{ r.branch
@@ -574,7 +574,7 @@ function programacion(r: RondaResumen): string {
                                                 r.estado.value !== 'vencida' &&
                                                 r.estado.value !== 'cancelada'
                                             "
-                                            class="text-xs text-p-peach-ink"
+                                            class="text-xs text-warning"
                                             >Fuera de plazo</span
                                         >
                                     </div>

@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Assets;
 
+use App\Enums\AssetFileType;
 use App\Enums\AssetStatus;
 use App\Enums\DecommissionReason;
+use App\Enums\LoanStatus;
 use App\Enums\MovementType;
 use App\Exports\AssetsExport;
 use App\Http\Controllers\Controller;
@@ -11,6 +13,7 @@ use App\Http\Controllers\Mantenimiento\MantenimientoController;
 use App\Http\Requests\Assets\AssetRequest;
 use App\Http\Resources\AssetResource;
 use App\Models\Asset;
+use App\Models\AssetFile;
 use App\Models\AssetResponsibility;
 use App\Models\AssetType;
 use App\Models\Branch;
@@ -77,7 +80,7 @@ class AssetController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:ver-activos', only: ['index', 'show', 'export', 'search', 'checkSerial', 'qrZip', 'filteredIds']),
+            new Middleware('permission:ver-activos', only: ['index', 'show', 'summary', 'export', 'search', 'checkSerial', 'qrZip', 'filteredIds']),
             new Middleware('permission:crear-activos', only: ['create', 'store', 'generateCode']),
             new Middleware('permission:editar-activos', only: ['edit', 'update']),
         ];
@@ -358,6 +361,50 @@ class AssetController extends Controller implements HasMiddleware
         }
 
         return redirect()->route('assets.show', $asset)->with('justCreated', true);
+    }
+
+    /**
+     * Resumen ligero del activo para el panel lateral del listado: lo que ya
+     * trae la fila más las fotos, la garantía, el préstamo abierto y el
+     * último movimiento. Número fijo de consultas, sin cargar el historial.
+     */
+    public function summary(Request $request, Asset $asset): JsonResponse
+    {
+        $asset->load([
+            'company:id,name,code', 'branch:id,name', 'department:id,name', 'brand:id,name',
+            'assetType:id,name', 'currentResponsible:id,full_name', 'latestPhoto',
+        ]);
+
+        $photos = $asset->files()
+            ->where('type', AssetFileType::Foto)
+            ->latest('id')
+            ->limit(6)
+            ->get()
+            ->map(fn (AssetFile $file) => ['id' => $file->id, 'url' => Storage::url($file->path)])
+            ->values();
+
+        $loan = $request->user()?->can('ver-prestamos')
+            ? $asset->loans()->where('status', LoanStatus::Prestado)->with('assignedTo:id,full_name')->latest('id')->first()
+            : null;
+
+        $movement = $asset->movements()->with('user:id,name')->first();
+
+        return response()->json([
+            'asset' => (new AssetResource($asset))->resolve($request),
+            'photos' => $photos,
+            'warranty' => EstadoGarantia::resumen($asset->garantia_hasta),
+            'active_loan' => $loan ? [
+                'assigned_to' => $loan->assignedTo?->full_name,
+                'loan_date' => $loan->loan_date->toDateString(),
+                'expected_return_date' => $loan->expected_return_date?->toDateString(),
+            ] : null,
+            'last_movement' => $movement ? [
+                'type_label' => $movement->type->label(),
+                'user' => $movement->user?->name,
+                'created_at' => $movement->created_at?->toISOString(),
+            ] : null,
+            'notes' => $asset->notes ? Str::limit($asset->notes, 240) : null,
+        ]);
     }
 
     public function show(Request $request, Asset $asset): Response

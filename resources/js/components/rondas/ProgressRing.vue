@@ -41,7 +41,7 @@ const percent = computed(() => Math.floor(ratio.value * 100));
                 :cy="size / 2"
                 :r="radius"
                 fill="none"
-                class="stroke-p-slate"
+                class="stroke-muted"
                 :stroke-width="stroke"
             />
             <circle
@@ -49,7 +49,7 @@ const percent = computed(() => Math.floor(ratio.value * 100));
                 :cy="size / 2"
                 :r="radius"
                 fill="none"
-                class="stroke-p-mint-ink transition-[stroke-dashoffset] duration-500 ease-out motion-reduce:transition-none"
+                class="stroke-primary transition-[stroke-dashoffset] duration-500 ease-(--ease-out) motion-reduce:transition-none"
                 :stroke-width="stroke"
                 stroke-linecap="round"
                 :stroke-dasharray="circumference"

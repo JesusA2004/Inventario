@@ -89,4 +89,26 @@ test('the scanner lookup endpoint resolves an asset by its public id', function 
     $response->assertOk();
     expect($response->json('found'))->toBeTrue();
     expect($response->json('asset.internal_code'))->toBe($asset->internal_code);
+    expect($response->json('asset.status'))->toBe([
+        'value' => $asset->status->value,
+        'label' => $asset->status->label(),
+        'color' => $asset->status->color(),
+    ]);
+    expect($response->json('asset.photo_url'))->toBeNull();
+});
+
+test('the scanner lookup endpoint also resolves a typed internal code', function () {
+    $asset = $this->assets->first();
+
+    $response = $this->actingAs($this->user)->get("/escanear/activo/{$asset->internal_code}");
+
+    $response->assertOk();
+    expect($response->json('asset.public_id'))->toBe($asset->public_id);
+});
+
+test('the scanner lookup endpoint answers 404 for an unknown code', function () {
+    $this->actingAs($this->user)
+        ->get('/escanear/activo/NO-EXISTE-0001')
+        ->assertNotFound()
+        ->assertJson(['found' => false]);
 });

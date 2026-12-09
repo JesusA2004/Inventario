@@ -1,21 +1,11 @@
 <script setup lang="ts">
 import type { InertiaForm } from '@inertiajs/vue3';
-import {
-    AlertTriangle,
-    ChevronDown,
-    ClipboardList,
-    Cpu,
-    Plus,
-    ReceiptText,
-    Sparkles,
-    TrendingDown,
-} from '@lucide/vue';
+import { AlertTriangle, ChevronDown, Plus, Sparkles } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import PhotoPicker from '@/components/assets/photos/PhotoPicker.vue';
 import Combobox from '@/components/Combobox.vue';
 import DatePicker from '@/components/DatePicker.vue';
 import HelpTip from '@/components/HelpTip.vue';
-import IconTile from '@/components/IconTile.vue';
 import InputError from '@/components/InputError.vue';
 import ProveedorSelect from '@/components/mantenimiento/ProveedorSelect.vue';
 import QuickCreateAssetTypeDialog from '@/components/QuickCreateAssetTypeDialog.vue';
@@ -372,14 +362,10 @@ function onInvoiceFileChange(event: Event) {
     <div class="asset-form space-y-4">
         <!-- Lo básico: lo único que hace falta para dar de alta un equipo -->
         <section
-            class="space-y-6 rounded-[20px] border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-6"
+            class="space-y-5 border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5"
             aria-labelledby="form-basico"
         >
-            <h2
-                id="form-basico"
-                class="flex items-center gap-3 text-base font-semibold tracking-[-0.02em] text-foreground"
-            >
-                <IconTile :icon="ClipboardList" tone="sky" />
+            <h2 id="form-basico" class="text-sm font-semibold text-foreground">
                 Lo básico
             </h2>
 
@@ -400,12 +386,12 @@ function onInvoiceFileChange(event: Event) {
                             v-model="form.asset_type_id"
                             :options="assetTypeOptions"
                             placeholder="Laptop, monitor…"
-                            class="h-11 flex-1 rounded-xl"
+                            class="h-11 flex-1"
                         />
                         <Button
                             type="button"
                             variant="outline"
-                            class="size-11 rounded-xl"
+                            class="size-11 shrink-0"
                             aria-label="Nuevo tipo"
                             title="Nuevo tipo"
                             @click="assetTypeDialogOpen = true"
@@ -420,8 +406,11 @@ function onInvoiceFileChange(event: Event) {
                     <Input
                         id="asset-name"
                         v-model="form.name"
+                        autocomplete="off"
+                        autocapitalize="sentences"
+                        enterkeyhint="next"
                         placeholder="Ej. Laptop Dell Latitude"
-                        class="h-11 rounded-xl"
+                        class="h-11"
                     />
                     <InputError :message="form.errors.name" />
                 </div>
@@ -432,7 +421,7 @@ function onInvoiceFileChange(event: Event) {
                         v-model="form.company_id"
                         :options="companyOptions"
                         placeholder="Elige la empresa"
-                        class="h-11 rounded-xl"
+                        class="h-11"
                     />
                     <InputError :message="form.errors.company_id" />
                 </div>
@@ -448,12 +437,12 @@ function onInvoiceFileChange(event: Event) {
                                     : 'Primero la empresa'
                             "
                             :disabled="!form.company_id"
-                            class="h-11 flex-1 rounded-xl"
+                            class="h-11 flex-1"
                         />
                         <Button
                             type="button"
                             variant="outline"
-                            class="size-11 rounded-xl"
+                            class="size-11 shrink-0"
                             :disabled="!form.company_id"
                             aria-label="Nueva sucursal"
                             title="Nueva sucursal"
@@ -471,13 +460,17 @@ function onInvoiceFileChange(event: Event) {
                         <Input
                             id="asset-code"
                             v-model="form.internal_code"
+                            autocomplete="off"
+                            autocapitalize="characters"
+                            autocorrect="off"
+                            spellcheck="false"
                             placeholder="CML-LAP-001"
-                            class="h-11 flex-1 rounded-xl font-mono uppercase"
+                            class="h-11 min-w-0 flex-1 font-mono uppercase"
                         />
                         <Button
                             type="button"
                             variant="outline"
-                            class="h-11 rounded-xl"
+                            class="h-11"
                             :disabled="
                                 !form.company_id ||
                                 !form.asset_type_id ||
@@ -500,7 +493,7 @@ function onInvoiceFileChange(event: Event) {
                 <div class="grid gap-2">
                     <Label>Estado</Label>
                     <Select v-model="form.status">
-                        <SelectTrigger class="h-11! w-full rounded-xl">
+                        <SelectTrigger class="h-11! w-full">
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -528,12 +521,12 @@ function onInvoiceFileChange(event: Event) {
                                     : 'Primero la empresa'
                             "
                             :disabled="!form.company_id"
-                            class="h-11 flex-1 rounded-xl"
+                            class="h-11 flex-1"
                         />
                         <Button
                             type="button"
                             variant="outline"
-                            class="size-11 rounded-xl"
+                            class="size-11 shrink-0"
                             :disabled="!form.company_id"
                             aria-label="Nuevo responsable"
                             title="Nuevo responsable"
@@ -550,34 +543,29 @@ function onInvoiceFileChange(event: Event) {
         <!-- Detalles técnicos -->
         <Collapsible
             v-model:open="technicalOpen"
-            class="rounded-[20px] border border-border bg-card shadow-[var(--shadow-soft)]"
+            class="rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]"
         >
             <CollapsibleTrigger
-                class="group/trigger flex min-h-16 w-full items-center gap-3 rounded-[20px] p-4 text-left transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:px-6"
+                class="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-[var(--dur-micro)] outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring sm:px-5"
             >
-                <IconTile
-                    :icon="Cpu"
-                    tone="lilac"
-                    class="group-hover/trigger:scale-105 group-hover/trigger:-rotate-3"
-                />
                 <span class="min-w-0 flex-1">
-                    <span class="block font-semibold text-foreground">
+                    <span class="block text-sm font-semibold text-foreground">
                         Detalles técnicos
                     </span>
                     <span
-                        class="hidden truncate text-sm text-muted-foreground sm:block"
+                        class="block truncate text-[13px] text-muted-foreground"
                     >
                         Marca, modelo, serie y notas
                     </span>
                 </span>
                 <ChevronDown
-                    class="size-5 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none"
+                    class="size-4 shrink-0 text-ink-3 transition-transform duration-[var(--dur-control)] motion-reduce:transition-none"
                     :class="technicalOpen && 'rotate-180'"
                 />
             </CollapsibleTrigger>
             <CollapsibleContent>
                 <div
-                    class="grid gap-4 border-t border-border p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-3"
+                    class="grid gap-4 border-t border-border p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3"
                 >
                     <div class="grid gap-2">
                         <Label>Marca</Label>
@@ -586,12 +574,12 @@ function onInvoiceFileChange(event: Event) {
                                 v-model="form.brand_id"
                                 :options="brandOptions"
                                 placeholder="Opcional"
-                                class="h-11 flex-1 rounded-xl"
+                                class="h-11 flex-1"
                             />
                             <Button
                                 type="button"
                                 variant="outline"
-                                class="size-11 rounded-xl"
+                                class="size-11 shrink-0"
                                 aria-label="Nueva marca"
                                 title="Nueva marca"
                                 @click="brandDialogOpen = true"
@@ -599,24 +587,33 @@ function onInvoiceFileChange(event: Event) {
                                 <Plus class="size-4" />
                             </Button>
                         </div>
+                        <InputError :message="form.errors.brand_id" />
                     </div>
                     <div class="grid gap-2">
                         <Label for="asset-model">Modelo</Label>
                         <Input
                             id="asset-model"
                             v-model="form.model"
+                            autocomplete="off"
+                            autocorrect="off"
                             placeholder="Opcional"
-                            class="h-11 rounded-xl"
+                            class="h-11"
                         />
+                        <InputError :message="form.errors.model" />
                     </div>
                     <div class="grid gap-2">
                         <Label for="asset-serial">Número de serie</Label>
                         <Input
                             id="asset-serial"
                             v-model="form.serial_number"
+                            autocomplete="off"
+                            autocapitalize="characters"
+                            autocorrect="off"
+                            spellcheck="false"
                             placeholder="Opcional"
-                            class="h-11 rounded-xl"
+                            class="h-11 font-mono"
                         />
+                        <InputError :message="form.errors.serial_number" />
                     </div>
                     <Alert
                         v-if="serialMatch"
@@ -644,12 +641,12 @@ function onInvoiceFileChange(event: Event) {
                                 v-model="form.department_id"
                                 :options="departmentOptions"
                                 placeholder="Opcional"
-                                class="h-11 flex-1 rounded-xl"
+                                class="h-11 flex-1"
                             />
                             <Button
                                 type="button"
                                 variant="outline"
-                                class="size-11 rounded-xl"
+                                class="size-11 shrink-0"
                                 aria-label="Nueva área"
                                 title="Nueva área"
                                 @click="departmentDialogOpen = true"
@@ -657,6 +654,7 @@ function onInvoiceFileChange(event: Event) {
                                 <Plus class="size-4" />
                             </Button>
                         </div>
+                        <InputError :message="form.errors.department_id" />
                     </div>
                     <div class="grid gap-2">
                         <Label>
@@ -675,12 +673,12 @@ function onInvoiceFileChange(event: Event) {
                                         : 'Primero la empresa'
                                 "
                                 :disabled="!form.company_id"
-                                class="h-11 flex-1 rounded-xl"
+                                class="h-11 flex-1"
                             />
                             <Button
                                 type="button"
                                 variant="outline"
-                                class="size-11 rounded-xl"
+                                class="size-11 shrink-0"
                                 :disabled="!form.company_id"
                                 aria-label="Nuevo responsable"
                                 title="Nuevo responsable"
@@ -689,9 +687,12 @@ function onInvoiceFileChange(event: Event) {
                                 <Plus class="size-4" />
                             </Button>
                         </div>
+                        <InputError
+                            :message="form.errors.delivered_by_responsible_id"
+                        />
                     </div>
                     <div
-                        class="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-border px-3 py-2 sm:self-end"
+                        class="flex min-h-11 items-center justify-between gap-3 rounded-md border border-border px-3 py-2 sm:self-end"
                     >
                         <Label for="asset-in-inventory" class="font-normal">
                             Sigue en inventario
@@ -707,7 +708,7 @@ function onInvoiceFileChange(event: Event) {
                         <DatePicker
                             v-model="form.acquired_at"
                             from-today
-                            class="h-11 rounded-xl"
+                            class="h-11"
                         />
                         <InputError :message="form.errors.acquired_at" />
                     </div>
@@ -717,8 +718,9 @@ function onInvoiceFileChange(event: Event) {
                             v-model="form.last_reviewed_at"
                             placeholder="Opcional"
                             from-today
-                            class="h-11 rounded-xl"
+                            class="h-11"
                         />
+                        <InputError :message="form.errors.last_reviewed_at" />
                     </div>
 
                     <div
@@ -731,8 +733,8 @@ function onInvoiceFileChange(event: Event) {
                                 v-model="form.specifications"
                                 rows="2"
                                 placeholder="Core i5, 16 GB RAM, 512 GB SSD"
-                                class="rounded-xl"
                             />
+                            <InputError :message="form.errors.specifications" />
                         </div>
                         <div class="grid gap-2">
                             <Label for="asset-components">
@@ -746,8 +748,8 @@ function onInvoiceFileChange(event: Event) {
                                 v-model="form.components"
                                 rows="2"
                                 placeholder="Cargador, mochila, mouse"
-                                class="rounded-xl"
                             />
+                            <InputError :message="form.errors.components" />
                         </div>
                         <div class="grid content-start gap-2">
                             <Label for="asset-notes">Observaciones</Label>
@@ -756,7 +758,6 @@ function onInvoiceFileChange(event: Event) {
                                 v-model="form.notes"
                                 rows="2"
                                 placeholder="Sin contraseñas ni credenciales"
-                                class="rounded-xl"
                             />
                             <InputError :message="form.errors.notes" />
                         </div>
@@ -768,33 +769,28 @@ function onInvoiceFileChange(event: Event) {
         <!-- Compra y garantía -->
         <Collapsible
             v-model:open="purchaseOpen"
-            class="rounded-[20px] border border-border bg-card shadow-[var(--shadow-soft)]"
+            class="rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]"
         >
             <CollapsibleTrigger
-                class="group/trigger flex min-h-16 w-full items-center gap-3 rounded-[20px] p-4 text-left transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:px-6"
+                class="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-[var(--dur-micro)] outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring sm:px-5"
             >
-                <IconTile
-                    :icon="ReceiptText"
-                    tone="mint"
-                    class="group-hover/trigger:scale-105 group-hover/trigger:-rotate-3"
-                />
                 <span class="min-w-0 flex-1">
-                    <span class="block font-semibold text-foreground">
+                    <span class="block text-sm font-semibold text-foreground">
                         Compra y garantía
                     </span>
                     <span
-                        class="hidden truncate text-sm text-muted-foreground sm:block"
+                        class="block truncate text-[13px] text-muted-foreground"
                     >
                         Valor, factura y garantía
                     </span>
                 </span>
                 <ChevronDown
-                    class="size-5 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none"
+                    class="size-4 shrink-0 text-ink-3 transition-transform duration-[var(--dur-control)] motion-reduce:transition-none"
                     :class="purchaseOpen && 'rotate-180'"
                 />
             </CollapsibleTrigger>
             <CollapsibleContent>
-                <div class="space-y-4 border-t border-border p-4 sm:p-6">
+                <div class="space-y-4 border-t border-border p-4 sm:p-5">
                     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         <div class="grid gap-2">
                             <Label for="asset-valor">Valor</Label>
@@ -807,11 +803,11 @@ function onInvoiceFileChange(event: Event) {
                                     min="0"
                                     step="0.01"
                                     placeholder="0.00"
-                                    class="h-11 flex-1 rounded-xl tabular-nums"
+                                    class="h-11 flex-1 tabular-nums"
                                 />
                                 <Select v-model="form.moneda">
                                     <SelectTrigger
-                                        class="h-11! w-24 rounded-xl"
+                                        class="h-11! w-24"
                                         aria-label="Moneda"
                                     >
                                         <SelectValue />
@@ -837,8 +833,9 @@ function onInvoiceFileChange(event: Event) {
                                 v-model="form.purchase_date"
                                 placeholder="Opcional"
                                 from-today
-                                class="h-11 rounded-xl"
+                                class="h-11"
                             />
+                            <InputError :message="form.errors.purchase_date" />
                         </div>
                         <div class="grid gap-2">
                             <Label>Garantía hasta</Label>
@@ -846,7 +843,7 @@ function onInvoiceFileChange(event: Event) {
                                 v-model="form.garantia_hasta"
                                 placeholder="Sin garantía"
                                 from-today
-                                class="h-11 rounded-xl"
+                                class="h-11"
                             />
                             <InputError :message="form.errors.garantia_hasta" />
                         </div>
@@ -865,9 +862,11 @@ function onInvoiceFileChange(event: Event) {
                             <Input
                                 id="asset-numero-factura"
                                 v-model="form.numero_factura"
+                                autocomplete="off"
+                                autocapitalize="characters"
                                 placeholder="Opcional"
                                 maxlength="100"
-                                class="h-11 rounded-xl"
+                                class="h-11"
                             />
                             <InputError :message="form.errors.numero_factura" />
                         </div>
@@ -877,7 +876,7 @@ function onInvoiceFileChange(event: Event) {
                                 id="asset-invoice-file"
                                 type="file"
                                 accept=".pdf,image/*"
-                                class="h-11 rounded-xl py-2"
+                                class="h-11 py-2"
                                 @change="onInvoiceFileChange"
                             />
                             <InputError :message="form.errors.invoice_file" />
@@ -902,7 +901,7 @@ function onInvoiceFileChange(event: Event) {
                                         ? `${vidaUtilTipo} (del tipo)`
                                         : 'Ej. 36'
                                 "
-                                class="h-11 rounded-xl tabular-nums"
+                                class="h-11 tabular-nums"
                             />
                             <InputError
                                 :message="form.errors.vida_util_meses"
@@ -923,7 +922,7 @@ function onInvoiceFileChange(event: Event) {
                                 min="0"
                                 step="0.01"
                                 placeholder="0.00"
-                                class="h-11 rounded-xl tabular-nums"
+                                class="h-11 tabular-nums"
                             />
                             <InputError :message="form.errors.valor_residual" />
                         </div>
@@ -934,19 +933,22 @@ function onInvoiceFileChange(event: Event) {
                             <Input
                                 id="asset-invoice-url"
                                 v-model="form.invoice_url"
+                                type="url"
+                                inputmode="url"
+                                autocomplete="off"
+                                autocapitalize="none"
                                 placeholder="https://…"
-                                class="h-11 rounded-xl"
+                                class="h-11"
                             />
                             <InputError :message="form.errors.invoice_url" />
                         </div>
                     </div>
                     <p
                         v-if="depreciacionMensual !== null"
-                        class="inline-flex items-center gap-2 rounded-full bg-p-mint px-3.5 py-1.5 text-sm text-p-mint-ink"
+                        class="border-t border-border pt-3 text-[13px] text-muted-foreground"
                     >
-                        <TrendingDown class="size-4 shrink-0" />
                         Se deprecia
-                        <span class="font-semibold tabular-nums">
+                        <span class="font-medium text-foreground tabular-nums">
                             {{ formatMonto(depreciacionMensual) }}
                         </span>
                         al mes.

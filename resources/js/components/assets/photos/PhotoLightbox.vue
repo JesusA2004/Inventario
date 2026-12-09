@@ -246,7 +246,7 @@ function formatDate(value: string): string {
                 <Transition name="lightbox">
                     <div
                         v-if="confirming"
-                        class="absolute inset-x-3 bottom-[max(env(safe-area-inset-bottom),0.75rem)] z-10 mx-auto flex max-w-md flex-col gap-3 rounded-2xl bg-[#13203B] p-4 shadow-2xl ring-1 ring-white/10 sm:flex-row sm:items-center"
+                        class="absolute inset-x-3 bottom-[max(env(safe-area-inset-bottom),0.75rem)] z-10 mx-auto flex max-w-md flex-col gap-3 rounded-xl bg-[#13203B] p-4 shadow-2xl ring-1 ring-white/10 sm:flex-row sm:items-center"
                         role="alertdialog"
                         aria-label="Confirmar eliminación"
                     >

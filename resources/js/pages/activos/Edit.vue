@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { Head, router, setLayoutProps, useForm } from '@inertiajs/vue3';
-import { FileText, Images, Trash2 } from '@lucide/vue';
+import { FileText, Trash2 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import AssetForm from '@/components/assets/AssetForm.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
-import IconTile from '@/components/IconTile.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -135,7 +134,7 @@ function destroyFile() {
 <template>
     <Head :title="`Editar ${asset.internal_code}`" />
 
-    <div class="flex w-full flex-col gap-5 pb-20 md:pb-0">
+    <div class="flex w-full flex-col gap-4 pb-16 md:gap-5 md:pb-0">
         <div class="min-w-0">
             <PageHeader
                 :title="asset.name"
@@ -148,37 +147,36 @@ function destroyFile() {
 
         <section
             v-if="asset.files.length"
-            class="space-y-4 rounded-[20px] border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-6"
+            class="space-y-4 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5"
             aria-labelledby="archivos-actuales"
         >
             <h2
                 id="archivos-actuales"
-                class="flex items-center gap-3 text-base font-semibold tracking-[-0.02em] text-foreground"
+                class="flex items-center gap-2 text-sm font-semibold text-foreground"
             >
-                <IconTile :icon="Images" tone="sky" />
-                Ya guardado
+                Fotos y documentos
                 <span
-                    class="text-sm font-normal text-muted-foreground tabular-nums"
+                    class="rounded-md bg-muted px-1.5 text-xs leading-5 font-medium text-muted-foreground tabular-nums"
                     >{{ asset.files.length }}</span
                 >
             </h2>
-            <ul v-if="photoFiles.length" class="flex flex-wrap gap-2.5">
+            <ul v-if="photoFiles.length" class="flex flex-wrap gap-3">
                 <li v-for="file in photoFiles" :key="file.id" class="relative">
                     <a
                         :href="file.url"
                         target="_blank"
-                        class="group block overflow-hidden rounded-2xl"
+                        class="block overflow-hidden rounded-md border border-border"
                     >
                         <img
                             :src="file.url"
                             :alt="file.original_name"
                             loading="lazy"
-                            class="size-20 object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none sm:size-24"
+                            class="size-20 object-cover sm:size-24"
                         />
                     </a>
                     <button
                         type="button"
-                        class="absolute -top-1.5 -right-1.5 flex size-7 items-center justify-center rounded-full border-2 border-card bg-foreground text-background"
+                        class="absolute -top-2 -right-2 flex size-7 items-center justify-center rounded-full border-2 border-card bg-foreground text-background outline-none after:absolute after:-inset-2 focus-visible:ring-2 focus-visible:ring-ring"
                         :aria-label="`Eliminar ${file.original_name}`"
                         @click="confirmDeleteFile = file"
                     >
@@ -193,24 +191,27 @@ function destroyFile() {
                 <li
                     v-for="file in documentFiles"
                     :key="file.id"
-                    class="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-border pr-1 pl-2 text-sm transition-colors hover:bg-p-aqua/40"
+                    class="flex min-h-12 items-center justify-between gap-2 rounded-md border border-border pr-1 pl-3 text-sm"
                 >
                     <a
                         :href="file.url"
                         target="_blank"
-                        class="flex min-w-0 items-center gap-2 hover:underline"
+                        class="flex min-w-0 items-center gap-2.5 underline-offset-4 hover:underline"
                     >
-                        <IconTile :icon="FileText" tone="aqua" size="sm" />
+                        <FileText
+                            class="size-4 shrink-0 text-ink-3"
+                            stroke-width="1.75"
+                        />
                         <span class="truncate">{{ file.original_name }}</span>
                     </a>
                     <Button
                         variant="ghost"
                         size="icon"
-                        class="size-10 shrink-0 rounded-xl"
+                        class="size-10 shrink-0 text-muted-foreground hover:text-destructive"
                         :aria-label="`Eliminar ${file.original_name}`"
                         @click="confirmDeleteFile = file"
                     >
-                        <Trash2 class="size-4 text-destructive" />
+                        <Trash2 class="size-4" stroke-width="1.75" />
                     </Button>
                 </li>
             </ul>
@@ -225,11 +226,11 @@ function destroyFile() {
         />
 
         <div
-            class="fixed inset-x-3 bottom-[calc(88px+env(safe-area-inset-bottom))] z-30 flex items-center justify-end gap-2 rounded-2xl border border-border bg-card/95 p-2 shadow-[0_12px_40px_-12px_rgb(15_27_51/0.3)] backdrop-blur md:static md:inset-auto md:justify-end md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none"
+            class="context-bar flex items-center gap-2 md:static md:z-auto md:justify-end md:border-0 md:bg-transparent md:p-0"
         >
             <Button
                 type="button"
-                class="h-11 flex-1 rounded-xl text-[15px] sm:flex-none sm:px-8"
+                class="h-11 flex-1 text-[15px] md:h-9 md:flex-none md:px-6 md:text-sm"
                 :disabled="form.processing"
                 @click="submit"
             >
