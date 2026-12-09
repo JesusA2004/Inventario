@@ -11,36 +11,38 @@ defineProps<{
 <template>
     <Head title="Aviso de privacidad" />
 
-    <div class="min-h-dvh bg-slate-50 px-4 py-10">
+    <div class="min-h-dvh bg-background px-4 py-10">
         <div class="mx-auto max-w-2xl space-y-6">
             <div class="flex items-center gap-2">
                 <span
-                    class="flex size-9 items-center justify-center rounded-lg bg-[hsl(217_40%_13%)]"
+                    class="flex size-9 items-center justify-center rounded-lg bg-primary"
                 >
-                    <AppLogoIcon class="size-4 fill-current text-white" />
+                    <AppLogoIcon
+                        class="size-4 fill-current text-primary-foreground"
+                    />
                 </span>
-                <span class="text-sm font-medium text-slate-600"
+                <span class="text-sm font-medium text-muted-foreground"
                     >MR LANA · Inventario</span
                 >
             </div>
 
             <div
-                class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
+                class="rounded-xl border border-border bg-card p-6 shadow-[var(--shadow-soft)] sm:p-8"
             >
-                <h1 class="text-xl font-semibold text-slate-900">
+                <h1 class="text-xl font-semibold text-foreground">
                     Aviso de privacidad
                 </h1>
-                <p v-if="version" class="mt-1 text-xs text-slate-400">
+                <p v-if="version" class="mt-1 text-xs text-ink-3">
                     Versión {{ version }}
                 </p>
 
                 <div
                     v-if="body"
-                    class="prose prose-slate mt-6 max-w-none text-sm whitespace-pre-line text-slate-700"
+                    class="prose prose-slate mt-6 max-w-none text-sm whitespace-pre-line text-foreground"
                 >
                     {{ body }}
                 </div>
-                <p v-else class="mt-6 text-sm text-slate-500">
+                <p v-else class="mt-6 text-sm text-muted-foreground">
                     No hay un aviso de privacidad configurado todavía.
                 </p>
             </div>

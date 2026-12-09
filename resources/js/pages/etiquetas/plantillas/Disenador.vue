@@ -248,7 +248,7 @@ onBeforeUnmount(() => {
             <Button
                 variant="ghost"
                 size="icon"
-                class="size-10 rounded-xl"
+                class="size-10"
                 as-child
                 aria-label="Volver a plantillas"
             >
@@ -259,7 +259,6 @@ onBeforeUnmount(() => {
             <div class="flex min-w-0 items-center gap-2">
                 <IconTile
                     :icon="LayoutTemplate"
-                    tone="rose"
                     size="sm"
                     class="hidden md:grid"
                 />
@@ -271,7 +270,7 @@ onBeforeUnmount(() => {
                     class="h-9 w-56 min-w-0 truncate rounded-lg border border-transparent bg-transparent px-2 text-sm font-semibold text-foreground transition-colors outline-none hover:border-border focus-visible:border-ring"
                 />
                 <span
-                    class="hidden shrink-0 rounded-full bg-p-rose px-2 py-0.5 font-mono text-[11px] text-p-rose-ink tabular-nums md:inline"
+                    class="hidden shrink-0 rounded-full bg-muted px-2 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums md:inline"
                     >{{ formatMm(d.state.ancho_mm) }} ×
                     {{ formatMm(d.state.alto_mm) }} mm</span
                 >
@@ -280,7 +279,7 @@ onBeforeUnmount(() => {
                     :class="
                         layout.fits
                             ? 'bg-muted text-muted-foreground'
-                            : 'bg-p-peach text-p-peach-ink'
+                            : 'bg-warning-soft text-warning'
                     "
                     >{{
                         layout.fits
@@ -318,7 +317,7 @@ onBeforeUnmount(() => {
                 </label>
                 <span
                     v-if="d.state.es_predeterminada"
-                    class="hidden shrink-0 items-center gap-1 rounded-full bg-p-lemon px-2 py-0.5 text-[11px] text-p-lemon-ink lg:inline-flex"
+                    class="hidden shrink-0 items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-[11px] text-warning lg:inline-flex"
                     ><Star class="size-3 fill-current" /> Predeterminada</span
                 >
             </div>
@@ -326,7 +325,7 @@ onBeforeUnmount(() => {
             <div class="ml-auto flex items-center gap-1.5">
                 <span
                     v-if="d.dirty.value"
-                    class="mr-1 hidden items-center gap-1.5 rounded-full bg-p-peach px-2 py-0.5 text-[11px] text-p-peach-ink sm:inline-flex"
+                    class="mr-1 hidden items-center gap-1.5 rounded-full bg-warning-soft px-2 py-0.5 text-[11px] text-warning sm:inline-flex"
                     aria-live="polite"
                     ><span class="size-1.5 rounded-full bg-current" /> Sin
                     guardar</span
@@ -361,7 +360,7 @@ onBeforeUnmount(() => {
                 <Button
                     variant="outline"
                     size="sm"
-                    class="h-9 rounded-xl"
+                    class="h-9"
                     @click="printPreview"
                 >
                     <Eye class="size-4" />
@@ -403,7 +402,7 @@ onBeforeUnmount(() => {
                 </DropdownMenu>
                 <Button
                     size="sm"
-                    class="h-9 rounded-xl px-4"
+                    class="h-9 px-4"
                     :disabled="saving"
                     title="Guardar (Ctrl+S)"
                     @click="save"

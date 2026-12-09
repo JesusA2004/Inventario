@@ -262,20 +262,20 @@ const descriptions: Record<string, string> = {
 };
 
 const reportStyles: Record<string, { icon: LucideIcon; tone: Tone }> = {
-    bajas: { icon: PackageX, tone: 'rose' },
-    prestamos: { icon: ArrowLeftRight, tone: 'peach' },
-    piezas: { icon: Cpu, tone: 'lilac' },
-    auditorias: { icon: ClipboardCheck, tone: 'aqua' },
+    bajas: { icon: PackageX, tone: 'slate' },
+    prestamos: { icon: ArrowLeftRight, tone: 'slate' },
+    piezas: { icon: Cpu, tone: 'slate' },
+    auditorias: { icon: ClipboardCheck, tone: 'slate' },
 };
 
 function reportStyle(key: string): { icon: LucideIcon; tone: Tone } {
-    return reportStyles[key] ?? { icon: FileBarChart, tone: 'mint' };
+    return reportStyles[key] ?? { icon: FileBarChart, tone: 'slate' };
 }
 
 const charts: { key: string; title: string; icon: LucideIcon; tone: Tone }[] = [
-    { key: 'status', title: 'Por estatus', icon: ChartPie, tone: 'mint' },
-    { key: 'branch', title: 'Por sucursal', icon: MapPin, tone: 'peach' },
-    { key: 'type', title: 'Por tipo', icon: Shapes, tone: 'lilac' },
+    { key: 'status', title: 'Por estatus', icon: ChartPie, tone: 'slate' },
+    { key: 'branch', title: 'Por sucursal', icon: MapPin, tone: 'slate' },
+    { key: 'type', title: 'Por tipo', icon: Shapes, tone: 'slate' },
 ];
 
 const showMoreFilters = ref(false);
@@ -427,12 +427,12 @@ onMounted(() => {
 });
 
 const statusColorMap: Record<string, string> = {
-    green: '--p-mint-ink',
-    blue: '--p-sky-ink',
-    red: '--p-rose-ink',
-    amber: '--p-lemon-ink',
-    slate: '--p-slate-ink',
-    gray: '--p-slate-ink',
+    green: '--success',
+    blue: '--primary',
+    red: '--destructive',
+    amber: '--warning',
+    slate: '--ink-3',
+    gray: '--ink-3',
     violet: '--p-lilac-ink',
     teal: '--p-aqua-ink',
     orange: '--p-peach-ink',
@@ -442,7 +442,7 @@ const statusColorMap: Record<string, string> = {
 <template>
     <Head title="Reportes" />
 
-    <div class="flex w-full flex-col gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader
             title="Reportes"
             description="Ve en vivo, exporta lo mismo"
@@ -453,17 +453,14 @@ const statusColorMap: Record<string, string> = {
                     <Button
                         as-child
                         variant="outline"
-                        class="h-11 flex-1 rounded-xl sm:flex-none"
+                        class="flex-1 sm:flex-none"
                     >
                         <a :href="exportUrl('inventario', 'excel')">
                             <Sheet />
                             Excel
                         </a>
                     </Button>
-                    <Button
-                        as-child
-                        class="h-11 flex-1 rounded-xl px-5 sm:flex-none"
-                    >
+                    <Button as-child class="flex-1 px-5 sm:flex-none">
                         <a
                             :href="exportUrl('inventario', 'pdf')"
                             target="_blank"
@@ -478,7 +475,7 @@ const statusColorMap: Record<string, string> = {
 
         <!-- Filtros del inventario -->
         <section
-            class="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5"
+            class="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5"
             aria-labelledby="filtros-inventario"
         >
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -486,7 +483,7 @@ const statusColorMap: Record<string, string> = {
                     id="filtros-inventario"
                     class="flex items-center gap-2.5 font-semibold"
                 >
-                    <IconTile :icon="SlidersHorizontal" tone="mint" size="sm" />
+                    <IconTile :icon="SlidersHorizontal" size="sm" />
                     Inventario general
                     <Spinner
                         v-if="loading"
@@ -504,13 +501,13 @@ const statusColorMap: Record<string, string> = {
                         <X />
                         Limpiar
                         <span
-                            class="rounded-full bg-p-mint px-1.5 text-xs font-semibold text-p-mint-ink tabular-nums"
+                            class="rounded-full bg-muted px-1.5 text-xs font-medium text-muted-foreground tabular-nums"
                             >{{ inventoryActiveFiltersCount }}</span
                         >
                     </Button>
                     <Button
                         variant="ghost"
-                        class="h-10 rounded-xl"
+                        class="h-10"
                         :aria-expanded="showMoreFilters"
                         @click="showMoreFilters = !showMoreFilters"
                     >
@@ -667,15 +664,16 @@ const statusColorMap: Record<string, string> = {
                 <section
                     v-for="chart in charts"
                     :key="chart.key"
-                    class="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5"
+                    class="rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5"
                 >
                     <h3
-                        class="mb-4 flex items-center gap-2.5 text-sm font-semibold"
+                        class="mb-4 flex items-center gap-2 text-[13px] font-medium tracking-normal text-muted-foreground"
                     >
-                        <IconTile
-                            :icon="chart.icon"
-                            :tone="chart.tone"
-                            size="sm"
+                        <component
+                            :is="chart.icon"
+                            class="size-4 text-ink-3"
+                            stroke-width="1.75"
+                            aria-hidden="true"
                         />
                         {{ chart.title }}
                     </h3>
@@ -685,8 +683,7 @@ const statusColorMap: Record<string, string> = {
                             (liveData?.byStatus ?? []).map((s) => ({
                                 label: s.label,
                                 value: s.total,
-                                colorVar:
-                                    statusColorMap[s.color] ?? '--p-slate-ink',
+                                colorVar: statusColorMap[s.color] ?? '--ink-3',
                             }))
                         "
                     />
@@ -698,7 +695,7 @@ const statusColorMap: Record<string, string> = {
                                 value: b.total,
                             }))
                         "
-                        color-var="--p-peach-ink"
+                        color-var="--chart-1"
                     />
                     <HorizontalBarList
                         v-else
@@ -708,21 +705,21 @@ const statusColorMap: Record<string, string> = {
                                 value: t.total,
                             }))
                         "
-                        color-var="--p-lilac-ink"
+                        color-var="--chart-3"
                     />
                 </section>
             </div>
 
             <!-- Listado: tarjetas en celular, tabla en escritorio -->
             <section
-                class="overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
+                class="overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]"
                 aria-labelledby="listado"
             >
                 <h3
                     id="listado"
                     class="flex items-center gap-2.5 border-b border-border px-4 py-3 text-sm font-semibold"
                 >
-                    <IconTile :icon="List" tone="sky" size="sm" />
+                    <IconTile :icon="List" size="sm" />
                     Activos
                     <span
                         v-if="liveData && liveData.total > liveData.rows.length"
@@ -819,7 +816,7 @@ const statusColorMap: Record<string, string> = {
                                 <tr
                                     v-for="row in liveData?.rows ?? []"
                                     :key="row.id"
-                                    class="border-t border-border transition-colors hover:bg-p-mint/50"
+                                    class="border-t border-border transition-colors hover:bg-accent"
                                 >
                                     <td class="px-4 py-2.5 font-mono text-xs">
                                         {{ row.internal_code }}
@@ -867,7 +864,7 @@ const statusColorMap: Record<string, string> = {
                 <li
                     v-for="report in otherReports"
                     :key="report.key"
-                    class="lift flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5"
+                    class="lift flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5"
                 >
                     <div class="flex items-center gap-3">
                         <IconTile
@@ -908,17 +905,13 @@ const statusColorMap: Record<string, string> = {
                         </div>
                     </dl>
                     <div class="mt-auto flex gap-2">
-                        <Button
-                            as-child
-                            variant="outline"
-                            class="h-11 flex-1 rounded-xl"
-                        >
+                        <Button as-child variant="outline" class="flex-1">
                             <a :href="exportUrl(report.key, 'excel')">
                                 <Sheet />
                                 Excel
                             </a>
                         </Button>
-                        <Button as-child class="h-11 flex-1 rounded-xl">
+                        <Button as-child class="flex-1">
                             <a
                                 :href="exportUrl(report.key, 'pdf')"
                                 target="_blank"

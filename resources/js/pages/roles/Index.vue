@@ -38,10 +38,10 @@ const roleIcons: Record<string, LucideIcon> = {
 };
 
 const roleTones: Record<string, Tone> = {
-    superadministrador: 'lilac',
-    sistemas: 'sky',
-    auditor: 'peach',
-    consulta: 'mint',
+    superadministrador: 'slate',
+    sistemas: 'slate',
+    auditor: 'slate',
+    consulta: 'slate',
 };
 
 const permissionLabels: Record<string, string> = {
@@ -66,14 +66,14 @@ const permissionLabels: Record<string, string> = {
 <template>
     <Head title="Roles y permisos" />
 
-    <div class="flex w-full flex-col gap-5 md:gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader title="Roles y permisos" :count="roles.length" />
 
         <div class="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
             <article
                 v-for="role in roles"
                 :key="role.name"
-                class="lift flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]"
+                class="lift flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]"
             >
                 <header class="flex items-center gap-3">
                     <IconTile
@@ -98,7 +98,7 @@ const permissionLabels: Record<string, string> = {
                 </header>
                 <p
                     v-if="role.name === 'superadministrador'"
-                    class="flex items-center gap-2 rounded-xl bg-p-lilac px-3 py-2.5 text-sm font-medium text-p-lilac-ink"
+                    class="flex items-center gap-2 rounded-xl bg-muted px-3 py-2.5 text-sm font-medium text-muted-foreground"
                 >
                     <Sparkles class="size-4" aria-hidden="true" />
                     Acceso total
@@ -107,11 +107,11 @@ const permissionLabels: Record<string, string> = {
                     <li
                         v-for="permission in role.permissions"
                         :key="permission"
-                        class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium"
+                        class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium"
                         :class="
                             permission.startsWith('ver-')
-                                ? 'bg-p-sky text-p-sky-ink'
-                                : 'bg-p-mint text-p-mint-ink'
+                                ? 'bg-muted text-muted-foreground'
+                                : 'border border-border bg-card text-foreground'
                         "
                     >
                         <component

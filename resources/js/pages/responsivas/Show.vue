@@ -230,15 +230,10 @@ const meta = usePageMeta();
 <template>
     <Head :title="responsibility.document_number ?? 'Responsiva'" />
 
-    <div class="flex w-full flex-col gap-5 md:gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="flex min-w-0 items-center gap-3.5">
-                <IconTile
-                    :icon="meta.icon"
-                    :tone="meta.tone"
-                    size="lg"
-                    class="tile-pop"
-                />
+                <IconTile :icon="meta.icon" :tone="meta.tone" size="lg" />
                 <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-2">
                         <h1
@@ -324,7 +319,7 @@ const meta = usePageMeta();
 
         <div
             v-if="canSend && !responsibility.receiver_email"
-            class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-400"
+            class="rounded-lg border border-warning/25 bg-warning-soft p-3 text-sm text-warning"
         >
             Este responsable no tiene correo electrónico. Puedes seguir
             imprimiendo el PDF; para enviarlo a firma electrónica, agrega su

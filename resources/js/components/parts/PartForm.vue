@@ -1,22 +1,10 @@
 <script setup lang="ts">
 import type { InertiaForm } from '@inertiajs/vue3';
-import {
-    CircleDot,
-    FileText,
-    Fingerprint,
-    MapPin,
-    Plus,
-    QrCode,
-    Search,
-    Warehouse,
-    Wrench,
-    X,
-} from '@lucide/vue';
+import { Plus, Search, X } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import Combobox from '@/components/Combobox.vue';
 import DatePicker from '@/components/DatePicker.vue';
 import HelpTip from '@/components/HelpTip.vue';
-import IconTile from '@/components/IconTile.vue';
 import InputError from '@/components/InputError.vue';
 import QuickCreateBrandDialog from '@/components/QuickCreateBrandDialog.vue';
 import { Button } from '@/components/ui/button';
@@ -147,10 +135,7 @@ function clearAsset() {
 <template>
     <div class="grid gap-4 xl:grid-cols-2">
         <section class="part-card" aria-labelledby="pieza-identificacion">
-            <h2 id="pieza-identificacion" class="part-title">
-                <IconTile :icon="Fingerprint" tone="lilac" />
-                Identificación
-            </h2>
+            <h2 id="pieza-identificacion" class="part-title">Identificación</h2>
             <div
                 class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2 2xl:grid-cols-3"
             >
@@ -159,8 +144,11 @@ function clearAsset() {
                     <Input
                         id="part-name"
                         v-model="form.name"
+                        autocomplete="off"
+                        autocapitalize="sentences"
+                        enterkeyhint="next"
                         placeholder="Ej. Memoria RAM 8GB"
-                        class="h-11 rounded-xl"
+                        class="h-11"
                     />
                     <InputError :message="form.errors.name" />
                 </div>
@@ -174,7 +162,11 @@ function clearAsset() {
                     <Input
                         id="part-code"
                         v-model="form.internal_code"
-                        class="h-11 rounded-xl font-mono uppercase"
+                        autocomplete="off"
+                        autocapitalize="characters"
+                        autocorrect="off"
+                        spellcheck="false"
+                        class="h-11 font-mono uppercase"
                         placeholder="CML-PZ-001"
                     />
                     <InputError :message="form.errors.internal_code" />
@@ -191,12 +183,12 @@ function clearAsset() {
                                 }))
                             "
                             placeholder="Opcional"
-                            class="h-11 flex-1 rounded-xl"
+                            class="h-11 min-w-0 flex-1"
                         />
                         <Button
                             type="button"
                             variant="outline"
-                            class="size-11 rounded-xl"
+                            class="size-11 shrink-0"
                             aria-label="Nueva marca"
                             title="Nueva marca"
                             @click="brandDialogOpen = true"
@@ -204,6 +196,7 @@ function clearAsset() {
                             <Plus class="size-4" />
                         </Button>
                     </div>
+                    <InputError :message="form.errors.brand_id" />
                 </div>
                 <div class="grid gap-2">
                     <Label for="part-number">
@@ -215,9 +208,14 @@ function clearAsset() {
                     <Input
                         id="part-number"
                         v-model="form.part_number"
+                        autocomplete="off"
+                        autocapitalize="characters"
+                        autocorrect="off"
+                        spellcheck="false"
                         placeholder="Opcional"
-                        class="h-11 rounded-xl"
+                        class="h-11 font-mono"
                     />
+                    <InputError :message="form.errors.part_number" />
                 </div>
                 <div class="grid gap-2">
                     <Label for="part-serial">
@@ -229,9 +227,14 @@ function clearAsset() {
                     <Input
                         id="part-serial"
                         v-model="form.serial_number"
+                        autocomplete="off"
+                        autocapitalize="characters"
+                        autocorrect="off"
+                        spellcheck="false"
                         placeholder="Opcional"
-                        class="h-11 rounded-xl"
+                        class="h-11 font-mono"
                     />
+                    <InputError :message="form.errors.serial_number" />
                 </div>
                 <div class="grid gap-2">
                     <Label for="part-quantity">Cantidad</Label>
@@ -241,7 +244,7 @@ function clearAsset() {
                         type="number"
                         min="1"
                         inputmode="numeric"
-                        class="h-11 rounded-xl tabular-nums"
+                        class="h-11 tabular-nums"
                     />
                     <InputError :message="form.errors.quantity" />
                 </div>
@@ -249,10 +252,7 @@ function clearAsset() {
         </section>
 
         <section class="part-card" aria-labelledby="pieza-ubicacion">
-            <h2 id="pieza-ubicacion" class="part-title">
-                <IconTile :icon="MapPin" tone="aqua" />
-                Ubicación y vínculo
-            </h2>
+            <h2 id="pieza-ubicacion" class="part-title">Ubicación y vínculo</h2>
             <div class="grid gap-4 sm:grid-cols-2">
                 <div class="grid gap-2">
                     <Label>Empresa</Label>
@@ -260,8 +260,9 @@ function clearAsset() {
                         v-model="form.company_id"
                         :options="companyOptions"
                         placeholder="Sin empresa"
-                        class="h-11 rounded-xl"
+                        class="h-11"
                     />
+                    <InputError :message="form.errors.company_id" />
                 </div>
                 <div class="grid gap-2">
                     <Label>Sucursal</Label>
@@ -274,8 +275,9 @@ function clearAsset() {
                                 : 'Primero la empresa'
                         "
                         :disabled="!form.company_id"
-                        class="h-11 rounded-xl"
+                        class="h-11"
                     />
+                    <InputError :message="form.errors.branch_id" />
                 </div>
                 <div class="grid gap-2">
                     <Label>
@@ -286,20 +288,20 @@ function clearAsset() {
                     </Label>
                     <div
                         v-if="selectedAsset"
-                        class="flex min-h-11 items-center justify-between gap-2 rounded-xl bg-p-sky py-1 pr-1 pl-3 text-p-sky-ink"
+                        class="flex min-h-11 items-center justify-between gap-2 rounded-md border border-border bg-muted/50 py-1 pr-1 pl-3 text-foreground"
                     >
                         <div class="min-w-0">
                             <p class="truncate font-mono text-sm font-medium">
                                 {{ selectedAsset.internal_code }}
                             </p>
-                            <p class="truncate text-xs opacity-80">
+                            <p class="truncate text-xs text-muted-foreground">
                                 {{ selectedAsset.name }}
                             </p>
                         </div>
                         <Button
                             type="button"
                             variant="ghost"
-                            class="size-10 shrink-0 rounded-xl"
+                            class="size-10 shrink-0"
                             aria-label="Quitar activo relacionado"
                             @click="clearAsset"
                             ><X class="size-4"
@@ -307,22 +309,27 @@ function clearAsset() {
                     </div>
                     <div v-else class="relative">
                         <Search
-                            class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                            class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3"
                         />
                         <Input
                             v-model="assetSearch"
+                            type="search"
+                            inputmode="search"
+                            autocomplete="off"
+                            enterkeyhint="search"
+                            aria-label="Buscar activo relacionado"
                             placeholder="Clave o nombre"
-                            class="h-11 rounded-xl pl-9"
+                            class="h-11 pl-9"
                         />
                         <div
                             v-if="assetResults.length > 0"
-                            class="absolute z-10 mt-1 w-full rounded-xl border border-border bg-popover p-1 shadow-[var(--shadow-lift)]"
+                            class="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-md border border-border bg-popover p-1 shadow-[var(--shadow-overlay)]"
                         >
                             <button
                                 v-for="asset in assetResults"
                                 :key="asset.id"
                                 type="button"
-                                class="flex min-h-11 w-full flex-col items-start rounded-lg px-3 py-2 text-left text-sm hover:bg-accent"
+                                class="flex min-h-11 w-full flex-col items-start rounded px-3 py-2 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent"
                                 @click="selectAsset(asset)"
                             >
                                 <span class="font-mono font-medium">{{
@@ -334,6 +341,7 @@ function clearAsset() {
                             </button>
                         </div>
                     </div>
+                    <InputError :message="form.errors.related_asset_id" />
                 </div>
                 <div class="grid gap-2">
                     <Label>Responsable</Label>
@@ -346,22 +354,20 @@ function clearAsset() {
                                 : 'Primero la empresa'
                         "
                         :disabled="!form.company_id"
-                        class="h-11 rounded-xl"
+                        class="h-11"
                     />
+                    <InputError :message="form.errors.responsible_id" />
                 </div>
             </div>
         </section>
 
         <section class="part-card" aria-labelledby="pieza-estado">
-            <h2 id="pieza-estado" class="part-title">
-                <IconTile :icon="CircleDot" tone="mint" />
-                Estado
-            </h2>
+            <h2 id="pieza-estado" class="part-title">Estado</h2>
             <div class="grid gap-4 sm:grid-cols-2">
                 <div class="grid gap-2">
                     <Label>Estatus</Label>
                     <Select v-model="form.status">
-                        <SelectTrigger class="h-11! w-full rounded-xl"
+                        <SelectTrigger class="h-11! w-full"
                             ><SelectValue
                         /></SelectTrigger>
                         <SelectContent>
@@ -373,26 +379,26 @@ function clearAsset() {
                             >
                         </SelectContent>
                     </Select>
+                    <InputError :message="form.errors.status" />
                 </div>
                 <div class="grid gap-2">
                     <Label>Fecha de compra</Label>
                     <DatePicker
                         v-model="form.purchase_date"
                         from-today
-                        class="h-11 rounded-xl"
+                        class="h-11"
                     />
+                    <InputError :message="form.errors.purchase_date" />
                 </div>
             </div>
             <div class="grid gap-2.5 sm:grid-cols-3">
                 <label class="part-toggle">
-                    <IconTile :icon="Warehouse" tone="sky" size="sm" />
                     <span class="flex-1 text-sm font-medium"
                         >En inventario</span
                     >
                     <Switch v-model="form.in_inventory" />
                 </label>
                 <div class="part-toggle">
-                    <IconTile :icon="Wrench" tone="lilac" size="sm" />
                     <span
                         class="flex flex-1 items-center gap-1.5 text-sm font-medium"
                     >
@@ -404,7 +410,6 @@ function clearAsset() {
                     <Switch v-model="form.assembled" aria-label="Ensamblada" />
                 </div>
                 <div class="part-toggle">
-                    <IconTile :icon="QrCode" tone="lemon" size="sm" />
                     <span
                         class="flex flex-1 items-center gap-1.5 text-sm font-medium"
                     >
@@ -422,36 +427,33 @@ function clearAsset() {
         </section>
 
         <section class="part-card" aria-labelledby="pieza-adicional">
-            <h2 id="pieza-adicional" class="part-title">
-                <IconTile :icon="FileText" tone="peach" />
-                Notas
-            </h2>
+            <h2 id="pieza-adicional" class="part-title">Notas</h2>
             <div class="grid gap-4 sm:grid-cols-2">
                 <div class="grid gap-2">
                     <Label for="part-specs">Especificaciones</Label>
                     <Textarea
                         id="part-specs"
                         v-model="form.specifications"
-                        rows="2"
-                        class="rounded-xl"
+                        rows="3"
                     />
+                    <InputError :message="form.errors.specifications" />
                 </div>
                 <div class="grid gap-2">
                     <Label for="part-notes">Comentarios</Label>
-                    <Textarea
-                        id="part-notes"
-                        v-model="form.notes"
-                        rows="2"
-                        class="rounded-xl"
-                    />
+                    <Textarea id="part-notes" v-model="form.notes" rows="3" />
+                    <InputError :message="form.errors.notes" />
                 </div>
                 <div class="grid gap-2 sm:col-span-2">
                     <Label for="part-invoice">Liga de factura</Label>
                     <Input
                         id="part-invoice"
                         v-model="form.invoice_url"
+                        type="url"
+                        inputmode="url"
+                        autocomplete="off"
+                        autocapitalize="none"
                         placeholder="https://…"
-                        class="h-11 rounded-xl"
+                        class="h-11"
                     />
                     <InputError :message="form.errors.invoice_url" />
                 </div>
@@ -469,40 +471,39 @@ function clearAsset() {
 .part-card {
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
+    gap: 1rem;
     border: 1px solid var(--border);
-    border-radius: 20px;
+    border-radius: 0.75rem;
     background: var(--card);
     padding: 1rem;
     box-shadow: var(--shadow-soft);
 }
 @media (min-width: 640px) {
     .part-card {
-        padding: 1.5rem;
+        padding: 1.25rem;
     }
 }
 .part-title {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
+    font-size: 0.875rem;
     font-weight: 600;
-    letter-spacing: -0.02em;
     color: var(--foreground);
 }
 .part-toggle {
     display: flex;
-    min-height: 3.25rem;
+    min-height: 2.75rem;
     align-items: center;
     gap: 0.75rem;
     border: 1px solid var(--border);
-    border-radius: 0.875rem;
-    padding: 0.5rem 0.75rem;
-    transition: background-color 160ms var(--ease-out);
+    border-radius: 0.5rem;
+    padding: 0.375rem 0.75rem;
+    transition: background-color var(--dur-micro) var(--ease-out);
 }
 label.part-toggle {
     cursor: pointer;
 }
-.part-toggle:hover {
-    background: color-mix(in oklab, var(--muted) 60%, transparent);
+@media (hover: hover) {
+    .part-toggle:hover {
+        background: var(--accent);
+    }
 }
 </style>

@@ -19,7 +19,6 @@ import Combobox from '@/components/Combobox.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import FilterBar from '@/components/FilterBar.vue';
 import HelpTip from '@/components/HelpTip.vue';
-import IconTile from '@/components/IconTile.vue';
 import { formatDate, todayIso } from '@/components/mantenimiento/formato';
 import MantenimientoList from '@/components/mantenimiento/MantenimientoList.vue';
 import MantenimientoSheet from '@/components/mantenimiento/MantenimientoSheet.vue';
@@ -37,7 +36,6 @@ import {
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCan } from '@/composables/useCan';
-import { statusColorClass } from '@/lib/statusColors';
 import { cn } from '@/lib/utils';
 import type { Paginated } from '@/types/assets';
 import type {
@@ -187,6 +185,18 @@ const eventosPorDia = computed(() => {
 
 const hoy = todayIso();
 
+/** Punto de color del evento: el estado se lee sin teñir toda la fila. */
+const puntos: Record<string, string> = {
+    green: 'bg-success',
+    blue: 'bg-primary',
+    red: 'bg-destructive',
+    amber: 'bg-warning',
+};
+
+function punto(color: string) {
+    return puntos[color] ?? 'bg-ink-3';
+}
+
 const semanas = computed(() => {
     const primero = mesFecha.value;
     // Lunes = 0
@@ -291,29 +301,28 @@ function diasRestantesTexto(dias: number | null) {
 <template>
     <Head title="Mantenimiento" />
 
-    <div class="flex flex-col gap-6">
+    <div class="flex flex-col gap-4 md:gap-5">
         <PageHeader
             title="Mantenimiento"
             :count="mantenimientos.total"
             description="Preventivo, correctivo y garantía"
         >
             <template v-if="puedeGestionar" #actions>
-                <Button class="h-11 rounded-xl px-5" @click="sheetOpen = true">
-                    <Plus class="size-[18px]" />
+                <Button class="h-11 px-4 md:h-9" @click="sheetOpen = true">
+                    <Plus stroke-width="1.75" />
                     Programar
                 </Button>
             </template>
         </PageHeader>
 
         <section
-            class="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4"
+            class="grid grid-cols-2 gap-2.5 md:gap-3 xl:grid-cols-4"
             aria-label="Resumen"
         >
             <StatCard
                 title="Programados"
                 :value="resumen.programados"
                 :icon="CalendarClock"
-                tone="sky"
             />
             <StatCard
                 title="Vencidos"
@@ -325,28 +334,26 @@ function diasRestantesTexto(dias: number | null) {
                 title="En proceso"
                 :value="resumen.en_proceso"
                 :icon="Wrench"
-                tone="lemon"
             />
             <StatCard
                 title="Completados (mes)"
                 :value="resumen.completados_mes"
                 :icon="CircleCheck"
-                tone="mint"
             />
         </section>
 
         <Tabs v-model="tab" class="w-full gap-4">
-            <TabsList class="h-11 w-full rounded-xl p-1 sm:w-fit">
+            <TabsList class="h-10 w-full rounded-lg p-1 sm:w-fit">
                 <TabsTrigger
                     value="lista"
-                    class="h-9 flex-1 gap-2 rounded-lg px-4 sm:flex-none"
+                    class="h-8 flex-1 gap-2 rounded-md px-4 sm:flex-none"
                 >
                     <List class="size-4" />
                     Lista
                 </TabsTrigger>
                 <TabsTrigger
                     value="calendario"
-                    class="h-9 flex-1 gap-2 rounded-lg px-4 sm:flex-none"
+                    class="h-8 flex-1 gap-2 rounded-md px-4 sm:flex-none"
                 >
                     <CalendarDays class="size-4" />
                     Calendario
@@ -366,7 +373,7 @@ function diasRestantesTexto(dias: number | null) {
                         @update:model-value="applyFilters"
                     >
                         <SelectTrigger
-                            class="w-full lg:w-40"
+                            class="h-11! w-full lg:h-9! lg:w-40"
                             aria-label="Estado"
                         >
                             <SelectValue placeholder="Estado" />
@@ -387,7 +394,10 @@ function diasRestantesTexto(dias: number | null) {
                         v-model="tipoFilter"
                         @update:model-value="applyFilters"
                     >
-                        <SelectTrigger class="w-full lg:w-40" aria-label="Tipo">
+                        <SelectTrigger
+                            class="h-11! w-full lg:h-9! lg:w-40"
+                            aria-label="Tipo"
+                        >
                             <SelectValue placeholder="Tipo" />
                         </SelectTrigger>
                         <SelectContent>
@@ -405,7 +415,7 @@ function diasRestantesTexto(dias: number | null) {
                         :options="companyOptions"
                         placeholder="Empresa"
                         search-placeholder="Buscar empresa..."
-                        class="w-full lg:w-48"
+                        class="h-11 w-full lg:h-9 lg:w-48"
                         @update:model-value="applyFilters"
                     />
                 </FilterBar>
@@ -425,18 +435,18 @@ function diasRestantesTexto(dias: number | null) {
                     >
                         <Button
                             v-if="search || activeFiltersCount"
-                            variant="ghost"
-                            class="h-11 rounded-xl"
+                            variant="outline"
+                            class="h-11 md:h-9"
                             @click="clearFilters"
                         >
                             Quitar filtros
                         </Button>
                         <Button
                             v-else
-                            class="h-11 rounded-xl px-6"
+                            class="h-11 px-5 md:h-9"
                             @click="sheetOpen = true"
                         >
-                            <Plus class="size-4" />
+                            <Plus stroke-width="1.75" />
                             Programar
                         </Button>
                     </template>
@@ -457,27 +467,26 @@ function diasRestantesTexto(dias: number | null) {
                     class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,1fr)_24rem]"
                 >
                     <section
-                        class="overflow-hidden rounded-[20px] border border-border bg-card shadow-[var(--shadow-soft)]"
+                        class="overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]"
                         aria-labelledby="calendario-titulo"
                     >
                         <div
-                            class="flex items-center justify-between gap-2 border-b border-border px-3 py-2.5 sm:px-4"
+                            class="flex items-center justify-between gap-2 border-b border-border py-1.5 pr-2 pl-4"
                         >
                             <h2
                                 id="calendario-titulo"
-                                class="flex items-center gap-2.5 font-semibold text-foreground"
+                                class="flex items-center gap-2 text-sm font-semibold text-foreground"
                             >
-                                <IconTile
-                                    :icon="CalendarDays"
-                                    tone="peach"
-                                    size="sm"
+                                <CalendarDays
+                                    class="size-4 text-ink-3"
+                                    stroke-width="1.75"
                                 />
                                 {{ tituloMes }}
                             </h2>
                             <div class="flex items-center gap-1">
                                 <Button
                                     variant="outline"
-                                    class="h-10 rounded-xl px-3"
+                                    class="h-10 px-3 md:h-8"
                                     @click="irAMes('hoy')"
                                 >
                                     Hoy
@@ -485,20 +494,20 @@ function diasRestantesTexto(dias: number | null) {
                                 <Button
                                     variant="ghost"
                                     size="icon"
-                                    class="size-11 rounded-xl"
+                                    class="size-11 md:size-8"
                                     aria-label="Mes anterior"
                                     @click="irAMes(-1)"
                                 >
-                                    <ChevronLeft class="size-5" />
+                                    <ChevronLeft stroke-width="1.75" />
                                 </Button>
                                 <Button
                                     variant="ghost"
                                     size="icon"
-                                    class="size-11 rounded-xl"
+                                    class="size-11 md:size-8"
                                     aria-label="Mes siguiente"
                                     @click="irAMes(1)"
                                 >
-                                    <ChevronRight class="size-5" />
+                                    <ChevronRight stroke-width="1.75" />
                                 </Button>
                             </div>
                         </div>
@@ -511,23 +520,24 @@ function diasRestantesTexto(dias: number | null) {
                             <li
                                 v-for="celda in diasConEventos"
                                 :key="celda.fecha"
-                                class="flex gap-3 px-3 py-3"
+                                class="flex gap-3 px-3.5 py-3"
                             >
                                 <span
-                                    class="grid size-12 shrink-0 place-content-center rounded-xl text-center leading-none"
+                                    class="grid size-11 shrink-0 place-content-center rounded-md text-center leading-none"
                                     :class="
                                         celda.fecha === hoy
                                             ? 'bg-primary text-primary-foreground'
-                                            : 'bg-p-peach text-p-peach-ink'
+                                            : 'bg-muted text-foreground'
                                     "
                                 >
                                     <span
-                                        class="text-lg font-semibold tabular-nums"
+                                        class="text-base font-semibold tabular-nums"
                                         >{{ celda.dia }}</span
                                     >
-                                    <span class="text-[11px] font-medium">{{
-                                        nombreDia(celda.fecha)
-                                    }}</span>
+                                    <span
+                                        class="mt-0.5 text-[11px] font-medium opacity-70"
+                                        >{{ nombreDia(celda.fecha) }}</span
+                                    >
                                 </span>
                                 <ul
                                     class="flex min-w-0 flex-1 flex-col gap-1.5"
@@ -542,20 +552,19 @@ function diasRestantesTexto(dias: number | null) {
                                                     ? `/activos/${evento.asset_public_id}`
                                                     : '#'
                                             "
-                                            :class="
-                                                cn(
-                                                    'flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                                                    statusColorClass(
-                                                        evento.color,
-                                                    ),
-                                                )
-                                            "
+                                            class="flex min-h-11 items-center gap-2.5 rounded-md border border-border px-3 py-2 text-sm font-medium text-foreground transition-colors duration-[var(--dur-micro)] outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring active:bg-accent"
                                         >
+                                            <span
+                                                aria-hidden="true"
+                                                class="size-1.5 shrink-0 rounded-full"
+                                                :class="punto(evento.color)"
+                                            />
                                             <ShieldAlert
                                                 v-if="
                                                     evento.clase === 'garantia'
                                                 "
-                                                class="size-4 shrink-0"
+                                                class="size-4 shrink-0 text-ink-3"
+                                                stroke-width="1.75"
                                                 aria-label="Garantía"
                                             />
                                             <span class="truncate">{{
@@ -611,7 +620,7 @@ function diasRestantesTexto(dias: number | null) {
                                         "
                                         :class="
                                             cn(
-                                                'min-h-24 border-r border-border p-1.5 transition-colors last:border-r-0 hover:bg-p-peach/30 xl:min-h-28 2xl:min-h-32',
+                                                'min-h-24 border-r border-border p-1.5 last:border-r-0 xl:min-h-28 2xl:min-h-32',
                                                 !celda.enMes && 'bg-muted/40',
                                             )
                                         "
@@ -624,7 +633,7 @@ function diasRestantesTexto(dias: number | null) {
                                                         ? 'text-foreground'
                                                         : 'text-muted-foreground/60',
                                                     celda.fecha === hoy &&
-                                                        'font-semibold text-primary ring-2 ring-primary',
+                                                        'bg-primary font-semibold text-primary-foreground',
                                                 )
                                             "
                                             >{{ celda.dia }}</span
@@ -644,21 +653,21 @@ function diasRestantesTexto(dias: number | null) {
                                                             : '#'
                                                     "
                                                     :title="`${evento.titulo}${evento.detalle ? ' — ' + evento.detalle : ''}`"
-                                                    :class="
-                                                        cn(
-                                                            'flex items-center gap-1 truncate rounded-md border px-1.5 py-0.5 text-[11px] leading-4 font-medium transition-transform hover:-translate-y-px focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                                                            statusColorClass(
-                                                                evento.color,
-                                                            ),
-                                                        )
-                                                    "
+                                                    class="flex items-center gap-1.5 truncate rounded bg-muted/70 px-1.5 py-0.5 text-[11px] leading-4 font-medium text-foreground transition-colors duration-[var(--dur-micro)] outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                                                 >
+                                                    <span
+                                                        aria-hidden="true"
+                                                        class="size-1.5 shrink-0 rounded-full"
+                                                        :class="
+                                                            punto(evento.color)
+                                                        "
+                                                    />
                                                     <ShieldAlert
                                                         v-if="
                                                             evento.clase ===
                                                             'garantia'
                                                         "
-                                                        class="size-3 shrink-0"
+                                                        class="size-3 shrink-0 text-ink-3"
                                                         aria-label="Garantía"
                                                     />
                                                     <span class="truncate">{{
@@ -685,17 +694,16 @@ function diasRestantesTexto(dias: number | null) {
                     </section>
 
                     <aside
-                        class="h-fit overflow-hidden rounded-[20px] border border-border bg-card shadow-[var(--shadow-soft)]"
+                        class="h-fit overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]"
                         aria-labelledby="garantias-titulo"
                     >
                         <h2
                             id="garantias-titulo"
-                            class="flex items-center gap-2.5 border-b border-border px-4 py-3 font-semibold text-foreground"
+                            class="flex min-h-11 items-center gap-2 border-b border-border px-4 text-sm font-semibold text-foreground"
                         >
-                            <IconTile
-                                :icon="ShieldAlert"
-                                tone="lemon"
-                                size="sm"
+                            <ShieldAlert
+                                class="size-4 text-ink-3"
+                                stroke-width="1.75"
                             />
                             Garantías por vencer
                             <HelpTip
@@ -706,10 +714,9 @@ function diasRestantesTexto(dias: number | null) {
                             v-if="garantiasPorVencer.length === 0"
                             class="flex flex-col items-center gap-2 px-4 py-8 text-center text-sm text-muted-foreground"
                         >
-                            <IconTile
-                                :icon="ShieldCheck"
-                                tone="mint"
-                                size="lg"
+                            <ShieldCheck
+                                class="size-5 text-ink-3"
+                                stroke-width="1.75"
                             />
                             Ninguna por vencer
                         </div>
@@ -720,7 +727,7 @@ function diasRestantesTexto(dias: number | null) {
                             >
                                 <Link
                                     :href="`/activos/${g.public_id}`"
-                                    class="block px-4 py-3 transition-colors hover:bg-p-lemon/40 focus-visible:bg-p-lemon/40 focus-visible:outline-none"
+                                    class="block px-4 py-2.5 transition-colors duration-[var(--dur-micro)] outline-none hover:bg-accent focus-visible:bg-accent"
                                 >
                                     <div
                                         class="flex items-center justify-between gap-2"
@@ -734,10 +741,14 @@ function diasRestantesTexto(dias: number | null) {
                                             :color="g.garantia.color"
                                         />
                                     </div>
-                                    <p class="truncate text-sm text-foreground">
+                                    <p
+                                        class="mt-0.5 truncate text-sm font-medium text-foreground"
+                                    >
                                         {{ g.name }}
                                     </p>
-                                    <p class="text-xs text-muted-foreground">
+                                    <p
+                                        class="text-xs text-muted-foreground tabular-nums"
+                                    >
                                         {{
                                             diasRestantesTexto(
                                                 g.garantia.dias_restantes,

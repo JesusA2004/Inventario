@@ -54,15 +54,15 @@ const place = computed(() =>
 <template>
     <Head :title="responsible.full_name" />
 
-    <div class="flex w-full flex-col gap-5 md:gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <header
-            class="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)] sm:flex-row sm:items-center sm:p-6"
+            class="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-soft)] sm:flex-row sm:items-center sm:p-6"
         >
             <PersonAvatar
                 :name="responsible.full_name"
                 :muted="!responsible.active"
                 size="lg"
-                class="tile-pop size-16 text-lg"
+                class="size-16 text-lg"
             />
             <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
@@ -98,7 +98,7 @@ const place = computed(() =>
                             ? `mailto:${responsible.email}`
                             : undefined
                     "
-                    class="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl bg-p-sky px-3 text-sm text-p-sky-ink"
+                    class="inline-flex min-h-11 max-w-full items-center gap-2 rounded-md border border-border bg-card px-3 text-sm text-foreground"
                     :title="responsible.email ?? 'Sin correo'"
                 >
                     <Mail class="size-4 shrink-0" aria-hidden="true" />
@@ -113,7 +113,7 @@ const place = computed(() =>
                             ? `tel:${responsible.phone}`
                             : undefined
                     "
-                    class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-p-mint px-3 text-sm text-p-mint-ink"
+                    class="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-card px-3 text-sm text-foreground"
                 >
                     <Phone class="size-4 shrink-0" aria-hidden="true" />
                     {{ responsible.phone ?? 'Sin teléfono' }}
@@ -126,7 +126,7 @@ const place = computed(() =>
                 id="equipos"
                 class="flex items-center gap-2.5 text-lg font-semibold text-foreground"
             >
-                <IconTile :icon="Boxes" tone="sky" size="sm" />
+                <IconTile :icon="Boxes" size="sm" />
                 Equipos actuales
                 <span
                     class="rounded-full bg-card px-2.5 py-0.5 text-sm font-semibold text-muted-foreground tabular-nums shadow-[var(--shadow-soft)]"
@@ -147,9 +147,9 @@ const place = computed(() =>
                     v-for="asset in assets"
                     :key="asset.public_id"
                     :href="`/activos/${asset.public_id}`"
-                    class="lift flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    class="lift flex items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/25"
                 >
-                    <IconTile :icon="Laptop" tone="sky" size="lg" />
+                    <IconTile :icon="Laptop" size="lg" />
                     <span class="min-w-0 flex-1">
                         <span
                             class="block truncate font-semibold text-foreground"
@@ -183,7 +183,7 @@ const place = computed(() =>
                 id="responsivas"
                 class="flex items-center gap-2.5 text-lg font-semibold text-foreground"
             >
-                <IconTile :icon="FileSignature" tone="aqua" size="sm" />
+                <IconTile :icon="FileSignature" size="sm" />
                 Responsivas
             </h2>
             <ResponsibilitiesTab

@@ -43,7 +43,7 @@ function send() {
     <Dialog v-model:open="open">
         <DialogContent class="sm:max-w-md">
             <DialogHeader>
-                <div class="mb-1 flex items-center gap-2 text-emerald-600">
+                <div class="mb-1 flex items-center gap-2 text-success">
                     <CheckCircle2 class="size-5" />
                     <DialogTitle>Equipo asignado correctamente</DialogTitle>
                 </div>
@@ -57,7 +57,7 @@ function send() {
 
             <div
                 v-if="responsibility && !responsibility.has_email"
-                class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-400"
+                class="rounded-md border border-l-2 border-border border-l-warning bg-muted/50 p-3 text-[13px] text-foreground"
             >
                 Este responsable no tiene correo electrónico registrado. Puedes
                 imprimir la responsiva en papel, o

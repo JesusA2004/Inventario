@@ -279,7 +279,7 @@ const selectedCompanyName = computed(
 <template>
     <Head title="Documentos / Responsivas" />
 
-    <div class="flex w-full flex-col gap-5 md:gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader title="Responsivas" description="Formato legal por empresa">
             <template #actions>
                 <div class="w-full sm:w-72">
@@ -306,7 +306,7 @@ const selectedCompanyName = computed(
 
         <Tabs v-else default-value="general" class="w-full gap-4">
             <TabsList
-                class="h-auto w-full justify-start gap-1 overflow-x-auto rounded-2xl p-1 sm:w-fit"
+                class="h-auto w-full justify-start gap-1 overflow-x-auto rounded-xl p-1 sm:w-fit"
             >
                 <TabsTrigger
                     value="general"
@@ -343,10 +343,10 @@ const selectedCompanyName = computed(
                 <form class="flex flex-col gap-4" @submit.prevent="submit">
                     <div class="grid gap-4 xl:grid-cols-2">
                         <section
-                            class="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]"
+                            class="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]"
                         >
                             <div class="mb-5 flex items-center gap-3">
-                                <IconTile :icon="Building2" tone="sky" />
+                                <IconTile :icon="Building2" />
                                 <h2 class="text-lg font-semibold">Documento</h2>
                             </div>
                             <div class="grid gap-4 lg:grid-cols-2">
@@ -358,7 +358,6 @@ const selectedCompanyName = computed(
                                         id="legal-business-name"
                                         v-model="form.legal_business_name"
                                         placeholder="Nombre de la empresa"
-                                        class="h-11"
                                     />
                                 </div>
                                 <div class="grid content-start gap-2">
@@ -369,7 +368,6 @@ const selectedCompanyName = computed(
                                         id="issuing-city"
                                         v-model="form.issuing_city"
                                         placeholder="Cuernavaca, Morelos"
-                                        class="h-11"
                                     />
                                 </div>
                                 <div class="grid content-start gap-2">
@@ -382,7 +380,6 @@ const selectedCompanyName = computed(
                                             form.institutional_receiver_name
                                         "
                                         placeholder="Opcional"
-                                        class="h-11"
                                     />
                                 </div>
                                 <div class="grid content-start gap-2">
@@ -394,17 +391,16 @@ const selectedCompanyName = computed(
                                         v-model="
                                             form.institutional_receiver_position
                                         "
-                                        class="h-11"
                                     />
                                 </div>
                             </div>
                         </section>
 
                         <section
-                            class="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]"
+                            class="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]"
                         >
                             <div class="mb-5 flex items-center gap-3">
-                                <IconTile :icon="UserRoundPen" tone="peach" />
+                                <IconTile :icon="UserRoundPen" />
                                 <h2
                                     class="flex items-center gap-1.5 text-lg font-semibold"
                                 >
@@ -420,7 +416,6 @@ const selectedCompanyName = computed(
                                     <Input
                                         id="grantor-name"
                                         v-model="form.default_grantor_name"
-                                        class="h-11"
                                     />
                                     <InputError
                                         :message="
@@ -434,7 +429,6 @@ const selectedCompanyName = computed(
                                         id="grantor-position"
                                         v-model="form.default_grantor_position"
                                         placeholder="Encargado de sistemas"
-                                        class="h-11"
                                     />
                                 </div>
                                 <div
@@ -445,17 +439,16 @@ const selectedCompanyName = computed(
                                         id="grantor-email"
                                         v-model="form.default_grantor_email"
                                         type="email"
-                                        class="h-11"
                                     />
                                 </div>
                             </div>
                         </section>
 
                         <section
-                            class="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]"
+                            class="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]"
                         >
                             <div class="mb-5 flex items-center gap-3">
-                                <IconTile :icon="FilePlus2" tone="mint" />
+                                <IconTile :icon="FilePlus2" />
                                 <h2 class="text-lg font-semibold">Firma</h2>
                             </div>
                             <div class="grid gap-4 lg:grid-cols-2">
@@ -471,7 +464,6 @@ const selectedCompanyName = computed(
                                         type="number"
                                         min="1"
                                         max="90"
-                                        class="h-11"
                                     />
                                 </div>
                                 <div class="grid content-start gap-2">
@@ -485,7 +477,7 @@ const selectedCompanyName = computed(
                                     >
                                         <SelectTrigger
                                             id="template-select"
-                                            class="h-11 w-full"
+                                            class="w-full"
                                             ><SelectValue
                                                 placeholder="Automática (última aprobada)"
                                         /></SelectTrigger>
@@ -530,10 +522,10 @@ const selectedCompanyName = computed(
                         </section>
 
                         <section
-                            class="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]"
+                            class="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]"
                         >
                             <div class="mb-5 flex items-center gap-3">
-                                <IconTile :icon="ShieldCheck" tone="lilac" />
+                                <IconTile :icon="ShieldCheck" />
                                 <h2 class="text-lg font-semibold">
                                     Privacidad
                                 </h2>
@@ -547,7 +539,6 @@ const selectedCompanyName = computed(
                                         id="privacy-email"
                                         v-model="form.privacy_contact_email"
                                         type="email"
-                                        class="h-11"
                                     />
                                 </div>
                                 <div class="grid content-start gap-2">
@@ -558,7 +549,6 @@ const selectedCompanyName = computed(
                                         id="privacy-url"
                                         v-model="form.privacy_notice_url"
                                         placeholder="/aviso-de-privacidad"
-                                        class="h-11"
                                     />
                                 </div>
                             </div>
@@ -569,7 +559,7 @@ const selectedCompanyName = computed(
                         <Button
                             type="submit"
                             :disabled="form.processing"
-                            class="h-11 w-full rounded-xl px-6 sm:w-auto"
+                            class="w-full px-6 sm:w-auto"
                         >
                             <Spinner v-if="form.processing" />
                             <Save v-else class="size-4" />
@@ -583,7 +573,7 @@ const selectedCompanyName = computed(
             <TabsContent value="plantilla" class="flex flex-col gap-4">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div class="flex min-w-0 items-center gap-3">
-                        <IconTile :icon="ScrollText" tone="aqua" />
+                        <IconTile :icon="ScrollText" />
                         <h2
                             class="flex min-w-0 items-center gap-1.5 text-lg font-semibold"
                         >
@@ -597,7 +587,6 @@ const selectedCompanyName = computed(
                     </div>
                     <Button
                         variant="outline"
-                        class="h-11 rounded-xl sm:h-10"
                         @click="showTemplateForm = !showTemplateForm"
                     >
                         <FilePlus2 class="size-4" />
@@ -607,7 +596,7 @@ const selectedCompanyName = computed(
 
                 <form
                     v-if="showTemplateForm"
-                    class="grid gap-4 rounded-2xl border border-dashed border-border bg-card p-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]"
+                    class="grid gap-4 rounded-xl border border-dashed border-border bg-card p-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]"
                     @submit.prevent="submitTemplate"
                 >
                     <div class="grid content-start gap-4">
@@ -616,7 +605,6 @@ const selectedCompanyName = computed(
                             <Input
                                 v-model="templateForm.title"
                                 placeholder="Responsiva de equipo"
-                                class="h-11"
                             />
                             <InputError :message="templateForm.errors.title" />
                         </div>
@@ -625,7 +613,6 @@ const selectedCompanyName = computed(
                             <Input
                                 v-model="templateForm.document_title"
                                 placeholder="RESPONSIVA DE EQUIPO DE CÓMPUTO"
-                                class="h-11"
                             />
                             <InputError
                                 :message="templateForm.errors.document_title"
@@ -645,7 +632,6 @@ const selectedCompanyName = computed(
                                 <Input
                                     v-model="templateForm.receiver_label"
                                     placeholder="Receptor"
-                                    class="h-11"
                                 />
                             </div>
                             <div class="grid gap-2">
@@ -653,7 +639,6 @@ const selectedCompanyName = computed(
                                 <Input
                                     v-model="templateForm.grantor_label"
                                     placeholder="Otorgante"
-                                    class="h-11"
                                 />
                             </div>
                         </div>
@@ -680,7 +665,7 @@ const selectedCompanyName = computed(
                         <div class="mt-2 flex justify-end">
                             <Button
                                 type="submit"
-                                class="h-11 w-full rounded-xl sm:w-auto"
+                                class="w-full sm:w-auto"
                                 :disabled="templateForm.processing"
                             >
                                 <Spinner v-if="templateForm.processing" />
@@ -704,7 +689,7 @@ const selectedCompanyName = computed(
                     <li
                         v-for="template in templates"
                         :key="template.id"
-                        class="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
+                        class="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
                     >
                         <div class="flex items-start gap-3">
                             <IconTile
@@ -751,7 +736,7 @@ const selectedCompanyName = computed(
                                 "
                                 size="sm"
                                 variant="outline"
-                                class="h-10 rounded-xl"
+                                class="h-10"
                                 @click="approveTemplate(template)"
                             >
                                 <ShieldCheck class="size-4" />
@@ -768,7 +753,7 @@ const selectedCompanyName = computed(
                     <div
                         v-for="(meta, key) in brandingLabels"
                         :key="key"
-                        class="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
+                        class="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
                     >
                         <p
                             class="flex items-center gap-1.5 text-sm font-medium text-foreground"
@@ -779,7 +764,7 @@ const selectedCompanyName = computed(
 
                         <div
                             v-if="settings[meta.column]"
-                            class="relative flex h-32 items-center justify-center overflow-hidden rounded-xl border border-border bg-p-slate/50"
+                            class="relative flex h-32 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted"
                         >
                             <img
                                 :src="`/storage/${settings[meta.column]}`"
@@ -800,7 +785,7 @@ const selectedCompanyName = computed(
                         </div>
                         <div
                             v-else
-                            class="flex h-32 items-center justify-center rounded-xl border border-dashed border-border bg-p-slate/30 text-p-slate-ink"
+                            class="flex h-32 items-center justify-center rounded-xl border border-dashed border-border bg-muted text-muted-foreground"
                         >
                             <ImageIcon class="size-7" />
                         </div>
@@ -808,7 +793,6 @@ const selectedCompanyName = computed(
                         <Input
                             type="file"
                             accept="image/*"
-                            class="h-11"
                             @change="pickFile(key, $event)"
                         />
                         <InputError :message="brandingForm.errors[key]" />
@@ -829,7 +813,7 @@ const selectedCompanyName = computed(
                         Sin imágenes, se usa el membrete oficial de MR LANA.
                     </p>
                     <Button
-                        class="h-11 w-full rounded-xl px-6 sm:ml-auto sm:w-auto"
+                        class="w-full px-6 sm:ml-auto sm:w-auto"
                         :disabled="
                             brandingForm.processing ||
                             !(
@@ -852,14 +836,13 @@ const selectedCompanyName = computed(
             <TabsContent value="privacidad" class="flex flex-col gap-4">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-3">
-                        <IconTile :icon="ShieldCheck" tone="lilac" />
+                        <IconTile :icon="ShieldCheck" />
                         <h2 class="text-lg font-semibold">
                             Aviso de privacidad
                         </h2>
                     </div>
                     <Button
                         variant="outline"
-                        class="h-11 rounded-xl sm:h-10"
                         @click="showPrivacyForm = !showPrivacyForm"
                     >
                         <FilePlus2 class="size-4" />
@@ -869,7 +852,7 @@ const selectedCompanyName = computed(
 
                 <form
                     v-if="showPrivacyForm"
-                    class="flex flex-col gap-3 rounded-2xl border border-dashed border-border bg-card p-4"
+                    class="flex flex-col gap-3 rounded-xl border border-dashed border-border bg-card p-4"
                     @submit.prevent="submitPrivacy"
                 >
                     <Textarea
@@ -880,7 +863,7 @@ const selectedCompanyName = computed(
                     <div class="flex justify-end">
                         <Button
                             type="submit"
-                            class="h-11 w-full rounded-xl sm:w-auto"
+                            class="w-full sm:w-auto"
                             :disabled="privacyForm.processing"
                         >
                             <Spinner v-if="privacyForm.processing" />
@@ -903,7 +886,7 @@ const selectedCompanyName = computed(
                     <li
                         v-for="notice in privacyNotices"
                         :key="notice.id"
-                        class="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
+                        class="flex min-h-16 items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
                     >
                         <span class="flex items-center gap-3 font-medium">
                             <IconTile

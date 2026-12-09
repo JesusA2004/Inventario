@@ -96,10 +96,10 @@ defineOptions({
 });
 
 const tabs: { key: Tab; label: string; icon: LucideIcon; tone: Tone }[] = [
-    { key: 'empresas', label: 'Empresas', icon: Building2, tone: 'peach' },
-    { key: 'sucursales', label: 'Sucursales', icon: Store, tone: 'sky' },
-    { key: 'areas', label: 'Áreas', icon: Layers, tone: 'lilac' },
-    { key: 'personas', label: 'Personas', icon: Users, tone: 'mint' },
+    { key: 'empresas', label: 'Empresas', icon: Building2, tone: 'slate' },
+    { key: 'sucursales', label: 'Sucursales', icon: Store, tone: 'slate' },
+    { key: 'areas', label: 'Áreas', icon: Layers, tone: 'slate' },
+    { key: 'personas', label: 'Personas', icon: Users, tone: 'slate' },
 ];
 
 const currentTab = computed(
@@ -235,7 +235,7 @@ const emptyText = computed(() =>
 <template>
     <Head title="Organización" />
 
-    <div class="flex w-full flex-col gap-5 md:gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader title="Organización">
             <template #actions>
                 <span
@@ -264,9 +264,9 @@ const emptyText = computed(() =>
                 :aria-selected="tab === item.key"
                 :class="
                     cn(
-                        'lift flex min-h-[76px] items-center gap-3 rounded-2xl border bg-card p-3 text-left shadow-[var(--shadow-soft)] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:p-4',
+                        'lift flex min-h-16 items-center gap-3 rounded-xl border bg-card p-3 text-left shadow-[var(--shadow-soft)] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/25 sm:p-4',
                         tab === item.key
-                            ? 'border-primary ring-1 ring-primary'
+                            ? 'border-primary bg-primary-soft'
                             : 'border-border',
                     )
                 "
@@ -275,7 +275,7 @@ const emptyText = computed(() =>
                 <IconTile :icon="item.icon" :tone="item.tone" size="lg" />
                 <span class="min-w-0">
                     <span
-                        class="block text-[1.6rem] leading-none font-semibold tracking-tight tabular-nums"
+                        class="block text-xl leading-none font-semibold tracking-tight tabular-nums"
                         :class="toneInk[item.tone]"
                     >
                         {{ nf.format(counts[item.key]) }}
@@ -304,12 +304,12 @@ const emptyText = computed(() =>
                 v-model="search"
                 type="search"
                 :placeholder="placeholders[tab]"
-                class="h-12 w-full rounded-2xl border border-input bg-card pr-12 pl-10 text-[15px] text-foreground shadow-[var(--shadow-soft)] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-search-cancel-button]:hidden"
+                class="h-10 w-full rounded-lg border border-input bg-card pr-12 pl-10 text-base text-foreground outline-none placeholder:text-ink-3 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20 md:text-sm pointer-coarse:h-11 [&::-webkit-search-cancel-button]:hidden"
             />
             <button
                 v-if="search"
                 type="button"
-                class="absolute top-1/2 right-1 flex size-10 -translate-y-1/2 items-center justify-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground"
+                class="absolute top-1/2 right-0.5 flex size-9 -translate-y-1/2 items-center justify-center rounded-md text-ink-3 hover:bg-accent hover:text-foreground"
                 aria-label="Limpiar búsqueda"
                 @click="search = ''"
             >
@@ -336,14 +336,14 @@ const emptyText = computed(() =>
                     :key="company.id"
                     :class="
                         cn(
-                            'lift flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]',
+                            'lift flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]',
                             !company.active && 'opacity-60',
                         )
                     "
                 >
                     <div class="flex items-center gap-3">
                         <span
-                            class="icon-tile flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border bg-p-peach text-sm font-semibold text-p-peach-ink"
+                            class="icon-tile flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted text-sm font-semibold text-muted-foreground"
                             :style="
                                 !company.logo_url && company.color
                                     ? {
@@ -379,7 +379,7 @@ const emptyText = computed(() =>
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <span
-                            class="flex items-center gap-2 rounded-xl bg-p-sky/70 px-3 py-2 text-p-sky-ink"
+                            class="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-muted-foreground"
                             :title="`${company.branches_count} sucursales`"
                         >
                             <Store class="size-4" aria-hidden="true" />
@@ -389,7 +389,7 @@ const emptyText = computed(() =>
                             <span class="truncate text-xs">sucursales</span>
                         </span>
                         <span
-                            class="flex items-center gap-2 rounded-xl bg-p-lilac/70 px-3 py-2 text-p-lilac-ink"
+                            class="flex items-center gap-2 rounded-xl bg-muted px-3 py-2 text-muted-foreground"
                             :title="`${company.assets_count} activos`"
                         >
                             <Laptop class="size-4" aria-hidden="true" />
@@ -412,12 +412,12 @@ const emptyText = computed(() =>
                     :key="branch.id"
                     :class="
                         cn(
-                            'lift flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]',
+                            'lift flex items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]',
                             !branch.active && 'opacity-60',
                         )
                     "
                 >
-                    <IconTile :icon="MapPin" tone="sky" size="lg" />
+                    <IconTile :icon="MapPin" size="lg" />
                     <div class="min-w-0 flex-1">
                         <p class="truncate font-semibold text-foreground">
                             {{ branch.name }}
@@ -430,7 +430,7 @@ const emptyText = computed(() =>
                         </p>
                     </div>
                     <span
-                        class="flex shrink-0 items-center gap-1.5 rounded-full bg-p-lilac px-2.5 py-1 text-sm font-semibold text-p-lilac-ink tabular-nums"
+                        class="flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-sm font-semibold text-muted-foreground tabular-nums"
                         :title="`${branch.assets_count} activos`"
                     >
                         <Laptop class="size-3.5" aria-hidden="true" />
@@ -449,12 +449,12 @@ const emptyText = computed(() =>
                     :key="department.id"
                     :class="
                         cn(
-                            'lift flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]',
+                            'lift flex items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]',
                             !department.active && 'opacity-60',
                         )
                     "
                 >
-                    <IconTile :icon="Layers" tone="lilac" size="lg" />
+                    <IconTile :icon="Layers" size="lg" />
                     <div class="min-w-0 flex-1">
                         <p class="truncate font-semibold text-foreground">
                             {{ department.name }}
@@ -464,7 +464,7 @@ const emptyText = computed(() =>
                         </p>
                     </div>
                     <span
-                        class="flex shrink-0 items-center gap-1.5 rounded-full bg-p-mint px-2.5 py-1 text-sm font-semibold text-p-mint-ink tabular-nums"
+                        class="flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-sm font-medium text-muted-foreground tabular-nums"
                         :title="`${department.people_count} personas`"
                     >
                         <Users class="size-3.5" aria-hidden="true" />
@@ -481,7 +481,7 @@ const emptyText = computed(() =>
                 <li v-for="person in people" :key="person.id">
                     <button
                         type="button"
-                        class="lift flex h-full w-full items-center gap-3 rounded-2xl border border-border bg-card p-4 text-left shadow-[var(--shadow-soft)] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        class="lift flex h-full w-full items-center gap-3 rounded-xl border border-border bg-card p-4 text-left shadow-[var(--shadow-soft)] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/25"
                         @click="openPerson(person)"
                     >
                         <PersonAvatar
@@ -528,8 +528,8 @@ const emptyText = computed(() =>
                                     cn(
                                         'flex items-center gap-1 rounded-full px-2 py-0.5 text-sm font-semibold tabular-nums',
                                         person.assets_count > 0
-                                            ? 'bg-p-sky text-p-sky-ink'
-                                            : 'bg-p-slate text-p-slate-ink',
+                                            ? 'bg-primary-soft text-primary'
+                                            : 'bg-muted text-muted-foreground',
                                     )
                                 "
                                 :aria-label="`${person.assets_count} activos asignados`"
@@ -610,7 +610,7 @@ const emptyText = computed(() =>
                     <p
                         class="flex items-center gap-2 px-5 pt-4 pb-2 text-sm font-semibold text-foreground"
                     >
-                        <IconTile :icon="Laptop" tone="sky" size="sm" />
+                        <IconTile :icon="Laptop" size="sm" />
                         <span class="flex-1">Activos asignados</span>
                         <span class="text-muted-foreground tabular-nums">{{
                             loadingAssets
@@ -659,10 +659,10 @@ const emptyText = computed(() =>
                             >
                                 <Link
                                     :href="`/activos/${asset.public_id}`"
-                                    class="flex items-center gap-3 rounded-xl p-2 transition-colors outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                    class="flex items-center gap-3 rounded-xl p-2 transition-colors outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/25"
                                 >
                                     <span
-                                        class="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-p-sky text-p-sky-ink"
+                                        class="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground"
                                     >
                                         <img
                                             v-if="asset.photo_url"

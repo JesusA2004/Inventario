@@ -176,7 +176,7 @@ function toggle(id: number) {
 <template>
     <Head title="Consumibles" />
 
-    <div class="flex w-full flex-col gap-5 md:gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader
             title="Consumibles"
             description="Existencias por almacén"
@@ -334,11 +334,11 @@ function toggle(id: number) {
 
         <template v-else>
             <div
-                class="overflow-x-auto rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
+                class="overflow-x-auto rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]"
             >
                 <table class="w-full text-sm">
                     <thead
-                        class="border-b border-border bg-muted/40 text-xs text-muted-foreground"
+                        class="border-b border-border text-xs text-muted-foreground"
                     >
                         <tr>
                             <th scope="col" class="w-8 px-2 py-2">
@@ -388,12 +388,12 @@ function toggle(id: number) {
                             :key="consumible.id"
                         >
                             <tr
-                                class="border-b border-border last:border-0 hover:bg-muted/40"
+                                class="border-b border-border last:border-0 hover:bg-accent/60"
                             >
                                 <td class="px-2 py-2 align-top">
                                     <button
                                         type="button"
-                                        class="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-30"
+                                        class="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/25 focus-visible:outline-none disabled:opacity-30"
                                         :aria-expanded="
                                             expandidos.has(consumible.id)
                                         "

@@ -118,7 +118,7 @@ defineExpose({ clear, toDataUrl });
 <template>
     <canvas
         ref="canvasRef"
-        class="h-44 w-full touch-none rounded-lg border-2 border-dashed border-slate-300 bg-white"
+        class="h-44 w-full touch-none rounded-lg border border-dashed border-border bg-white"
         @pointerdown="start"
         @pointermove="move"
         @pointerup="end"

@@ -66,9 +66,9 @@ const isPw = props.type === 'password';
 }
 .ff__input {
     width: 100%;
-    height: 58px;
-    padding: 22px 14px 6px 46px;
-    border-radius: 14px;
+    height: 52px;
+    padding: 20px 14px 5px 46px;
+    border-radius: 10px;
     border: 1px solid var(--line);
     background: color-mix(in srgb, var(--surface) 82%, transparent);
     color: var(--ink);
@@ -88,10 +88,10 @@ const isPw = props.type === 'password';
 .ff__input:focus {
     border-color: var(--accent);
     background: var(--surface);
-    box-shadow: 0 0 0 4px var(--accent-soft);
+    box-shadow: 0 0 0 3px var(--accent-soft);
 }
 .is-invalid .ff__input {
-    border-color: #db3f67;
+    border-color: var(--destructive);
 }
 .ff__input:-webkit-autofill {
     -webkit-text-fill-color: var(--ink);

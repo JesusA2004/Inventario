@@ -93,7 +93,7 @@ function formatDate(value: string): string {
 <template>
     <Head title="Auditorías" />
 
-    <div class="flex w-full flex-col gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader
             title="Auditorías"
             description="Levantamientos físicos"
@@ -101,7 +101,7 @@ function formatDate(value: string): string {
             :count="audits.total"
         >
             <template #actions>
-                <Button as-child class="h-11 rounded-xl px-5">
+                <Button as-child class="px-5">
                     <Link href="/auditorias/crear">
                         <Plus />
                         Nueva auditoría
@@ -123,9 +123,9 @@ function formatDate(value: string): string {
                 :aria-checked="status === option.value"
                 :class="
                     cn(
-                        'inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm transition-colors',
+                        'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors pointer-coarse:h-9',
                         status === option.value
-                            ? 'border-transparent bg-p-aqua font-medium text-p-aqua-ink'
+                            ? 'border-transparent bg-primary-soft font-medium text-primary'
                             : 'border-border bg-card text-muted-foreground hover:text-foreground',
                     )
                 "
@@ -143,7 +143,7 @@ function formatDate(value: string): string {
             description="Inicia una para levantar una sucursal."
         >
             <template #action>
-                <Button as-child class="h-11 rounded-xl">
+                <Button as-child>
                     <Link href="/auditorias/crear">
                         <Plus />
                         Nueva auditoría
@@ -159,10 +159,10 @@ function formatDate(value: string): string {
                 <li v-for="audit in audits.data" :key="audit.id">
                     <Link
                         :href="`/auditorias/${audit.id}`"
-                        class="lift flex h-full flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:p-5"
+                        class="lift flex h-full flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] focus-visible:ring-[3px] focus-visible:ring-ring/25 focus-visible:outline-none sm:p-5"
                     >
                         <div class="flex items-start gap-3">
-                            <IconTile :icon="ClipboardCheck" tone="aqua" />
+                            <IconTile :icon="ClipboardCheck" />
                             <div class="min-w-0 flex-1">
                                 <p class="truncate font-semibold">
                                     {{ audit.name }}
@@ -197,7 +197,7 @@ function formatDate(value: string): string {
                                 >
                             </div>
                             <div
-                                class="h-2 overflow-hidden rounded-full bg-p-slate"
+                                class="h-1.5 overflow-hidden rounded-full bg-muted"
                                 role="progressbar"
                                 :aria-valuenow="audit.found_count"
                                 :aria-valuemin="0"
@@ -205,7 +205,7 @@ function formatDate(value: string): string {
                                 :aria-label="`${audit.found_count} de ${audit.items_count} encontrados`"
                             >
                                 <div
-                                    class="h-full rounded-full bg-p-aqua-ink transition-[width] duration-500"
+                                    class="h-full rounded-full bg-primary transition-[width] duration-500"
                                     :style="{ width: `${percent(audit)}%` }"
                                 />
                             </div>

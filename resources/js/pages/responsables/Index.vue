@@ -7,7 +7,8 @@ import EmptyState from '@/components/EmptyState.vue';
 import FilterBar from '@/components/FilterBar.vue';
 import InputError from '@/components/InputError.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import { Badge } from '@/components/ui/badge';
+import PersonAvatar from '@/components/PersonAvatar.vue';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -211,10 +212,10 @@ function destroy() {
 <template>
     <Head title="Responsables" />
 
-    <div class="flex w-full flex-col gap-5 md:gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader title="Responsables" :count="responsiblePeople.length">
             <template #actions>
-                <Button class="h-11 rounded-xl px-5" @click="openCreate">
+                <Button @click="openCreate">
                     <Plus class="size-4" />
                     Nuevo responsable
                 </Button>
@@ -251,115 +252,191 @@ function destroy() {
         >
             <template #action>
                 <Button @click="openCreate">
-                    <Plus class="mr-1 size-4" />
+                    <Plus class="size-4" />
                     Nuevo responsable
                 </Button>
             </template>
         </EmptyState>
 
-        <div
-            v-else
-            class="overflow-x-auto rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
-        >
-            <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Responsable</TableHead>
-                        <TableHead>Empresa</TableHead>
-                        <TableHead>Sucursal / área</TableHead>
-                        <TableHead>Activos</TableHead>
-                        <TableHead>Estado</TableHead>
-                        <TableHead class="w-10" />
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    <TableRow
-                        v-for="responsible in responsiblePeople"
-                        :key="responsible.id"
-                    >
-                        <TableCell>
-                            <Link
-                                :href="`/responsables/${responsible.id}`"
-                                class="font-medium text-foreground hover:underline"
-                            >
-                                {{ responsible.full_name }}
-                            </Link>
-                            <p class="text-xs text-muted-foreground">
-                                <span
-                                    v-if="responsible.people_colaborador_id"
-                                    class="mr-1.5 rounded border px-1 py-px text-[10px] font-medium text-foreground"
-                                    title="Sincronizado desde Mr. Lana People"
-                                    >People<template
-                                        v-if="responsible.numero_empleado"
-                                    >
-                                        {{
-                                            responsible.numero_empleado
-                                        }}</template
-                                    ></span
-                                >{{ responsible.position }}
-                            </p>
-                        </TableCell>
-                        <TableCell>{{ responsible.company.name }}</TableCell>
-                        <TableCell class="text-sm text-muted-foreground">
+        <template v-else>
+            <!-- Celular: lista en lugar de tabla -->
+            <ul
+                class="rich-list overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)] md:hidden"
+            >
+                <li
+                    v-for="responsible in responsiblePeople"
+                    :key="responsible.id"
+                    class="rich-row pr-1.5"
+                >
+                    <PersonAvatar :name="responsible.full_name" size="sm" />
+                    <div class="min-w-0 flex-1">
+                        <Link
+                            :href="`/responsables/${responsible.id}`"
+                            class="block truncate text-sm font-medium text-foreground"
+                        >
+                            {{ responsible.full_name }}
+                        </Link>
+                        <p class="truncate text-xs text-muted-foreground">
                             {{
                                 [
+                                    responsible.position,
                                     responsible.branch?.name,
                                     responsible.department?.name,
                                 ]
                                     .filter(Boolean)
-                                    .join(' · ') || '—'
+                                    .join(' · ') || responsible.company.name
                             }}
-                        </TableCell>
-                        <TableCell>{{
-                            responsible.assets_in_charge_count
-                        }}</TableCell>
-                        <TableCell>
-                            <Badge
-                                :variant="
-                                    responsible.active ? 'default' : 'secondary'
-                                "
+                            · {{ responsible.assets_in_charge_count }} activos
+                        </p>
+                    </div>
+                    <StatusBadge
+                        v-if="!responsible.active"
+                        label="Inactivo"
+                        color="gray"
+                    />
+                    <DropdownMenu>
+                        <DropdownMenuTrigger as-child>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                class="size-10 shrink-0 text-muted-foreground"
+                                aria-label="Acciones"
                             >
-                                {{ responsible.active ? 'Activo' : 'Inactivo' }}
-                            </Badge>
-                        </TableCell>
-                        <TableCell>
-                            <DropdownMenu>
-                                <DropdownMenuTrigger as-child>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        class="size-8"
-                                    >
-                                        <MoreHorizontal class="size-4" />
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                    <DropdownMenuItem
-                                        @click="openEdit(responsible)"
-                                        >Editar</DropdownMenuItem
-                                    >
-                                    <DropdownMenuItem
-                                        @click="toggleActive(responsible)"
-                                    >
-                                        {{
-                                            responsible.active
-                                                ? 'Desactivar'
-                                                : 'Activar'
-                                        }}
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                        class="text-destructive focus:text-destructive"
-                                        @click="confirmDelete = responsible"
-                                    >
-                                        Eliminar
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </TableCell>
-                    </TableRow>
-                </TableBody>
-            </Table>
-        </div>
+                                <MoreHorizontal class="size-4" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem @click="openEdit(responsible)"
+                                >Editar</DropdownMenuItem
+                            >
+                            <DropdownMenuItem
+                                @click="toggleActive(responsible)"
+                            >
+                                {{
+                                    responsible.active
+                                        ? 'Desactivar'
+                                        : 'Activar'
+                                }}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                variant="destructive"
+                                @click="confirmDelete = responsible"
+                            >
+                                Eliminar
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </li>
+            </ul>
+
+            <div
+                class="hidden overflow-x-auto rounded-xl border border-border bg-card shadow-[var(--shadow-soft)] md:block"
+            >
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Responsable</TableHead>
+                            <TableHead>Empresa</TableHead>
+                            <TableHead>Sucursal / área</TableHead>
+                            <TableHead>Activos</TableHead>
+                            <TableHead>Estado</TableHead>
+                            <TableHead class="w-10" />
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        <TableRow
+                            v-for="responsible in responsiblePeople"
+                            :key="responsible.id"
+                        >
+                            <TableCell>
+                                <Link
+                                    :href="`/responsables/${responsible.id}`"
+                                    class="font-medium text-foreground hover:underline"
+                                >
+                                    {{ responsible.full_name }}
+                                </Link>
+                                <p class="text-xs text-muted-foreground">
+                                    <span
+                                        v-if="responsible.people_colaborador_id"
+                                        class="mr-1.5 rounded border px-1 py-px text-[10px] font-medium text-foreground"
+                                        title="Sincronizado desde Mr. Lana People"
+                                        >People<template
+                                            v-if="responsible.numero_empleado"
+                                        >
+                                            {{
+                                                responsible.numero_empleado
+                                            }}</template
+                                        ></span
+                                    >{{ responsible.position }}
+                                </p>
+                            </TableCell>
+                            <TableCell>{{
+                                responsible.company.name
+                            }}</TableCell>
+                            <TableCell class="text-sm text-muted-foreground">
+                                {{
+                                    [
+                                        responsible.branch?.name,
+                                        responsible.department?.name,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ') || '—'
+                                }}
+                            </TableCell>
+                            <TableCell>{{
+                                responsible.assets_in_charge_count
+                            }}</TableCell>
+                            <TableCell>
+                                <StatusBadge
+                                    :label="
+                                        responsible.active
+                                            ? 'Activo'
+                                            : 'Inactivo'
+                                    "
+                                    :color="
+                                        responsible.active ? 'green' : 'gray'
+                                    "
+                                />
+                            </TableCell>
+                            <TableCell>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger as-child>
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            class="size-8"
+                                        >
+                                            <MoreHorizontal class="size-4" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        <DropdownMenuItem
+                                            @click="openEdit(responsible)"
+                                            >Editar</DropdownMenuItem
+                                        >
+                                        <DropdownMenuItem
+                                            @click="toggleActive(responsible)"
+                                        >
+                                            {{
+                                                responsible.active
+                                                    ? 'Desactivar'
+                                                    : 'Activar'
+                                            }}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem
+                                            variant="destructive"
+                                            @click="confirmDelete = responsible"
+                                        >
+                                            Eliminar
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </TableCell>
+                        </TableRow>
+                    </TableBody>
+                </Table>
+            </div>
+        </template>
     </div>
 
     <Dialog v-model:open="dialogOpen">

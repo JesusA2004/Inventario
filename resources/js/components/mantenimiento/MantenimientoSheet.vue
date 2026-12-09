@@ -154,7 +154,7 @@ function submit() {
 
 <template>
     <Sheet v-model:open="open">
-        <SheetContent class="w-full overflow-y-auto sm:max-w-lg">
+        <SheetContent class="w-full gap-0 sm:max-w-lg">
             <SheetHeader>
                 <SheetTitle>{{
                     editando
@@ -177,19 +177,23 @@ function submit() {
 
             <form
                 id="mantenimiento-form"
-                class="grid gap-4 px-4"
+                class="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-4 pb-5"
                 @submit.prevent="submit"
             >
                 <div v-if="!asset && !editando" class="grid gap-2">
                     <Label for="mant-asset-search">Activo</Label>
                     <div class="relative">
                         <Search
-                            class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+                            class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3"
                         />
                         <Input
                             id="mant-asset-search"
                             v-model="assetSearch"
-                            class="pl-8"
+                            type="search"
+                            inputmode="search"
+                            autocomplete="off"
+                            enterkeyhint="search"
+                            class="h-11 pl-9"
                             placeholder="Buscar por clave, nombre o serie"
                         />
                     </div>
@@ -198,6 +202,7 @@ function submit() {
                         :options="assetOptions"
                         :loading="loadingAssets"
                         placeholder="Selecciona un activo"
+                        class="h-11"
                         search-placeholder="Filtrar resultados..."
                         empty-text="Sin activos con esa búsqueda."
                     />
@@ -208,7 +213,7 @@ function submit() {
                     <div class="grid gap-2">
                         <Label for="mant-tipo">Tipo</Label>
                         <Select v-model="form.tipo">
-                            <SelectTrigger id="mant-tipo" class="w-full">
+                            <SelectTrigger id="mant-tipo" class="h-11! w-full">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -225,7 +230,11 @@ function submit() {
                     </div>
                     <div class="grid gap-2">
                         <Label>Fecha programada</Label>
-                        <DatePicker v-model="form.programado_para" from-today />
+                        <DatePicker
+                            v-model="form.programado_para"
+                            from-today
+                            class="h-11"
+                        />
                         <InputError :message="form.errors.programado_para" />
                     </div>
                 </div>
@@ -244,7 +253,9 @@ function submit() {
                         <Label for="mant-tecnico">Técnico</Label>
                         <Input
                             id="mant-tecnico"
+                            class="h-11"
                             v-model="form.tecnico"
+                            autocomplete="off"
                             placeholder="Opcional"
                         />
                         <InputError :message="form.errors.tecnico" />
@@ -253,6 +264,7 @@ function submit() {
                         <Label for="mant-costo">Costo estimado</Label>
                         <Input
                             id="mant-costo"
+                            class="h-11"
                             v-model="form.costo"
                             type="number"
                             inputmode="decimal"
@@ -283,10 +295,13 @@ function submit() {
                 />
             </form>
 
-            <SheetFooter>
+            <SheetFooter
+                class="border-t border-border bg-card pb-[calc(1rem+env(safe-area-inset-bottom))]"
+            >
                 <Button
                     type="submit"
                     form="mantenimiento-form"
+                    class="h-11"
                     :disabled="form.processing"
                 >
                     <Spinner v-if="form.processing" class="mr-1" />

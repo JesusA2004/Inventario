@@ -121,7 +121,7 @@ function submit() {
 <template>
     <Head title="Nuevo préstamo" />
 
-    <div class="flex w-full flex-col gap-5 md:gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader
             title="Nuevo préstamo"
             description="Salida temporal de un equipo"
@@ -182,7 +182,7 @@ function submit() {
                         v-for="asset in results"
                         :key="asset.id"
                         type="button"
-                        class="flex flex-col overflow-hidden rounded-xl border border-border bg-card text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md"
+                        class="lift flex flex-col overflow-hidden rounded-xl border border-border bg-card text-left shadow-[var(--shadow-soft)] focus-visible:ring-[3px] focus-visible:ring-ring/25 focus-visible:outline-none"
                         @click="selectAsset(asset)"
                     >
                         <div

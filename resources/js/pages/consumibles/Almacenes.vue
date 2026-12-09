@@ -140,7 +140,7 @@ function submit() {
 <template>
     <Head title="Almacenes" />
 
-    <div class="flex w-full flex-col gap-5 md:gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader
             title="Almacenes"
             description="Dónde se guardan los consumibles"
@@ -171,11 +171,11 @@ function submit() {
 
         <div
             v-else
-            class="overflow-x-auto rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
+            class="overflow-x-auto rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]"
         >
             <table class="w-full text-sm">
                 <thead
-                    class="border-b border-border bg-muted/40 text-xs text-muted-foreground"
+                    class="border-b border-border text-xs text-muted-foreground"
                 >
                     <tr>
                         <th scope="col" class="px-3 py-2 text-left font-medium">
@@ -211,7 +211,7 @@ function submit() {
                     <tr
                         v-for="almacen in almacenes"
                         :key="almacen.id"
-                        class="border-b border-border last:border-0 hover:bg-muted/40"
+                        class="border-b border-border last:border-0 hover:bg-accent/60"
                     >
                         <td class="px-3 py-2 font-mono text-xs">
                             {{ almacen.clave }}

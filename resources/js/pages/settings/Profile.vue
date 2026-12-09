@@ -35,7 +35,7 @@ const user = computed(() => page.props.auth.user);
     <h1 class="sr-only">Mi perfil</h1>
 
     <div
-        class="flex flex-col gap-6 rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)] sm:p-6"
+        class="flex flex-col gap-6 rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-soft)] sm:p-6"
     >
         <div class="flex items-center gap-4">
             <PersonAvatar :name="user.name" size="lg" />
@@ -49,11 +49,7 @@ const user = computed(() => page.props.auth.user);
                     {{ user.email }}
                 </p>
             </div>
-            <IconTile
-                :icon="UserRound"
-                tone="sky"
-                class="ml-auto hidden sm:grid"
-            />
+            <IconTile :icon="UserRound" class="ml-auto hidden sm:grid" />
         </div>
 
         <Form
@@ -66,7 +62,7 @@ const user = computed(() => page.props.auth.user);
                     <Label for="name">Nombre</Label>
                     <Input
                         id="name"
-                        class="mt-1 block h-11 w-full"
+                        class="mt-1 block w-full"
                         name="name"
                         :default-value="user.name"
                         required
@@ -81,7 +77,7 @@ const user = computed(() => page.props.auth.user);
                     <Input
                         id="email"
                         type="email"
-                        class="mt-1 block h-11 w-full"
+                        class="mt-1 block w-full"
                         name="email"
                         :default-value="user.email"
                         required
@@ -106,7 +102,7 @@ const user = computed(() => page.props.auth.user);
 
                 <div
                     v-if="page.props.status === 'verification-link-sent'"
-                    class="mt-2 text-sm font-medium text-green-600"
+                    class="mt-2 text-sm font-medium text-success"
                 >
                     Enlace enviado a tu correo.
                 </div>
@@ -115,7 +111,7 @@ const user = computed(() => page.props.auth.user);
             <div class="flex items-center gap-4">
                 <Button
                     :disabled="processing"
-                    class="h-11 px-6"
+                    class="px-6"
                     data-test="update-profile-button"
                 >
                     Guardar
@@ -125,7 +121,7 @@ const user = computed(() => page.props.auth.user);
     </div>
 
     <div
-        class="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)] sm:p-6"
+        class="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-soft)] sm:p-6"
     >
         <DeleteUser />
     </div>

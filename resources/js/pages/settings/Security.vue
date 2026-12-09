@@ -34,10 +34,10 @@ defineOptions({
     <h1 class="sr-only">Seguridad</h1>
 
     <div
-        class="flex flex-col gap-6 rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)] sm:p-6"
+        class="flex flex-col gap-6 rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-soft)] sm:p-6"
     >
         <h2 class="flex items-center gap-3 text-lg font-semibold">
-            <IconTile :icon="KeyRound" tone="mint" />
+            <IconTile :icon="KeyRound" />
             Contraseña
             <HelpTip text="Usa una contraseña larga y difícil de adivinar." />
         </h2>
@@ -62,7 +62,7 @@ defineOptions({
                     <PasswordInput
                         id="current_password"
                         name="current_password"
-                        class="mt-1 block h-11 w-full"
+                        class="mt-1 block w-full"
                         autocomplete="current-password"
                         placeholder="Contraseña actual"
                     />
@@ -74,7 +74,7 @@ defineOptions({
                     <PasswordInput
                         id="password"
                         name="password"
-                        class="mt-1 block h-11 w-full"
+                        class="mt-1 block w-full"
                         autocomplete="new-password"
                         placeholder="Nueva contraseña"
                         :passwordrules="props.passwordRules"
@@ -89,7 +89,7 @@ defineOptions({
                     <PasswordInput
                         id="password_confirmation"
                         name="password_confirmation"
-                        class="mt-1 block h-11 w-full"
+                        class="mt-1 block w-full"
                         autocomplete="new-password"
                         placeholder="Confirmar contraseña"
                         :passwordrules="props.passwordRules"
@@ -101,7 +101,7 @@ defineOptions({
             <div class="flex items-center gap-4">
                 <Button
                     :disabled="processing"
-                    class="h-11 px-6"
+                    class="px-6"
                     data-test="update-password-button"
                 >
                     Guardar

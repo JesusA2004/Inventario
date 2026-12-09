@@ -78,7 +78,7 @@ function submit() {
 
 <template>
     <Sheet v-model:open="open">
-        <SheetContent class="w-full overflow-y-auto sm:max-w-lg">
+        <SheetContent class="w-full gap-0 sm:max-w-lg">
             <SheetHeader>
                 <SheetTitle>Completar mantenimiento</SheetTitle>
                 <SheetDescription v-if="mantenimiento?.asset">
@@ -92,12 +92,12 @@ function submit() {
 
             <form
                 id="completar-mantenimiento-form"
-                class="grid gap-4 px-4"
+                class="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-4 pb-5"
                 @submit.prevent="submit"
             >
                 <div class="grid gap-2">
                     <Label>Fecha de realización</Label>
-                    <DatePicker v-model="form.realizado_en" />
+                    <DatePicker v-model="form.realizado_en" class="h-11" />
                     <InputError :message="form.errors.realizado_en" />
                 </div>
                 <div class="grid gap-2">
@@ -126,6 +126,7 @@ function submit() {
                         <Label for="comp-costo">Costo final</Label>
                         <Input
                             id="comp-costo"
+                            class="h-11"
                             v-model="form.costo"
                             type="number"
                             inputmode="decimal"
@@ -139,7 +140,9 @@ function submit() {
                         <Label for="comp-tecnico">Técnico</Label>
                         <Input
                             id="comp-tecnico"
+                            class="h-11"
                             v-model="form.tecnico"
+                            autocomplete="off"
                             placeholder="Opcional"
                         />
                         <InputError :message="form.errors.tecnico" />
@@ -159,6 +162,7 @@ function submit() {
                         v-model="form.siguiente_mantenimiento"
                         placeholder="Opcional"
                         from-today
+                        class="h-11"
                     />
                     <p class="text-xs text-muted-foreground">
                         Si eliges una fecha, se programará automáticamente un
@@ -176,10 +180,13 @@ function submit() {
                 />
             </form>
 
-            <SheetFooter>
+            <SheetFooter
+                class="border-t border-border bg-card pb-[calc(1rem+env(safe-area-inset-bottom))]"
+            >
                 <Button
                     type="submit"
                     form="completar-mantenimiento-form"
+                    class="h-11"
                     :disabled="form.processing || !form.solucion"
                 >
                     <Spinner v-if="form.processing" class="mr-1" />

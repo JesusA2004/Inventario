@@ -145,10 +145,10 @@ function resetPassword(user: UserRow) {
 <template>
     <Head title="Usuarios" />
 
-    <div class="flex w-full flex-col gap-5 md:gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader title="Usuarios" :count="users.total">
             <template #actions>
-                <Button class="h-11 rounded-xl px-5" @click="openCreate">
+                <Button class="px-5" @click="openCreate">
                     <Plus class="size-4" />
                     Nuevo usuario
                 </Button>
@@ -182,14 +182,14 @@ function resetPassword(user: UserRow) {
                     :key="user.id"
                     :class="
                         cn(
-                            'lift flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]',
+                            'lift flex items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]',
                             !user.is_active && 'opacity-70',
                         )
                     "
                 >
                     <button
                         type="button"
-                        class="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        class="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/25"
                         @click="openEdit(user)"
                     >
                         <PersonAvatar
@@ -238,7 +238,7 @@ function resetPassword(user: UserRow) {
                             <Button
                                 variant="ghost"
                                 size="icon"
-                                class="size-11 shrink-0 rounded-xl"
+                                class="size-11 shrink-0"
                                 :aria-label="`Opciones de ${user.name}`"
                             >
                                 <MoreHorizontal class="size-5" />
@@ -269,7 +269,7 @@ function resetPassword(user: UserRow) {
         <DialogContent class="sm:max-w-md">
             <DialogHeader>
                 <DialogTitle class="flex items-center gap-3">
-                    <IconTile :icon="UserRound" tone="sky" size="sm" />
+                    <IconTile :icon="UserRound" size="sm" />
                     {{ editing ? 'Editar usuario' : 'Nuevo usuario' }}
                 </DialogTitle>
                 <DialogDescription v-if="!editing"
@@ -280,28 +280,18 @@ function resetPassword(user: UserRow) {
             <form class="space-y-4" @submit.prevent="submit">
                 <div class="grid gap-2">
                     <Label for="user-name">Nombre</Label>
-                    <Input
-                        id="user-name"
-                        v-model="form.name"
-                        autofocus
-                        class="h-11"
-                    />
+                    <Input id="user-name" v-model="form.name" autofocus />
                     <InputError :message="form.errors.name" />
                 </div>
                 <div class="grid gap-2">
                     <Label for="user-email">Correo</Label>
-                    <Input
-                        id="user-email"
-                        v-model="form.email"
-                        type="email"
-                        class="h-11"
-                    />
+                    <Input id="user-email" v-model="form.email" type="email" />
                     <InputError :message="form.errors.email" />
                 </div>
                 <div class="grid gap-2">
                     <Label>Rol</Label>
                     <Select v-model="form.role">
-                        <SelectTrigger class="h-11 w-full"
+                        <SelectTrigger class="w-full"
                             ><SelectValue
                         /></SelectTrigger>
                         <SelectContent>
@@ -316,11 +306,7 @@ function resetPassword(user: UserRow) {
                     <InputError :message="form.errors.role" />
                 </div>
                 <DialogFooter>
-                    <Button
-                        type="submit"
-                        class="h-11"
-                        :disabled="form.processing"
-                    >
+                    <Button type="submit" :disabled="form.processing">
                         <Spinner v-if="form.processing" class="mr-1" />
                         {{ editing ? 'Guardar cambios' : 'Crear usuario' }}
                     </Button>

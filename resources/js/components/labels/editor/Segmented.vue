@@ -42,7 +42,7 @@ function onKey(event: KeyboardEvent, options: { value: T }[]) {
             :aria-label="option.label"
             :title="option.label"
             :tabindex="model === option.value ? 0 : -1"
-            class="flex min-w-0 flex-1 items-center justify-center gap-1 rounded-[5px] px-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            class="flex min-w-0 flex-1 items-center justify-center gap-1 rounded-[5px] px-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/25 focus-visible:outline-none"
             :class="
                 model === option.value
                     ? 'bg-background text-foreground shadow-[0_0_0_1px_var(--border),0_1px_1px_rgb(0_0_0/0.04)]'

@@ -48,17 +48,17 @@ function submit() {
 <template>
     <Head title="Nueva pieza" />
 
-    <div class="flex w-full flex-col gap-6 pb-24">
+    <div class="flex w-full flex-col gap-4 pb-16 md:gap-5 md:pb-0">
         <PageHeader title="Nueva pieza" description="Pieza o refacción" />
         <PartForm :form="form" :form-options="formOptions" />
     </div>
 
     <div
-        class="sticky bottom-0 z-20 -mx-4 flex justify-end border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-t-2xl sm:border sm:px-6"
+        class="context-bar flex items-center gap-2 md:static md:z-auto md:mt-5 md:justify-end md:border-0 md:bg-transparent md:p-0"
     >
         <Button
             type="button"
-            class="h-11 w-full rounded-xl px-8 sm:w-auto"
+            class="h-11 flex-1 text-[15px] md:h-9 md:flex-none md:px-6 md:text-sm"
             :disabled="form.processing"
             @click="submit"
         >

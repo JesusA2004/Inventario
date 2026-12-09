@@ -86,6 +86,8 @@ async function submit() {
                     <Input
                         id="quick-proveedor-nombre"
                         v-model="form.nombre"
+                        autocomplete="organization"
+                        class="h-11"
                         autofocus
                         placeholder="Ej. Compucentro del Bajío"
                     />
@@ -97,7 +99,9 @@ async function submit() {
                         <Input
                             id="quick-proveedor-rfc"
                             v-model="form.rfc"
-                            class="font-mono uppercase"
+                            autocomplete="off"
+                            autocapitalize="characters"
+                            class="h-11 font-mono uppercase"
                             placeholder="Opcional"
                         />
                         <InputError :message="errors.rfc?.[0]" />
@@ -108,6 +112,9 @@ async function submit() {
                             id="quick-proveedor-telefono"
                             v-model="form.telefono"
                             type="tel"
+                            inputmode="tel"
+                            autocomplete="tel"
+                            class="h-11"
                             placeholder="Opcional"
                         />
                     </div>
@@ -116,6 +123,8 @@ async function submit() {
                         <Input
                             id="quick-proveedor-contacto"
                             v-model="form.contacto"
+                            autocomplete="name"
+                            class="h-11"
                             placeholder="Opcional"
                         />
                     </div>
@@ -125,6 +134,9 @@ async function submit() {
                             id="quick-proveedor-correo"
                             v-model="form.correo"
                             type="email"
+                            inputmode="email"
+                            autocomplete="email"
+                            class="h-11"
                             placeholder="Opcional"
                         />
                         <InputError :message="errors.correo?.[0]" />

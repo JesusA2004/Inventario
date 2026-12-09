@@ -121,7 +121,7 @@ const full = computed(
                     v-for="item in ADD"
                     :key="item.tipo"
                     type="button"
-                    class="flex flex-col items-center gap-1 rounded-md border border-border bg-background py-1.5 text-[10px] text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-40"
+                    class="flex flex-col items-center gap-1 rounded-md border border-border bg-background py-1.5 text-[10px] text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/25 focus-visible:outline-none disabled:opacity-40"
                     :disabled="full"
                     :title="`Agregar ${ELEMENT_LABELS[item.tipo].toLowerCase()}`"
                     @click="d.add(item.tipo)"
@@ -188,7 +188,7 @@ const full = computed(
                 <span class="min-w-0 flex-1 truncate">{{ title(el) }}</span>
                 <button
                     type="button"
-                    class="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    class="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/25 focus-visible:outline-none"
                     :class="
                         el.bloqueado
                             ? ''
@@ -205,7 +205,7 @@ const full = computed(
                 </button>
                 <button
                     type="button"
-                    class="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    class="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/25 focus-visible:outline-none"
                     :class="
                         el.visible
                             ? 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'

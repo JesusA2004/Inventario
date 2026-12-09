@@ -26,34 +26,40 @@ const appName = usePage().props.name;
 <template>
     <Head :title="`${part.internal_code} · ${part.name}`" />
 
-    <div class="min-h-dvh bg-[hsl(217_40%_13%)] px-4 py-8">
+    <div class="min-h-dvh bg-background px-4 py-8">
         <div class="mx-auto flex max-w-md flex-col gap-4">
             <div class="flex flex-col items-center gap-2 pb-2 text-center">
                 <span
-                    class="flex size-10 items-center justify-center rounded-lg bg-[hsl(206_80%_55%)]"
+                    class="flex size-10 items-center justify-center rounded-lg bg-primary"
                 >
                     <AppLogoIcon
-                        class="size-5 fill-current text-[hsl(217_40%_12%)]"
+                        class="size-5 fill-current text-primary-foreground"
                     />
                 </span>
-                <p class="text-sm font-medium text-white/70">
+                <p class="text-sm font-medium text-muted-foreground">
                     {{ appName }} · Inventario de TI
                 </p>
             </div>
 
             <div
-                class="overflow-hidden rounded-2xl border border-white/10 bg-white shadow-xl"
+                class="overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]"
             >
-                <div class="bg-[hsl(217_40%_13%)] px-6 py-5 text-center">
+                <div
+                    class="border-b border-border bg-muted/60 px-6 py-5 text-center"
+                >
                     <p
-                        class="text-xs font-semibold tracking-wide text-white/60 uppercase"
+                        class="text-xs font-semibold tracking-wide text-ink-3 uppercase"
                     >
                         Pieza / Refacción
                     </p>
-                    <p class="mt-1 font-mono text-2xl font-bold text-white">
+                    <p
+                        class="mt-1 font-mono text-2xl font-semibold text-foreground"
+                    >
                         {{ part.internal_code }}
                     </p>
-                    <p class="mt-1 text-sm text-white/80">{{ part.name }}</p>
+                    <p class="mt-1 text-sm text-muted-foreground">
+                        {{ part.name }}
+                    </p>
                 </div>
 
                 <div class="space-y-4 px-6 py-5">
@@ -64,7 +70,7 @@ const appName = usePage().props.name;
                         />
                         <span
                             v-if="part.assembled"
-                            class="text-xs font-medium text-emerald-600"
+                            class="text-xs font-medium text-success"
                             >Ensamblada</span
                         >
                     </div>
@@ -72,13 +78,13 @@ const appName = usePage().props.name;
                     <div class="grid gap-3 text-sm">
                         <div class="flex items-start gap-3">
                             <Building2
-                                class="mt-0.5 size-4 shrink-0 text-slate-400"
+                                class="mt-0.5 size-4 shrink-0 text-ink-3"
                             />
                             <div>
-                                <p class="font-medium text-slate-900">
+                                <p class="font-medium text-foreground">
                                     {{ part.company_name ?? '—' }}
                                 </p>
-                                <p class="text-slate-500">
+                                <p class="text-muted-foreground">
                                     {{ part.branch_name }}
                                 </p>
                             </div>
@@ -91,22 +97,20 @@ const appName = usePage().props.name;
                             "
                             class="flex items-start gap-3"
                         >
-                            <Tag
-                                class="mt-0.5 size-4 shrink-0 text-slate-400"
-                            />
-                            <div class="text-slate-700">
+                            <Tag class="mt-0.5 size-4 shrink-0 text-ink-3" />
+                            <div class="text-foreground">
                                 <p v-if="part.brand_name">
                                     {{ part.brand_name }}
                                 </p>
                                 <p
                                     v-if="part.part_number"
-                                    class="text-xs text-slate-500"
+                                    class="text-xs text-muted-foreground"
                                 >
                                     P/N: {{ part.part_number }}
                                 </p>
                                 <p
                                     v-if="part.serial_number"
-                                    class="text-xs text-slate-500"
+                                    class="text-xs text-muted-foreground"
                                 >
                                     S/N: {{ part.serial_number }}
                                 </p>
@@ -116,10 +120,8 @@ const appName = usePage().props.name;
                             v-if="part.related_asset_code"
                             class="flex items-start gap-3"
                         >
-                            <Puzzle
-                                class="mt-0.5 size-4 shrink-0 text-slate-400"
-                            />
-                            <p class="text-slate-700">
+                            <Puzzle class="mt-0.5 size-4 shrink-0 text-ink-3" />
+                            <p class="text-foreground">
                                 Vinculada al activo
                                 {{ part.related_asset_code }}
                             </p>
@@ -128,10 +130,10 @@ const appName = usePage().props.name;
                 </div>
 
                 <div
-                    class="flex items-center gap-2 border-t border-slate-100 bg-slate-50 px-6 py-3"
+                    class="flex items-center gap-2 border-t border-border bg-muted px-6 py-3"
                 >
-                    <ShieldCheck class="size-3.5 text-slate-400" />
-                    <p class="text-xs text-slate-400">
+                    <ShieldCheck class="size-3.5 text-ink-3" />
+                    <p class="text-xs text-ink-3">
                         Código QR permanente de inventario
                     </p>
                 </div>

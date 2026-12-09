@@ -95,7 +95,7 @@ const descripcion = computed(() => {
     <figure v-if="serie.length > 1" class="grid gap-1">
         <svg
             :viewBox="`0 0 ${W} ${H}`"
-            class="h-24 w-full overflow-visible text-primary"
+            class="h-24 w-full overflow-visible text-muted-foreground"
             preserveAspectRatio="none"
             role="img"
             :aria-label="descripcion"
@@ -109,7 +109,7 @@ const descripcion = computed(() => {
                 stroke-width="1"
                 vector-effect="non-scaling-stroke"
             />
-            <polygon :points="area" class="fill-primary/10" />
+            <polygon :points="area" class="fill-foreground/5" />
             <polyline
                 :points="puntos"
                 fill="none"
@@ -123,7 +123,7 @@ const descripcion = computed(() => {
                 :cx="hoy.cx"
                 :cy="hoy.cy"
                 r="3.5"
-                class="fill-background stroke-primary"
+                class="fill-card stroke-foreground"
                 stroke-width="2"
                 vector-effect="non-scaling-stroke"
             />

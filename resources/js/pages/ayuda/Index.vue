@@ -40,55 +40,55 @@ const steps: Item[] = [
         title: 'Organización desde People',
         text: 'Empresas, sucursales, áreas y personas llegan solas al sincronizar.',
         icon: Building2,
-        tone: 'peach',
+        tone: 'slate',
     },
     {
         title: 'Registra un activo',
         text: 'Activos, Nuevo activo: clave, tipo, marca, serie y ubicación.',
         icon: Boxes,
-        tone: 'sky',
+        tone: 'slate',
     },
     {
         title: 'Toma fotos',
         text: 'En la ficha del activo, con la cámara del celular.',
         icon: Camera,
-        tone: 'lilac',
+        tone: 'slate',
     },
     {
         title: 'Imprime el QR',
         text: 'En Etiquetas o en la ficha: elige tamaño y descarga el PDF.',
         icon: Printer,
-        tone: 'rose',
+        tone: 'slate',
     },
     {
         title: 'Escanea',
         text: 'Consulta el activo o registra hallazgos en campo.',
         icon: ScanLine,
-        tone: 'mint',
+        tone: 'slate',
     },
     {
         title: 'Asigna responsable',
         text: 'Desde la ficha, cuando el equipo cambie de dueño.',
         icon: UserCog,
-        tone: 'aqua',
+        tone: 'slate',
     },
     {
         title: 'Haz tus rondas',
         text: 'Revisa físicamente los equipos de tu ruta del día.',
         icon: Route,
-        tone: 'lemon',
+        tone: 'slate',
     },
     {
         title: 'Mantenimiento',
         text: 'Registra servicios, reparaciones y su costo.',
         icon: Wrench,
-        tone: 'peach',
+        tone: 'slate',
     },
     {
         title: 'Audita una sucursal',
         text: 'Escanea cada QR y marca lo encontrado o las diferencias.',
         icon: ClipboardCheck,
-        tone: 'aqua',
+        tone: 'slate',
     },
     {
         title: 'Da de baja',
@@ -100,44 +100,44 @@ const steps: Item[] = [
         title: 'Genera reportes',
         text: 'Exporta a PDF o Excel lo que ves filtrado.',
         icon: FileBarChart,
-        tone: 'mint',
+        tone: 'slate',
     },
 ];
 
 const concepts: Item[] = [
     {
         icon: Landmark,
-        tone: 'peach',
+        tone: 'slate',
         title: 'Empresa y sucursal',
         text: 'La empresa es la dueña legal; la sucursal, cada lugar físico donde tiene equipos.',
     },
     {
         icon: Users,
-        tone: 'aqua',
+        tone: 'slate',
         title: 'Responsable y usuario',
         text: 'El responsable tiene equipos asignados; el usuario inicia sesión. No siempre son la misma persona.',
     },
     {
         icon: Boxes,
-        tone: 'sky',
+        tone: 'slate',
         title: 'Activo y pieza',
         text: 'Activo es un equipo completo (laptop, monitor). Pieza es un componente (RAM, SSD, cargador).',
     },
     {
         icon: Layers,
-        tone: 'lilac',
+        tone: 'slate',
         title: 'Pieza ensamblada',
         text: 'Forma parte física de un activo; se ve en su pestaña Piezas.',
     },
     {
         icon: QrCode,
-        tone: 'rose',
+        tone: 'slate',
         title: 'QR permanente',
         text: 'No cambia aunque edites clave, responsable o ubicación.',
     },
     {
         icon: Tags,
-        tone: 'lemon',
+        tone: 'slate',
         title: 'Etiquetas en lote',
         text: 'Marca varios equipos y genera un solo PDF con todas sus etiquetas.',
     },
@@ -149,7 +149,7 @@ const concepts: Item[] = [
     },
     {
         icon: ArrowLeftRight,
-        tone: 'lilac',
+        tone: 'slate',
         title: 'Historial',
         text: 'Cada cambio de responsable, ubicación o estado queda con fecha y usuario.',
     },
@@ -159,31 +159,31 @@ const tips: Item[] = [
     {
         title: 'Activos',
         icon: Boxes,
-        tone: 'sky',
+        tone: 'slate',
         text: 'Las tarjetas muestran la foto; la tabla sirve para comparar muchos campos.',
     },
     {
         title: 'Piezas',
         icon: Package,
-        tone: 'lilac',
+        tone: 'slate',
         text: 'Sin activo ligado, la pieza está suelta en almacén.',
     },
     {
         title: 'Auditorías',
         icon: ClipboardCheck,
-        tone: 'aqua',
+        tone: 'slate',
         text: 'Solo se escanea con la auditoría en progreso; finalízala al terminar.',
     },
     {
         title: 'Etiquetas',
         icon: Printer,
-        tone: 'rose',
+        tone: 'slate',
         text: 'Tamaño chico para accesorios, grande para laptops y monitores.',
     },
     {
         title: 'Reportes',
         icon: FileBarChart,
-        tone: 'mint',
+        tone: 'slate',
         text: 'El reporte de inventario se actualiza en vivo con tus filtros.',
     },
 ];
@@ -192,31 +192,20 @@ const tips: Item[] = [
 <template>
     <Head title="Ayuda" />
 
-    <div class="flex w-full flex-col gap-5 md:gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader title="Ayuda" description="Guía rápida del sistema" />
 
         <Tabs default-value="inicio" class="w-full gap-4">
-            <TabsList
-                class="h-auto w-full justify-start gap-1 overflow-x-auto rounded-2xl p-1 sm:w-fit"
-            >
-                <TabsTrigger
-                    value="inicio"
-                    class="h-10 flex-none gap-2 rounded-xl px-3"
-                >
+            <TabsList class="w-full justify-start overflow-x-auto sm:w-fit">
+                <TabsTrigger value="inicio" class="flex-none gap-2 px-3">
                     <ListOrdered class="size-4" />
                     Primeros pasos
                 </TabsTrigger>
-                <TabsTrigger
-                    value="conceptos"
-                    class="h-10 flex-none gap-2 rounded-xl px-3"
-                >
+                <TabsTrigger value="conceptos" class="flex-none gap-2 px-3">
                     <Layers class="size-4" />
                     Conceptos
                 </TabsTrigger>
-                <TabsTrigger
-                    value="tips"
-                    class="h-10 flex-none gap-2 rounded-xl px-3"
-                >
+                <TabsTrigger value="tips" class="flex-none gap-2 px-3">
                     <Lightbulb class="size-4" />
                     Tips
                 </TabsTrigger>
@@ -229,14 +218,16 @@ const tips: Item[] = [
                     <li
                         v-for="(step, index) in steps"
                         :key="step.title"
-                        class="lift relative flex gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
+                        class="relative flex gap-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
                     >
                         <IconTile :icon="step.icon" :tone="step.tone" />
                         <div class="min-w-0 flex-1 pr-6">
-                            <p class="font-medium text-foreground">
+                            <p class="text-sm font-medium text-foreground">
                                 {{ step.title }}
                             </p>
-                            <p class="text-sm text-muted-foreground">
+                            <p
+                                class="mt-0.5 text-[13px] leading-relaxed text-muted-foreground"
+                            >
                                 {{ step.text }}
                             </p>
                         </div>
@@ -255,14 +246,16 @@ const tips: Item[] = [
                     <div
                         v-for="concept in concepts"
                         :key="concept.title"
-                        class="lift flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
+                        class="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
                     >
                         <IconTile :icon="concept.icon" :tone="concept.tone" />
                         <div>
-                            <p class="font-medium text-foreground">
+                            <p class="text-sm font-medium text-foreground">
                                 {{ concept.title }}
                             </p>
-                            <p class="text-sm text-muted-foreground">
+                            <p
+                                class="mt-0.5 text-[13px] leading-relaxed text-muted-foreground"
+                            >
                                 {{ concept.text }}
                             </p>
                         </div>
@@ -277,14 +270,16 @@ const tips: Item[] = [
                     <div
                         v-for="tip in tips"
                         :key="tip.title"
-                        class="lift flex gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
+                        class="flex gap-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
                     >
                         <IconTile :icon="tip.icon" :tone="tip.tone" />
                         <div class="min-w-0">
-                            <p class="font-medium text-foreground">
+                            <p class="text-sm font-medium text-foreground">
                                 {{ tip.title }}
                             </p>
-                            <p class="text-sm text-muted-foreground">
+                            <p
+                                class="mt-0.5 text-[13px] leading-relaxed text-muted-foreground"
+                            >
                                 {{ tip.text }}
                             </p>
                         </div>

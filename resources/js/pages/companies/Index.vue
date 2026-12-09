@@ -8,7 +8,7 @@ import EmptyState from '@/components/EmptyState.vue';
 import FilterBar from '@/components/FilterBar.vue';
 import InputError from '@/components/InputError.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import { Badge } from '@/components/ui/badge';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -150,10 +150,10 @@ function destroy() {
 <template>
     <Head title="Empresas" />
 
-    <div class="flex w-full flex-col gap-5 md:gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader title="Empresas" :count="companies.length">
             <template #actions>
-                <Button class="h-11 rounded-xl px-5" @click="openCreate">
+                <Button @click="openCreate">
                     <Plus class="size-4" />
                     Nueva empresa
                 </Button>
@@ -173,108 +173,169 @@ function destroy() {
         >
             <template #action>
                 <Button @click="openCreate">
-                    <Plus class="mr-1 size-4" />
+                    <Plus class="size-4" />
                     Nueva empresa
                 </Button>
             </template>
         </EmptyState>
 
-        <div
-            v-else
-            class="overflow-x-auto rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
-        >
-            <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Empresa</TableHead>
-                        <TableHead>Código</TableHead>
-                        <TableHead>Sucursales</TableHead>
-                        <TableHead>Activos</TableHead>
-                        <TableHead>Estado</TableHead>
-                        <TableHead class="w-10" />
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    <TableRow
-                        v-for="company in companies"
-                        :key="company.id"
-                        class="transition-colors"
+        <template v-else>
+            <!-- Celular: lista en lugar de tabla -->
+            <ul
+                class="rich-list overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)] md:hidden"
+            >
+                <li
+                    v-for="company in companies"
+                    :key="company.id"
+                    class="rich-row pr-1.5"
+                >
+                    <span
+                        class="flex size-9 shrink-0 items-center justify-center rounded-md text-xs font-semibold text-white"
+                        :style="{ backgroundColor: company.color ?? '#0f2a4a' }"
+                        aria-hidden="true"
                     >
-                        <TableCell>
-                            <div class="flex items-center gap-3">
-                                <span
-                                    class="flex size-8 shrink-0 items-center justify-center rounded-md text-xs font-semibold text-white"
-                                    :style="{
-                                        backgroundColor:
-                                            company.color ?? '#0f2a4a',
-                                    }"
-                                >
-                                    {{ company.code.slice(0, 2) }}
-                                </span>
-                                <div>
-                                    <p class="font-medium text-foreground">
-                                        {{ company.name }}
-                                    </p>
-                                    <p
-                                        v-if="company.legal_name"
-                                        class="text-xs text-muted-foreground"
-                                    >
-                                        {{ company.legal_name }}
-                                    </p>
-                                </div>
-                            </div>
-                        </TableCell>
-                        <TableCell class="font-mono text-sm">{{
-                            company.code
-                        }}</TableCell>
-                        <TableCell>{{ company.branches_count }}</TableCell>
-                        <TableCell>{{ company.assets_count }}</TableCell>
-                        <TableCell>
-                            <Badge
-                                :variant="
-                                    company.active ? 'default' : 'secondary'
-                                "
+                        {{ company.code.slice(0, 2) }}
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-medium text-foreground">
+                            {{ company.name }}
+                        </p>
+                        <p class="truncate text-xs text-muted-foreground">
+                            {{ company.code }} ·
+                            {{ company.branches_count }} sucursales ·
+                            {{ company.assets_count }} activos
+                        </p>
+                    </div>
+                    <StatusBadge
+                        v-if="!company.active"
+                        label="Inactiva"
+                        color="gray"
+                    />
+                    <DropdownMenu>
+                        <DropdownMenuTrigger as-child>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                class="size-10 shrink-0 text-muted-foreground"
+                                aria-label="Acciones"
                             >
-                                {{ company.active ? 'Activa' : 'Inactiva' }}
-                            </Badge>
-                        </TableCell>
-                        <TableCell>
-                            <DropdownMenu>
-                                <DropdownMenuTrigger as-child>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        class="size-8"
+                                <MoreHorizontal class="size-4" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem @click="openEdit(company)"
+                                >Editar</DropdownMenuItem
+                            >
+                            <DropdownMenuItem @click="toggleActive(company)">
+                                {{ company.active ? 'Desactivar' : 'Activar' }}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                variant="destructive"
+                                @click="confirmDelete = company"
+                            >
+                                Eliminar
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </li>
+            </ul>
+
+            <div
+                class="hidden overflow-x-auto rounded-xl border border-border bg-card shadow-[var(--shadow-soft)] md:block"
+            >
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Empresa</TableHead>
+                            <TableHead>Código</TableHead>
+                            <TableHead>Sucursales</TableHead>
+                            <TableHead>Activos</TableHead>
+                            <TableHead>Estado</TableHead>
+                            <TableHead class="w-10" />
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        <TableRow
+                            v-for="company in companies"
+                            :key="company.id"
+                            class="transition-colors"
+                        >
+                            <TableCell>
+                                <div class="flex items-center gap-3">
+                                    <span
+                                        class="flex size-8 shrink-0 items-center justify-center rounded-md text-xs font-semibold text-white"
+                                        :style="{
+                                            backgroundColor:
+                                                company.color ?? '#0f2a4a',
+                                        }"
                                     >
-                                        <MoreHorizontal class="size-4" />
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                    <DropdownMenuItem @click="openEdit(company)"
-                                        >Editar</DropdownMenuItem
-                                    >
-                                    <DropdownMenuItem
-                                        @click="toggleActive(company)"
-                                    >
-                                        {{
-                                            company.active
-                                                ? 'Desactivar'
-                                                : 'Activar'
-                                        }}
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                        class="text-destructive focus:text-destructive"
-                                        @click="confirmDelete = company"
-                                    >
-                                        Eliminar
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </TableCell>
-                    </TableRow>
-                </TableBody>
-            </Table>
-        </div>
+                                        {{ company.code.slice(0, 2) }}
+                                    </span>
+                                    <div>
+                                        <p class="font-medium text-foreground">
+                                            {{ company.name }}
+                                        </p>
+                                        <p
+                                            v-if="company.legal_name"
+                                            class="text-xs text-muted-foreground"
+                                        >
+                                            {{ company.legal_name }}
+                                        </p>
+                                    </div>
+                                </div>
+                            </TableCell>
+                            <TableCell class="font-mono text-sm">{{
+                                company.code
+                            }}</TableCell>
+                            <TableCell>{{ company.branches_count }}</TableCell>
+                            <TableCell>{{ company.assets_count }}</TableCell>
+                            <TableCell>
+                                <StatusBadge
+                                    :label="
+                                        company.active ? 'Activa' : 'Inactiva'
+                                    "
+                                    :color="company.active ? 'green' : 'gray'"
+                                />
+                            </TableCell>
+                            <TableCell>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger as-child>
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            class="size-8"
+                                        >
+                                            <MoreHorizontal class="size-4" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        <DropdownMenuItem
+                                            @click="openEdit(company)"
+                                            >Editar</DropdownMenuItem
+                                        >
+                                        <DropdownMenuItem
+                                            @click="toggleActive(company)"
+                                        >
+                                            {{
+                                                company.active
+                                                    ? 'Desactivar'
+                                                    : 'Activar'
+                                            }}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem
+                                            variant="destructive"
+                                            @click="confirmDelete = company"
+                                        >
+                                            Eliminar
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </TableCell>
+                        </TableRow>
+                    </TableBody>
+                </Table>
+            </div>
+        </template>
     </div>
 
     <Dialog v-model:open="dialogOpen">

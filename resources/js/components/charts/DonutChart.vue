@@ -50,7 +50,11 @@ const segments = computed(() => {
             v-if="total === 0"
             class="flex w-full flex-col items-center gap-2 py-8 text-sm text-muted-foreground"
         >
-            <ChartPie class="size-6 opacity-60" aria-hidden="true" />
+            <ChartPie
+                class="size-5 text-ink-3"
+                stroke-width="1.75"
+                aria-hidden="true"
+            />
             Sin datos
         </div>
         <template v-else>
@@ -60,8 +64,8 @@ const segments = computed(() => {
                     cy="20"
                     r="15.9155"
                     fill="none"
-                    stroke="var(--p-slate)"
-                    stroke-width="4"
+                    stroke="var(--muted)"
+                    stroke-width="3"
                 />
                 <circle
                     v-for="segment in segments"
@@ -71,10 +75,10 @@ const segments = computed(() => {
                     r="15.9155"
                     fill="none"
                     :stroke="`var(${segment.colorVar})`"
-                    stroke-width="4"
+                    stroke-width="3"
                     :stroke-dasharray="segment.dashArray"
                     :stroke-dashoffset="segment.dashOffset"
-                    class="transition-[stroke-width] duration-200 hover:[stroke-width:5]"
+                    class="transition-[stroke-width] duration-200 hover:[stroke-width:4]"
                 >
                     <title>
                         {{ segment.label }}: {{ segment.value }} ({{
@@ -90,6 +94,7 @@ const segments = computed(() => {
                     class="rotate-90"
                     :transform="'rotate(90 20 20)'"
                     font-size="6"
+                    font-weight="600"
                     fill="var(--foreground)"
                 >
                     {{ total }}
@@ -99,11 +104,11 @@ const segments = computed(() => {
                 <li
                     v-for="segment in segments"
                     :key="segment.label"
-                    class="flex items-center justify-between gap-2 rounded-lg px-1.5 py-0.5 transition-colors hover:bg-muted/60"
+                    class="flex items-center justify-between gap-2 rounded-md px-1.5 py-0.5 transition-colors hover:bg-accent"
                 >
                     <span class="flex min-w-0 items-center gap-2">
                         <span
-                            class="size-2.5 shrink-0 rounded-full"
+                            class="size-2 shrink-0 rounded-full"
                             :style="{
                                 backgroundColor: `var(${segment.colorVar})`,
                             }"

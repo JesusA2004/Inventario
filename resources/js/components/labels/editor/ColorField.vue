@@ -82,7 +82,7 @@ function expand(hex: string | null): string {
         <button
             v-if="nullable && model"
             type="button"
-            class="shrink-0 rounded px-1 text-[10px] text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            class="shrink-0 rounded px-1 text-[10px] text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/25 focus-visible:outline-none"
             @click="model = null"
         >
             Quitar

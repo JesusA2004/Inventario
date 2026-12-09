@@ -87,7 +87,7 @@ function updated(value?: string | null): string {
 <template>
     <Head title="Plantillas de etiqueta" />
 
-    <div class="flex w-full flex-col gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader
             title="Plantillas de etiqueta"
             description="Diseños para hojas y rollos"
@@ -100,16 +100,13 @@ function updated(value?: string | null): string {
                     <Button
                         variant="outline"
                         as-child
-                        class="h-11 flex-1 rounded-xl sm:flex-none"
+                        class="flex-1 sm:flex-none"
                     >
                         <Link href="/etiquetas"
                             ><Printer class="size-4" /> Imprimir</Link
                         >
                     </Button>
-                    <Button
-                        as-child
-                        class="h-11 flex-1 rounded-xl px-5 sm:flex-none"
-                    >
+                    <Button as-child class="flex-1 px-5 sm:flex-none">
                         <Link href="/etiquetas/plantillas/crear"
                             ><Plus class="size-4" /> Nueva plantilla</Link
                         >
@@ -125,7 +122,7 @@ function updated(value?: string | null): string {
             description="Parte de un diseño base."
         >
             <template #action>
-                <Button as-child class="h-11 rounded-xl"
+                <Button as-child
                     ><Link href="/etiquetas/plantillas/crear"
                         ><Plus class="size-4" /> Crear plantilla</Link
                     ></Button
@@ -140,12 +137,12 @@ function updated(value?: string | null): string {
             <li
                 v-for="p in plantillas"
                 :key="p.id ?? p.nombre"
-                class="lift group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
+                class="lift group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]"
                 :class="!p.activo ? 'opacity-70' : ''"
             >
                 <Link
                     :href="`/etiquetas/plantillas/${p.id}/editar`"
-                    class="relative flex h-48 items-center justify-center bg-p-rose/40 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                    class="relative flex h-48 items-center justify-center bg-muted/60 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/25 focus-visible:ring-inset"
                     :aria-label="`Editar ${p.nombre}`"
                     style="
                         background-image: radial-gradient(
@@ -161,7 +158,6 @@ function updated(value?: string | null): string {
                     "
                 >
                     <LabelThumb
-                        class="transition-transform duration-300 group-hover:scale-[1.04]"
                         :ancho="p.ancho_mm"
                         :alto="p.alto_mm"
                         :radio="p.radio_mm"
@@ -173,14 +169,14 @@ function updated(value?: string | null): string {
                     />
                     <span
                         v-if="p.es_predeterminada"
-                        class="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-p-lemon px-2 py-0.5 text-[11px] font-medium text-p-lemon-ink"
+                        class="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning"
                     >
                         <Star class="size-3 fill-current" />
                         Predeterminada
                     </span>
                     <span
                         v-if="!p.activo"
-                        class="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-p-slate px-2 py-0.5 text-[11px] text-p-slate-ink"
+                        class="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground"
                         ><EyeOff class="size-3" /> Oculta al imprimir</span
                     >
                 </Link>
@@ -225,7 +221,7 @@ function updated(value?: string | null): string {
                             <Button
                                 variant="ghost"
                                 size="icon"
-                                class="size-10 shrink-0 rounded-xl"
+                                class="size-10 shrink-0"
                                 :aria-label="`Acciones de ${p.nombre}`"
                             >
                                 <MoreHorizontal class="size-4" />

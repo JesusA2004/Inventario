@@ -7,7 +7,7 @@ import EmptyState from '@/components/EmptyState.vue';
 import FilterBar from '@/components/FilterBar.vue';
 import InputError from '@/components/InputError.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import { Badge } from '@/components/ui/badge';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -192,10 +192,10 @@ function destroy() {
 <template>
     <Head title="Sucursales" />
 
-    <div class="flex w-full flex-col gap-5 md:gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader title="Sucursales" :count="branches.length">
             <template #actions>
-                <Button class="h-11 rounded-xl px-5" @click="openCreate">
+                <Button @click="openCreate">
                     <Plus class="size-4" />
                     Nueva sucursal
                 </Button>
@@ -233,86 +233,145 @@ function destroy() {
         >
             <template #action>
                 <Button @click="openCreate">
-                    <Plus class="mr-1 size-4" />
+                    <Plus class="size-4" />
                     Nueva sucursal
                 </Button>
             </template>
         </EmptyState>
 
-        <div
-            v-else
-            class="overflow-x-auto rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
-        >
-            <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Sucursal</TableHead>
-                        <TableHead>Empresa</TableHead>
-                        <TableHead>Ciudad</TableHead>
-                        <TableHead>Activos</TableHead>
-                        <TableHead>Estado</TableHead>
-                        <TableHead class="w-10" />
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    <TableRow v-for="branch in branches" :key="branch.id">
-                        <TableCell>
-                            <p class="font-medium text-foreground">
-                                {{ branch.name }}
-                            </p>
-                            <p class="font-mono text-xs text-muted-foreground">
-                                {{ branch.code }}
-                            </p>
-                        </TableCell>
-                        <TableCell>{{ branch.company.name }}</TableCell>
-                        <TableCell>{{ branch.city ?? '—' }}</TableCell>
-                        <TableCell>{{ branch.assets_count }}</TableCell>
-                        <TableCell>
-                            <Badge
-                                :variant="
-                                    branch.active ? 'default' : 'secondary'
-                                "
+        <template v-else>
+            <!-- Celular: lista en lugar de tabla -->
+            <ul
+                class="rich-list overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)] md:hidden"
+            >
+                <li
+                    v-for="branch in branches"
+                    :key="branch.id"
+                    class="rich-row pr-1.5"
+                >
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-medium text-foreground">
+                            {{ branch.name }}
+                        </p>
+                        <p class="truncate text-xs text-muted-foreground">
+                            {{
+                                [branch.code, branch.company.name, branch.city]
+                                    .filter(Boolean)
+                                    .join(' · ')
+                            }}
+                            · {{ branch.assets_count }} activos
+                        </p>
+                    </div>
+                    <StatusBadge
+                        v-if="!branch.active"
+                        label="Inactiva"
+                        color="gray"
+                    />
+                    <DropdownMenu>
+                        <DropdownMenuTrigger as-child>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                class="size-10 shrink-0 text-muted-foreground"
+                                aria-label="Acciones"
                             >
-                                {{ branch.active ? 'Activa' : 'Inactiva' }}
-                            </Badge>
-                        </TableCell>
-                        <TableCell>
-                            <DropdownMenu>
-                                <DropdownMenuTrigger as-child>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        class="size-8"
-                                    >
-                                        <MoreHorizontal class="size-4" />
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                    <DropdownMenuItem @click="openEdit(branch)"
-                                        >Editar</DropdownMenuItem
-                                    >
-                                    <DropdownMenuItem
-                                        @click="toggleActive(branch)"
-                                    >
-                                        {{
-                                            branch.active
-                                                ? 'Desactivar'
-                                                : 'Activar'
-                                        }}
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                        class="text-destructive focus:text-destructive"
-                                        @click="confirmDelete = branch"
-                                    >
-                                        Eliminar
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </TableCell>
-                    </TableRow>
-                </TableBody>
-            </Table>
-        </div>
+                                <MoreHorizontal class="size-4" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem @click="openEdit(branch)"
+                                >Editar</DropdownMenuItem
+                            >
+                            <DropdownMenuItem @click="toggleActive(branch)">
+                                {{ branch.active ? 'Desactivar' : 'Activar' }}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                variant="destructive"
+                                @click="confirmDelete = branch"
+                            >
+                                Eliminar
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </li>
+            </ul>
+
+            <div
+                class="hidden overflow-x-auto rounded-xl border border-border bg-card shadow-[var(--shadow-soft)] md:block"
+            >
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Sucursal</TableHead>
+                            <TableHead>Empresa</TableHead>
+                            <TableHead>Ciudad</TableHead>
+                            <TableHead>Activos</TableHead>
+                            <TableHead>Estado</TableHead>
+                            <TableHead class="w-10" />
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        <TableRow v-for="branch in branches" :key="branch.id">
+                            <TableCell>
+                                <p class="font-medium text-foreground">
+                                    {{ branch.name }}
+                                </p>
+                                <p
+                                    class="font-mono text-xs text-muted-foreground"
+                                >
+                                    {{ branch.code }}
+                                </p>
+                            </TableCell>
+                            <TableCell>{{ branch.company.name }}</TableCell>
+                            <TableCell>{{ branch.city ?? '—' }}</TableCell>
+                            <TableCell>{{ branch.assets_count }}</TableCell>
+                            <TableCell>
+                                <StatusBadge
+                                    :label="
+                                        branch.active ? 'Activa' : 'Inactiva'
+                                    "
+                                    :color="branch.active ? 'green' : 'gray'"
+                                />
+                            </TableCell>
+                            <TableCell>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger as-child>
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            class="size-8"
+                                        >
+                                            <MoreHorizontal class="size-4" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        <DropdownMenuItem
+                                            @click="openEdit(branch)"
+                                            >Editar</DropdownMenuItem
+                                        >
+                                        <DropdownMenuItem
+                                            @click="toggleActive(branch)"
+                                        >
+                                            {{
+                                                branch.active
+                                                    ? 'Desactivar'
+                                                    : 'Activar'
+                                            }}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem
+                                            variant="destructive"
+                                            @click="confirmDelete = branch"
+                                        >
+                                            Eliminar
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </TableCell>
+                        </TableRow>
+                    </TableBody>
+                </Table>
+            </div>
+        </template>
     </div>
 
     <Dialog v-model:open="dialogOpen">

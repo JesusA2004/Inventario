@@ -168,7 +168,7 @@ function submitCancel() {
 <template>
     <Head title="Préstamos" />
 
-    <div class="flex w-full flex-col gap-5 md:gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader
             title="Préstamos"
             description="Salidas temporales de equipo"
@@ -248,7 +248,7 @@ function submitCancel() {
             <div
                 v-for="loan in loans.data"
                 :key="loan.id"
-                class="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
+                class="rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
             >
                 <div class="flex items-start justify-between gap-3">
                     <div>

@@ -122,17 +122,12 @@ const meta = usePageMeta();
 <template>
     <Head :title="`${consumible.sku} · ${consumible.nombre}`" />
 
-    <div class="flex w-full flex-col gap-5 md:gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <div
             class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between"
         >
             <div class="flex min-w-0 items-start gap-3.5">
-                <IconTile
-                    :icon="meta.icon"
-                    :tone="meta.tone"
-                    size="lg"
-                    class="tile-pop"
-                />
+                <IconTile :icon="meta.icon" :tone="meta.tone" size="lg" />
                 <div class="min-w-0 space-y-1.5">
                     <p class="font-mono text-sm text-muted-foreground">
                         {{ consumible.sku }}
@@ -296,11 +291,11 @@ const meta = usePageMeta();
 
             <div
                 v-else
-                class="overflow-x-auto rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
+                class="overflow-x-auto rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]"
             >
                 <table class="w-full text-sm">
                     <thead
-                        class="border-b border-border bg-muted/40 text-xs text-muted-foreground"
+                        class="border-b border-border text-xs text-muted-foreground"
                     >
                         <tr>
                             <th
@@ -442,11 +437,11 @@ const meta = usePageMeta();
 
             <div
                 v-else
-                class="overflow-x-auto rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
+                class="overflow-x-auto rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]"
             >
                 <table class="w-full text-sm">
                     <thead
-                        class="border-b border-border bg-muted/40 text-xs text-muted-foreground"
+                        class="border-b border-border text-xs text-muted-foreground"
                     >
                         <tr>
                             <th
@@ -525,7 +520,7 @@ const meta = usePageMeta();
                                 class="px-3 py-2 text-right font-medium whitespace-nowrap tabular-nums"
                                 :class="
                                     movimiento.signo > 0
-                                        ? 'text-emerald-700 dark:text-emerald-400'
+                                        ? 'text-success'
                                         : 'text-foreground'
                                 "
                             >

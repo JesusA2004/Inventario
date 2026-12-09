@@ -231,7 +231,7 @@ const quietZone = computed({
                     :aria-checked="qr[group.key] === value"
                     :aria-label="group.labels[value] ?? value"
                     :title="group.labels[value] ?? value"
-                    class="group flex aspect-square items-center justify-center rounded-md border bg-white p-1 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    class="group flex aspect-square items-center justify-center rounded-md border bg-white p-1 transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/25 focus-visible:outline-none"
                     :class="
                         qr[group.key] === value
                             ? 'border-primary ring-1 ring-primary'

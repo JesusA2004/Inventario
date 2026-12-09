@@ -62,14 +62,10 @@ function submit() {
 <template>
     <Head title="Configuración" />
 
-    <div class="flex w-full flex-col gap-5 md:gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader title="Configuración" description="Preferencias generales">
             <template #actions>
-                <Button
-                    as-child
-                    variant="outline"
-                    class="h-11 rounded-xl sm:h-10"
-                >
+                <Button as-child variant="outline">
                     <Link href="/configuracion/responsivas">
                         <FileSignature class="size-4" />
                         Responsivas
@@ -82,11 +78,11 @@ function submit() {
             <div class="grid gap-4 xl:grid-cols-2">
                 <!-- Identidad -->
                 <section
-                    class="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]"
+                    class="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]"
                     aria-labelledby="sec-identidad"
                 >
                     <div class="mb-5 flex items-center gap-3">
-                        <IconTile :icon="ImageIcon" tone="lilac" />
+                        <IconTile :icon="ImageIcon" />
                         <h2 id="sec-identidad" class="text-lg font-semibold">
                             Identidad
                         </h2>
@@ -98,7 +94,6 @@ function submit() {
                             <Input
                                 id="system-name"
                                 v-model="form.system_name"
-                                class="h-11"
                             />
                             <InputError :message="form.errors.system_name" />
                         </div>
@@ -107,7 +102,7 @@ function submit() {
                             <Label for="logo">Logo</Label>
                             <div class="flex items-center gap-3">
                                 <span
-                                    class="grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl border border-border bg-p-slate"
+                                    class="grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl border border-border bg-muted"
                                 >
                                     <img
                                         v-if="settings.logo_path"
@@ -117,14 +112,14 @@ function submit() {
                                     />
                                     <ImageIcon
                                         v-else
-                                        class="size-5 text-p-slate-ink"
+                                        class="size-5 text-muted-foreground"
                                     />
                                 </span>
                                 <Input
                                     id="logo"
                                     type="file"
                                     accept="image/*"
-                                    class="h-11 min-w-0 flex-1"
+                                    class="min-w-0 flex-1"
                                     @change="onLogoChange"
                                 />
                             </div>
@@ -135,11 +130,11 @@ function submit() {
 
                 <!-- QR y etiquetas -->
                 <section
-                    class="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]"
+                    class="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]"
                     aria-labelledby="sec-qr"
                 >
                     <div class="mb-5 flex items-center gap-3">
-                        <IconTile :icon="QrCode" tone="aqua" />
+                        <IconTile :icon="QrCode" />
                         <h2 id="sec-qr" class="text-lg font-semibold">
                             QR y etiquetas
                         </h2>
@@ -160,7 +155,6 @@ function submit() {
                                 id="qr-domain"
                                 v-model="form.qr_base_url"
                                 placeholder="Automático"
-                                class="h-11"
                             />
                             <InputError :message="form.errors.qr_base_url" />
                         </div>
@@ -178,7 +172,6 @@ function submit() {
                             <Input
                                 id="code-format"
                                 v-model="form.internal_code_format"
-                                class="h-11"
                             />
                         </div>
 
@@ -190,7 +183,7 @@ function submit() {
                                 />
                             </Label>
                             <Select v-model="form.label_template">
-                                <SelectTrigger class="h-11 w-full"
+                                <SelectTrigger class="w-full"
                                     ><SelectValue
                                 /></SelectTrigger>
                                 <SelectContent>
@@ -225,7 +218,7 @@ function submit() {
                 <Button
                     type="submit"
                     :disabled="form.processing"
-                    class="h-11 w-full rounded-xl px-6 sm:w-auto"
+                    class="w-full px-6 sm:w-auto"
                 >
                     <Spinner v-if="form.processing" />
                     <Save v-else class="size-4" />

@@ -85,7 +85,7 @@ defineOptions({
 
 const search = ref(props.filters.q ?? '');
 
-const cardTones: Tone[] = ['lilac', 'sky', 'mint', 'peach', 'aqua', 'rose'];
+const cardTones: Tone[] = ['slate'];
 
 /* Ícono por palabra clave del nombre, código o ícono guardado. */
 const iconRules: [RegExp, LucideIcon][] = [
@@ -198,10 +198,10 @@ function destroy() {
 <template>
     <Head title="Tipos de activo" />
 
-    <div class="flex w-full flex-col gap-5 md:gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader title="Tipos de activo" :count="assetTypes.length">
             <template #actions>
-                <Button class="h-11 rounded-xl px-5" @click="openCreate">
+                <Button class="px-5" @click="openCreate">
                     <Plus class="size-4" />
                     Nuevo tipo
                 </Button>
@@ -236,14 +236,14 @@ function destroy() {
                 :key="assetType.id"
                 :class="
                     cn(
-                        'lift flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]',
+                        'lift flex items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]',
                         !assetType.active && 'opacity-70',
                     )
                 "
             >
                 <button
                     type="button"
-                    class="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    class="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/25"
                     @click="openEdit(assetType)"
                 >
                     <IconTile
@@ -269,7 +269,7 @@ function destroy() {
                                 >{{ assetType.code }}</span
                             >
                             <span
-                                class="inline-flex items-center gap-1 rounded-full bg-p-sky px-2 py-0.5 font-semibold text-p-sky-ink tabular-nums"
+                                class="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 font-medium text-muted-foreground tabular-nums"
                                 :title="`${assetType.assets_count} activos`"
                             >
                                 <Laptop class="size-3" aria-hidden="true" />
@@ -288,7 +288,7 @@ function destroy() {
                         <Button
                             variant="ghost"
                             size="icon"
-                            class="size-11 shrink-0 rounded-xl"
+                            class="size-11 shrink-0"
                             :aria-label="`Opciones de ${assetType.name}`"
                         >
                             <MoreHorizontal class="size-5" />
@@ -320,7 +320,7 @@ function destroy() {
         <DialogContent class="sm:max-w-md">
             <DialogHeader>
                 <DialogTitle class="flex items-center gap-3">
-                    <IconTile :icon="Shapes" tone="lilac" size="sm" />
+                    <IconTile :icon="Shapes" size="sm" />
                     {{ editing ? 'Editar tipo' : 'Nuevo tipo' }}
                 </DialogTitle>
             </DialogHeader>
@@ -334,7 +334,6 @@ function destroy() {
                             v-model="form.name"
                             autofocus
                             placeholder="Ej. Laptop"
-                            class="h-11"
                         />
                         <InputError :message="form.errors.name" />
                     </div>
@@ -344,7 +343,7 @@ function destroy() {
                             id="type-code"
                             v-model="form.code"
                             maxlength="10"
-                            class="h-11 uppercase"
+                            class="uppercase"
                             placeholder="Ej. LAP"
                         />
                         <InputError :message="form.errors.code" />
@@ -358,7 +357,7 @@ function destroy() {
                         />
                     </Label>
                     <Select v-model="form.responsibility_profile">
-                        <SelectTrigger class="h-11 w-full">
+                        <SelectTrigger class="w-full">
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -387,11 +386,7 @@ function destroy() {
                 </label>
 
                 <DialogFooter>
-                    <Button
-                        type="submit"
-                        class="h-11"
-                        :disabled="form.processing"
-                    >
+                    <Button type="submit" :disabled="form.processing">
                         <Spinner v-if="form.processing" class="mr-1" />
                         {{ editing ? 'Guardar cambios' : 'Crear tipo' }}
                     </Button>

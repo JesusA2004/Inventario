@@ -127,7 +127,7 @@ const activeFiltersCount = computed(
 <template>
     <Head title="Movimientos de consumibles" />
 
-    <div class="flex w-full flex-col gap-5 md:gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader
             title="Movimientos de consumibles"
             description="Entradas, salidas y ajustes"
@@ -195,12 +195,86 @@ const activeFiltersCount = computed(
         />
 
         <template v-else>
+            <!-- Celular: lista en lugar de tabla -->
+            <ul
+                class="rich-list overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)] md:hidden"
+            >
+                <li v-for="m in movimientos.data" :key="m.id">
+                    <component
+                        :is="m.consumible ? Link : 'div'"
+                        :href="
+                            m.consumible
+                                ? `/consumibles/${m.consumible.public_id}`
+                                : undefined
+                        "
+                        class="rich-row items-start py-3"
+                    >
+                        <div class="min-w-0 flex-1">
+                            <p
+                                class="truncate text-sm font-medium text-foreground"
+                            >
+                                {{ m.consumible?.nombre ?? m.tipo.label }}
+                            </p>
+                            <p class="truncate text-xs text-muted-foreground">
+                                <span v-if="m.consumible" class="font-mono">{{
+                                    m.consumible.sku
+                                }}</span>
+                                <template v-if="m.almacen">
+                                    · {{ m.almacen.nombre }}</template
+                                >
+                            </p>
+                            <div
+                                class="mt-1.5 flex flex-wrap items-center gap-2"
+                            >
+                                <StatusBadge
+                                    :label="m.tipo.label"
+                                    :color="m.tipo.color"
+                                />
+                                <span class="text-xs text-ink-3 tabular-nums">
+                                    {{ formatDateTime(m.created_at)
+                                    }}<template v-if="m.user">
+                                        · {{ m.user }}</template
+                                    >
+                                </span>
+                            </div>
+                            <p
+                                v-if="m.referencia || m.responsable || m.motivo"
+                                class="mt-1 line-clamp-2 text-xs text-muted-foreground"
+                            >
+                                {{
+                                    [
+                                        m.referencia && `Ref. ${m.referencia}`,
+                                        m.responsable &&
+                                            `Entregado a ${m.responsable}`,
+                                        m.motivo,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ')
+                                }}
+                            </p>
+                        </div>
+                        <div class="shrink-0 text-right">
+                            <p
+                                class="text-sm font-semibold tabular-nums"
+                                :class="m.signo > 0 ? 'text-success' : ''"
+                            >
+                                {{ m.signo > 0 ? '+' : '−'
+                                }}{{ formatCantidad(m.cantidad) }}
+                            </p>
+                            <p class="text-xs text-ink-3 tabular-nums">
+                                Saldo {{ formatCantidad(m.saldo_resultante) }}
+                            </p>
+                        </div>
+                    </component>
+                </li>
+            </ul>
+
             <div
-                class="overflow-x-auto rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
+                class="hidden overflow-x-auto rounded-xl border border-border bg-card shadow-[var(--shadow-soft)] md:block"
             >
                 <table class="w-full text-sm">
                     <thead
-                        class="border-b border-border bg-muted/40 text-xs text-muted-foreground"
+                        class="border-b border-border text-xs text-muted-foreground"
                     >
                         <tr>
                             <th
@@ -251,7 +325,7 @@ const activeFiltersCount = computed(
                         <tr
                             v-for="m in movimientos.data"
                             :key="m.id"
-                            class="border-b border-border align-top last:border-0 hover:bg-muted/40"
+                            class="border-b border-border align-top last:border-0 hover:bg-accent/60"
                         >
                             <td
                                 class="px-3 py-2 whitespace-nowrap text-muted-foreground tabular-nums"
@@ -288,11 +362,7 @@ const activeFiltersCount = computed(
                             </td>
                             <td
                                 class="px-3 py-2 text-right font-medium whitespace-nowrap tabular-nums"
-                                :class="
-                                    m.signo > 0
-                                        ? 'text-emerald-700 dark:text-emerald-400'
-                                        : ''
-                                "
+                                :class="m.signo > 0 ? 'text-success' : ''"
                             >
                                 {{ m.signo > 0 ? '+' : '−'
                                 }}{{ formatCantidad(m.cantidad) }}

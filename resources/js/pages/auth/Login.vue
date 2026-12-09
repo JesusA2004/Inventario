@@ -98,7 +98,7 @@ const sentences = [
 let n = 0;
 const headline = sentences.map((s) => ({
     light: s.light,
-    words: s.text.split(' ').map((w) => ({ w, d: 1400 + n++ * 55 })),
+    words: s.text.split(' ').map((w) => ({ w, d: 250 + n++ * 35 })),
 }));
 
 const year = new Date().getFullYear();
@@ -140,7 +140,7 @@ const year = new Date().getFullYear();
                         </template>
                     </span>
                 </p>
-                <p class="stage-lead rise" style="--d: 2000ms">
+                <p class="stage-lead rise" style="--d: 700ms">
                     Etiquetas QR, rondas de escaneo, responsivas y mantenimiento
                     de los equipos de MR. LANA en un solo lugar.
                 </p>
@@ -149,27 +149,18 @@ const year = new Date().getFullYear();
 
         <!-- Acceso -->
         <main class="panel">
-            <div class="panel-bg" aria-hidden="true">
-                <span class="blob b1" />
-                <span class="blob b2" />
-                <span class="blob b3" />
-            </div>
-
-            <p class="wordmark rise" style="--d: 150ms">
+            <p class="wordmark rise" style="--d: 40ms">
                 Inventario <span>MR. LANA</span>
             </p>
 
             <div class="panel-center">
                 <div class="card">
-                    <div class="rise" style="--d: 250ms">
-                        <h1 class="panel-title">Hola de nuevo</h1>
-                        <p class="panel-sub">
-                            Entra con tu correo de trabajo para ver y
-                            administrar el inventario.
-                        </p>
+                    <div class="rise" style="--d: 100ms">
+                        <h1 class="panel-title">Iniciar sesión</h1>
+                        <p class="panel-sub">Usa tu correo de trabajo.</p>
                     </div>
 
-                    <div v-if="status" class="notice rise" style="--d: 300ms">
+                    <div v-if="status" class="notice rise" style="--d: 140ms">
                         {{ status }}
                     </div>
 
@@ -178,7 +169,7 @@ const year = new Date().getFullYear();
                         :reset-on-success="['password']"
                         v-slot="{ errors, processing }"
                         class="form rise"
-                        style="--d: 380ms"
+                        style="--d: 180ms"
                     >
                         <div class="field">
                             <FloatField
@@ -245,7 +236,7 @@ const year = new Date().getFullYear();
                 </div>
             </div>
 
-            <p class="panel-foot rise" style="--d: 600ms">
+            <p class="panel-foot rise" style="--d: 260ms">
                 ¿No tienes acceso? Pídeselo al área de sistemas. ·
                 {{ year }}
             </p>
@@ -255,38 +246,25 @@ const year = new Date().getFullYear();
 
 <style scoped>
 .login {
-    --paper: #ffffff;
-    --stage-bg: #f3f7fd;
-    --ink: #0f1b33;
-    --ink-soft: #66738a;
-    --accent: #1d4f9c;
-    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --paper: var(--card);
+    --stage-bg: var(--background);
+    --ink: var(--foreground);
+    --ink-soft: var(--muted-foreground);
+    --accent: var(--primary);
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     min-height: 100svh;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(400px, 34rem);
     background: var(--paper);
     color: var(--ink);
 }
-.dark .login {
-    --paper: #0b1428;
-    --stage-bg: #0f1a31;
-    --ink: #ecf2ff;
-    --ink-soft: #8a9bbb;
-    --accent: #7ec3f0;
-}
 
 /* ── Escena ─────────────────────────────── */
 .stage {
     position: relative;
     overflow: hidden;
-    background:
-        radial-gradient(
-            60% 50% at 50% 38%,
-            rgba(126, 195, 240, 0.22),
-            transparent 70%
-        ),
-        var(--stage-bg);
-    border-right: 1px solid color-mix(in oklab, var(--ink) 8%, transparent);
+    background: var(--stage-bg);
+    border-right: 1px solid var(--border);
 }
 .stage-canvas {
     position: absolute;
@@ -323,9 +301,9 @@ const year = new Date().getFullYear();
 .stage-title {
     margin: 0;
     font-weight: 600;
-    font-size: clamp(2rem, 1rem + 2.6vw, 3.6rem);
-    line-height: 1;
-    letter-spacing: -0.045em;
+    font-size: clamp(1.75rem, 1rem + 1.8vw, 2.75rem);
+    line-height: 1.05;
+    letter-spacing: -0.035em;
     text-wrap: balance;
     max-width: 14em;
 }
@@ -341,25 +319,25 @@ const year = new Date().getFullYear();
 }
 .word > span {
     display: inline-block;
-    animation: line-up 1s var(--ease-out) both;
+    animation: line-up 0.5s var(--ease-out) both;
     animation-delay: var(--d, 0ms);
 }
 .stage-lead {
-    margin: 1.1rem 0 0;
+    margin: 0.9rem 0 0;
     max-width: 30rem;
-    font-size: 1.05rem;
+    font-size: 0.9375rem;
     line-height: 1.55;
     color: var(--ink-soft);
 }
 
 /* ── Panel de acceso ────────────────────── */
 .panel {
-    --surface: #ffffff;
-    --line: #d6deea;
-    --ink-2: #46536a;
-    --ink-3: #7a879c;
-    --accent: #2563eb;
-    --accent-soft: rgba(37, 99, 235, 0.14);
+    --surface: var(--card);
+    --line: var(--border);
+    --ink-2: var(--muted-foreground);
+    --ink-3: var(--ink-3);
+    --accent: var(--primary);
+    --accent-soft: color-mix(in oklab, var(--primary) 22%, transparent);
     position: relative;
     isolation: isolate;
     overflow: hidden;
@@ -368,80 +346,11 @@ const year = new Date().getFullYear();
     padding: clamp(24px, 4vh, 40px) clamp(24px, 4vw, 56px);
     background: var(--paper);
 }
-.dark .panel {
-    --surface: #13203b;
-    --line: #2a3a5a;
-    --ink-2: #b3c2de;
-    --ink-3: #8a9bbb;
-    --accent: #5b8eff;
-    --accent-soft: rgba(91, 142, 255, 0.2);
-}
-
-/* Fondo vivo: manchas de luz azul que se desplazan despacio */
-.panel-bg {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-}
-.blob {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(70px);
-    will-change: transform;
-    animation: drift 26s ease-in-out infinite alternate;
-}
-.b1 {
-    width: 32vmax;
-    height: 32vmax;
-    right: -12vmax;
-    top: -14vmax;
-    background: #2563eb;
-    opacity: 0.18;
-}
-.b2 {
-    width: 26vmax;
-    height: 26vmax;
-    left: -10vmax;
-    top: 30%;
-    background: #bfdbfe;
-    opacity: 0.7;
-    animation-duration: 32s;
-    animation-delay: -8s;
-}
-.b3 {
-    width: 22vmax;
-    height: 22vmax;
-    right: -4vmax;
-    bottom: -12vmax;
-    background: #7ec3f0;
-    opacity: 0.35;
-    animation-duration: 36s;
-    animation-delay: -4s;
-}
-.dark .b1 {
-    opacity: 0.3;
-}
-.dark .b2,
-.dark .b3 {
-    opacity: 0.18;
-}
-@keyframes drift {
-    0% {
-        transform: translate3d(0, 0, 0) scale(1);
-    }
-    50% {
-        transform: translate3d(3vmax, 3vmax, 0) scale(1.08);
-    }
-    100% {
-        transform: translate3d(-3vmax, 4vmax, 0) scale(0.96);
-    }
-}
 
 .wordmark {
     margin: 0;
-    font-size: 1.05rem;
-    font-weight: 650;
+    font-size: 0.9375rem;
+    font-weight: 600;
     letter-spacing: -0.02em;
     color: var(--ink);
 }
@@ -458,34 +367,34 @@ const year = new Date().getFullYear();
 }
 .card {
     width: 100%;
-    max-width: 400px;
+    max-width: 360px;
 }
 .panel-title {
     margin: 0;
-    font-size: clamp(1.9rem, 1.4rem + 1.4vw, 2.4rem);
+    font-size: 1.375rem;
     font-weight: 600;
-    line-height: 1.1;
-    letter-spacing: -0.035em;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
     color: var(--ink);
 }
 .panel-sub {
-    margin: 0.7rem 0 0;
-    font-size: 1rem;
-    line-height: 1.55;
+    margin: 0.375rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
     color: var(--ink-2);
 }
 .notice {
-    margin-top: 1.5rem;
-    border-radius: 12px;
+    margin-top: 1.25rem;
+    border-radius: 8px;
     padding: 0.7rem 0.9rem;
-    font-size: 0.9rem;
-    color: #0e7a55;
-    background: rgba(14, 143, 100, 0.1);
+    font-size: 0.8125rem;
+    color: var(--success);
+    background: var(--success-soft);
 }
 .form {
-    margin-top: 2rem;
+    margin-top: 1.5rem;
     display: grid;
-    gap: 1rem;
+    gap: 0.875rem;
 }
 .field {
     display: grid;
@@ -497,7 +406,7 @@ const year = new Date().getFullYear();
     justify-content: space-between;
     gap: 1rem;
     margin-top: 0.15rem;
-    font-size: 0.92rem;
+    font-size: 0.8125rem;
 }
 .remember {
     display: inline-flex;
@@ -523,38 +432,33 @@ const year = new Date().getFullYear();
 }
 
 .cta {
-    margin-top: 0.6rem;
+    margin-top: 0.4rem;
     position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.55rem;
-    height: 54px;
+    gap: 0.5rem;
+    height: 44px;
     width: 100%;
-    border-radius: 14px;
-    background: var(--accent);
-    color: #fff;
-    font-weight: 600;
-    font-size: 1rem;
-    box-shadow:
-        0 1px 0 rgba(255, 255, 255, 0.25) inset,
-        0 10px 24px -10px rgba(37, 99, 235, 0.65);
+    border: 0;
+    border-radius: 10px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: 500;
+    font-size: 0.9375rem;
+    cursor: pointer;
     transition:
-        background-color 0.2s ease,
-        transform 0.15s ease,
-        box-shadow 0.2s ease;
+        background-color 180ms var(--ease-out),
+        transform 140ms var(--ease-out);
 }
 .cta-arrow {
-    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 180ms var(--ease-out);
 }
 .cta:hover {
-    background: #1d4ed8;
-    box-shadow:
-        0 1px 0 rgba(255, 255, 255, 0.25) inset,
-        0 14px 30px -12px rgba(37, 99, 235, 0.75);
+    background: color-mix(in oklab, var(--primary) 90%, black);
 }
 .cta:hover .cta-arrow {
-    transform: translateX(4px);
+    transform: translateX(2px);
 }
 .cta:active {
     transform: scale(0.99);
@@ -567,21 +471,15 @@ const year = new Date().getFullYear();
     opacity: 0.75;
     cursor: progress;
 }
-.dark .cta {
-    background: #2f6df2;
-}
-.dark .cta:hover {
-    background: #4a82f5;
-}
 
 .panel-foot {
     margin: 0;
-    font-size: 0.82rem;
+    font-size: 0.75rem;
     color: var(--ink-3);
 }
 
 .rise {
-    animation: rise 0.9s var(--ease-out) both;
+    animation: rise 0.4s var(--ease-out) both;
     animation-delay: var(--d, 0ms);
 }
 @keyframes line-up {
@@ -595,7 +493,7 @@ const year = new Date().getFullYear();
 @keyframes rise {
     from {
         opacity: 0;
-        transform: translateY(14px);
+        transform: translateY(6px);
     }
     to {
         opacity: 1;
@@ -609,10 +507,10 @@ const year = new Date().getFullYear();
         grid-template-columns: 1fr;
     }
     .stage {
-        height: 44svh;
-        min-height: 300px;
+        height: 34svh;
+        min-height: 220px;
         border-right: 0;
-        border-bottom: 1px solid color-mix(in oklab, var(--ink) 8%, transparent);
+        border-bottom: 1px solid var(--border);
     }
     .stage-copy {
         bottom: 18px;
@@ -629,12 +527,11 @@ const year = new Date().getFullYear();
         padding-block: 8px 24px;
     }
     .card {
-        padding: 22px;
-        border-radius: 22px;
-        background: color-mix(in srgb, var(--surface) 80%, transparent);
-        backdrop-filter: blur(20px) saturate(1.4);
+        padding: 20px;
+        border-radius: 14px;
+        background: var(--surface);
         border: 1px solid var(--line);
-        box-shadow: 0 20px 40px -24px rgba(19, 42, 69, 0.35);
+        box-shadow: var(--shadow-soft);
     }
     .panel-foot {
         text-align: center;
@@ -643,8 +540,7 @@ const year = new Date().getFullYear();
 
 @media (prefers-reduced-motion: reduce) {
     .word > span,
-    .rise,
-    .blob {
+    .rise {
         animation: none;
     }
 }

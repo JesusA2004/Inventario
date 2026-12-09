@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { ReceiptText } from '@lucide/vue';
+import { ReceiptText, ShieldCheck } from '@lucide/vue';
 import { computed } from 'vue';
-import IconTile from '@/components/IconTile.vue';
+import AssetShowFields from '@/components/assets/AssetShowFields.vue';
+import type { AssetField } from '@/components/assets/AssetShowFields.vue';
+import AssetShowSection from '@/components/assets/AssetShowSection.vue';
 import DepreciacionChart from '@/components/mantenimiento/DepreciacionChart.vue';
 import { formatDate, formatMoney } from '@/components/mantenimiento/formato';
 import StatusBadge from '@/components/StatusBadge.vue';
@@ -11,6 +13,8 @@ import type { FinancieroResumen } from '@/types/asset-financials';
 const props = defineProps<{
     financiero: FinancieroResumen;
     editHref?: string;
+    /** Fecha de compra del activo (no viene en el resumen financiero). */
+    purchaseDate?: string | null;
 }>();
 
 const dep = computed(() => props.financiero.depreciacion);
@@ -24,185 +28,149 @@ const sinDatos = computed(
         props.financiero.garantia.value === 'sin_garantia',
 );
 
-const garantiaDetalle = computed(() => {
+const garantiaCampos = computed<AssetField[]>(() => {
     const g = props.financiero.garantia;
+    const p = props.financiero.proveedor;
 
-    if (g.dias_restantes === null) {
-        return null;
-    }
+    return [
+        { label: 'Vigencia', value: g.hasta ? formatDate(g.hasta) : null },
+        {
+            label: 'Tiempo restante',
+            value:
+                g.dias_restantes === null
+                    ? null
+                    : g.dias_restantes < 0
+                      ? 'Vencida'
+                      : g.dias_restantes === 0
+                        ? 'Vence hoy'
+                        : `${g.dias_restantes} ${g.dias_restantes === 1 ? 'día' : 'días'}`,
+        },
+        { label: 'Proveedor', value: p?.nombre },
+        { label: 'Contacto', value: p?.contacto },
+        {
+            label: 'Teléfono',
+            value: p?.telefono,
+            href: p?.telefono ? `tel:${p.telefono}` : null,
+        },
+        {
+            label: 'Correo',
+            value: p?.correo,
+            href: p?.correo ? `mailto:${p.correo}` : null,
+        },
+    ];
+});
 
-    if (g.dias_restantes < 0) {
-        return `Venció el ${formatDate(g.hasta)}`;
-    }
+const compraCampos = computed<AssetField[]>(() => {
+    const f = props.financiero;
+    const d = dep.value;
 
-    if (g.dias_restantes === 0) {
-        return 'Vence hoy';
-    }
-
-    return `Vence el ${formatDate(g.hasta)} (${g.dias_restantes} ${g.dias_restantes === 1 ? 'día' : 'días'})`;
+    return [
+        {
+            label: 'Valor de compra',
+            value:
+                f.valor_adquisicion === null
+                    ? null
+                    : formatMoney(f.valor_adquisicion, moneda.value),
+        },
+        {
+            label: 'Fecha de compra',
+            value: props.purchaseDate ? formatDate(props.purchaseDate) : null,
+        },
+        { label: 'Proveedor', value: f.proveedor?.nombre },
+        { label: 'RFC', value: f.proveedor?.rfc, mono: true },
+        { label: 'Número de factura', value: f.numero_factura, mono: true },
+        {
+            label: 'Valor actual',
+            value: d.calculable
+                ? formatMoney(d.valor_en_libros, moneda.value)
+                : null,
+        },
+        {
+            label: 'Depreciación mensual',
+            value: d.calculable
+                ? formatMoney(d.depreciacion_mensual, moneda.value)
+                : null,
+        },
+        {
+            label: 'Vida útil',
+            value: d.vida_util_meses
+                ? `${d.vida_util_meses} meses${d.vida_util_heredada ? ' (del tipo)' : ''}`
+                : null,
+        },
+        {
+            label: 'Vida restante',
+            value: d.calculable ? `${d.meses_restantes} meses` : null,
+        },
+    ];
 });
 </script>
 
 <template>
-    <section
-        class="rounded-[20px] border border-border bg-card shadow-[var(--shadow-soft)]"
-        aria-labelledby="titulo-financiero"
-    >
-        <header
-            class="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 sm:px-6 sm:pt-5"
-        >
-            <h2
-                id="titulo-financiero"
-                class="flex items-center gap-2.5 font-semibold tracking-[-0.01em] text-foreground"
-            >
-                <IconTile :icon="ReceiptText" tone="mint" size="sm" />
-                Compra y garantía
-            </h2>
+    <AssetShowSection title="Garantía" :icon="ShieldCheck">
+        <template #actions>
             <StatusBadge
                 :label="financiero.garantia.label"
                 :color="financiero.garantia.color"
-                class="rounded-full"
+                class="mr-2"
             />
-        </header>
-
-        <div
-            v-if="sinDatos"
-            class="flex flex-wrap items-center justify-between gap-2 px-4 pt-2 pb-4 sm:px-6 sm:pb-5"
+        </template>
+        <p
+            v-if="financiero.garantia.value === 'sin_garantia'"
+            class="flex min-h-11 flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground"
         >
-            <p class="text-sm text-muted-foreground">Sin datos de compra.</p>
+            Sin garantía registrada.
             <Link
                 v-if="editHref"
                 :href="editHref"
-                class="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
+                class="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
                 >Agregar</Link
             >
-        </div>
+        </p>
+        <AssetShowFields v-else :items="garantiaCampos" hide-empty />
+    </AssetShowSection>
 
+    <AssetShowSection title="Compra y factura" :icon="ReceiptText">
+        <p
+            v-if="sinDatos && !purchaseDate"
+            class="flex min-h-11 flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground"
+        >
+            Sin datos de compra.
+            <Link
+                v-if="editHref"
+                :href="editHref"
+                class="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
+                >Agregar</Link
+            >
+        </p>
         <div
             v-else
-            class="grid gap-5 px-4 pt-4 pb-4 sm:px-6 sm:pb-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]"
+            class="grid gap-x-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]"
         >
-            <div class="flex min-w-0 flex-col gap-5">
-                <dl class="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                    <div class="min-w-0">
-                        <dt class="text-sm text-muted-foreground">Costó</dt>
-                        <dd
-                            class="truncate text-xl font-semibold tracking-[-0.02em] text-p-sky-ink tabular-nums"
-                        >
-                            {{
-                                formatMoney(
-                                    financiero.valor_adquisicion,
-                                    moneda,
-                                )
-                            }}
-                        </dd>
-                    </div>
-                    <div class="min-w-0">
-                        <dt class="text-sm text-muted-foreground">Vale hoy</dt>
-                        <dd
-                            class="truncate text-xl font-semibold tracking-[-0.02em] text-p-mint-ink tabular-nums"
-                        >
-                            {{
-                                dep.calculable
-                                    ? formatMoney(dep.valor_en_libros, moneda)
-                                    : '—'
-                            }}
-                        </dd>
-                    </div>
-                    <div class="col-span-2 min-w-0 sm:col-span-1">
-                        <dt class="text-sm text-muted-foreground">
-                            Depreciado
-                        </dt>
-                        <dd
-                            class="flex items-center gap-2 text-xl font-semibold tracking-[-0.02em] text-foreground tabular-nums"
-                        >
-                            <template v-if="dep.calculable">
-                                {{ dep.porcentaje_depreciado }} %
-                                <span
-                                    class="h-2 flex-1 overflow-hidden rounded-full bg-p-slate"
-                                    aria-hidden="true"
-                                >
-                                    <span
-                                        class="block h-full rounded-full bg-p-peach-ink/70 transition-[width] duration-700"
-                                        :style="{
-                                            width: `${Math.min(100, dep.porcentaje_depreciado ?? 0)}%`,
-                                        }"
-                                    />
-                                </span>
-                            </template>
-                            <template v-else>—</template>
-                        </dd>
-                    </div>
-                </dl>
+            <AssetShowFields :items="compraCampos" hide-empty />
 
-                <dl
-                    class="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-4 text-sm sm:grid-cols-3"
-                >
-                    <div class="min-w-0">
-                        <dt class="text-muted-foreground">Proveedor</dt>
-                        <dd class="truncate font-medium text-foreground">
-                            {{ financiero.proveedor?.nombre ?? '—' }}
-                        </dd>
-                        <dd
-                            v-if="financiero.proveedor?.telefono"
-                            class="truncate text-muted-foreground tabular-nums"
+            <div class="grid min-w-0 content-start gap-3 py-3">
+                <div v-if="dep.calculable">
+                    <div
+                        class="flex items-baseline justify-between text-[13px] text-muted-foreground"
+                    >
+                        <span>Depreciado</span>
+                        <span
+                            class="text-sm font-medium text-foreground tabular-nums"
+                            >{{ dep.porcentaje_depreciado }} %</span
                         >
-                            {{ financiero.proveedor.telefono }}
-                        </dd>
                     </div>
-                    <div class="min-w-0">
-                        <dt class="text-muted-foreground">Factura</dt>
-                        <dd class="truncate font-medium text-foreground">
-                            {{ financiero.numero_factura ?? '—' }}
-                        </dd>
+                    <div
+                        class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted"
+                        aria-hidden="true"
+                    >
+                        <div
+                            class="h-full origin-left rounded-full bg-foreground/55"
+                            :style="{
+                                width: `${Math.min(100, dep.porcentaje_depreciado ?? 0)}%`,
+                            }"
+                        />
                     </div>
-                    <div class="min-w-0">
-                        <dt class="text-muted-foreground">Garantía</dt>
-                        <dd class="font-medium text-foreground">
-                            {{ garantiaDetalle ?? 'Sin garantía' }}
-                        </dd>
-                    </div>
-                    <div class="min-w-0">
-                        <dt class="text-muted-foreground">Vida útil</dt>
-                        <dd class="font-medium text-foreground tabular-nums">
-                            <template v-if="dep.vida_util_meses">
-                                {{ dep.vida_util_meses }} meses
-                                <span
-                                    v-if="dep.vida_util_heredada"
-                                    class="font-normal text-muted-foreground"
-                                    >(del tipo)</span
-                                >
-                            </template>
-                            <template v-else>—</template>
-                        </dd>
-                    </div>
-                    <div class="min-w-0">
-                        <dt class="text-muted-foreground">Le quedan</dt>
-                        <dd class="font-medium text-foreground tabular-nums">
-                            {{
-                                dep.calculable
-                                    ? `${dep.meses_restantes} meses`
-                                    : '—'
-                            }}
-                        </dd>
-                    </div>
-                    <div class="min-w-0">
-                        <dt class="text-muted-foreground">Por mes</dt>
-                        <dd class="font-medium text-foreground tabular-nums">
-                            {{
-                                dep.calculable
-                                    ? formatMoney(
-                                          dep.depreciacion_mensual,
-                                          moneda,
-                                      )
-                                    : '—'
-                            }}
-                        </dd>
-                    </div>
-                </dl>
-            </div>
-
-            <div class="grid min-w-0 content-start gap-2">
+                </div>
                 <DepreciacionChart
                     v-if="dep.calculable"
                     :serie="dep.serie"
@@ -210,12 +178,16 @@ const garantiaDetalle = computed(() => {
                     :moneda="moneda"
                 />
                 <p
-                    v-else
-                    class="rounded-xl border border-dashed border-border p-3 text-sm text-muted-foreground"
+                    v-else-if="dep.motivo"
+                    class="rounded-md border border-dashed border-border p-3 text-[13px] text-muted-foreground"
                 >
                     {{ dep.motivo }}
                 </p>
             </div>
         </div>
-    </section>
+
+        <div v-if="$slots.default" class="border-t border-border py-1.5">
+            <slot />
+        </div>
+    </AssetShowSection>
 </template>

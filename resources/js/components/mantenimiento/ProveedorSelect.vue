@@ -56,14 +56,14 @@ function onCreated(proveedor: ProveedorOption) {
             search-placeholder="Buscar proveedor..."
             empty-text="Sin proveedores con ese nombre."
             clearable
-            class="flex-1"
+            class="h-11 min-w-0 flex-1"
             @update:model-value="(value) => (model = value)"
         />
         <Button
             v-if="canCreate"
             type="button"
             variant="outline"
-            size="icon"
+            class="size-11 shrink-0"
             title="Nuevo proveedor"
             aria-label="Nuevo proveedor"
             @click="dialogOpen = true"

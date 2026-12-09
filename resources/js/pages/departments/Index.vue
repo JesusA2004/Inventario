@@ -7,7 +7,7 @@ import EmptyState from '@/components/EmptyState.vue';
 import FilterBar from '@/components/FilterBar.vue';
 import InputError from '@/components/InputError.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import { Badge } from '@/components/ui/badge';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -156,10 +156,10 @@ function destroy() {
 <template>
     <Head title="Áreas / departamentos" />
 
-    <div class="flex w-full flex-col gap-5 md:gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader title="Áreas / departamentos" :count="departments.length">
             <template #actions>
-                <Button class="h-11 rounded-xl px-5" @click="openCreate">
+                <Button @click="openCreate">
                     <Plus class="size-4" />
                     Nueva área
                 </Button>
@@ -179,85 +179,145 @@ function destroy() {
         >
             <template #action>
                 <Button @click="openCreate">
-                    <Plus class="mr-1 size-4" />
+                    <Plus class="size-4" />
                     Nueva área
                 </Button>
             </template>
         </EmptyState>
 
-        <div
-            v-else
-            class="overflow-x-auto rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]"
-        >
-            <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Área</TableHead>
-                        <TableHead>Empresa</TableHead>
-                        <TableHead>Activos</TableHead>
-                        <TableHead>Estado</TableHead>
-                        <TableHead class="w-10" />
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    <TableRow
-                        v-for="department in departments"
-                        :key="department.id"
-                    >
-                        <TableCell class="font-medium text-foreground">{{
-                            department.name
-                        }}</TableCell>
-                        <TableCell>{{
-                            department.company?.name ?? 'Todas'
-                        }}</TableCell>
-                        <TableCell>{{ department.assets_count }}</TableCell>
-                        <TableCell>
-                            <Badge
-                                :variant="
-                                    department.active ? 'default' : 'secondary'
-                                "
+        <template v-else>
+            <!-- Celular: lista en lugar de tabla -->
+            <ul
+                class="rich-list overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)] md:hidden"
+            >
+                <li
+                    v-for="department in departments"
+                    :key="department.id"
+                    class="rich-row pr-1.5"
+                >
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-medium text-foreground">
+                            {{ department.name }}
+                        </p>
+                        <p class="truncate text-xs text-muted-foreground">
+                            {{
+                                department.company?.name ?? 'Todas las empresas'
+                            }}
+                            · {{ department.assets_count }} activos
+                        </p>
+                    </div>
+                    <StatusBadge
+                        v-if="!department.active"
+                        label="Inactiva"
+                        color="gray"
+                    />
+                    <DropdownMenu>
+                        <DropdownMenuTrigger as-child>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                class="size-10 shrink-0 text-muted-foreground"
+                                aria-label="Acciones"
                             >
-                                {{ department.active ? 'Activa' : 'Inactiva' }}
-                            </Badge>
-                        </TableCell>
-                        <TableCell>
-                            <DropdownMenu>
-                                <DropdownMenuTrigger as-child>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        class="size-8"
-                                    >
-                                        <MoreHorizontal class="size-4" />
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                    <DropdownMenuItem
-                                        @click="openEdit(department)"
-                                        >Editar</DropdownMenuItem
-                                    >
-                                    <DropdownMenuItem
-                                        @click="toggleActive(department)"
-                                    >
-                                        {{
-                                            department.active
-                                                ? 'Desactivar'
-                                                : 'Activar'
-                                        }}
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                        class="text-destructive focus:text-destructive"
-                                        @click="confirmDelete = department"
-                                    >
-                                        Eliminar
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </TableCell>
-                    </TableRow>
-                </TableBody>
-            </Table>
-        </div>
+                                <MoreHorizontal class="size-4" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem @click="openEdit(department)"
+                                >Editar</DropdownMenuItem
+                            >
+                            <DropdownMenuItem @click="toggleActive(department)">
+                                {{
+                                    department.active ? 'Desactivar' : 'Activar'
+                                }}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                variant="destructive"
+                                @click="confirmDelete = department"
+                            >
+                                Eliminar
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </li>
+            </ul>
+
+            <div
+                class="hidden overflow-x-auto rounded-xl border border-border bg-card shadow-[var(--shadow-soft)] md:block"
+            >
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Área</TableHead>
+                            <TableHead>Empresa</TableHead>
+                            <TableHead>Activos</TableHead>
+                            <TableHead>Estado</TableHead>
+                            <TableHead class="w-10" />
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        <TableRow
+                            v-for="department in departments"
+                            :key="department.id"
+                        >
+                            <TableCell class="font-medium text-foreground">{{
+                                department.name
+                            }}</TableCell>
+                            <TableCell>{{
+                                department.company?.name ?? 'Todas'
+                            }}</TableCell>
+                            <TableCell>{{ department.assets_count }}</TableCell>
+                            <TableCell>
+                                <StatusBadge
+                                    :label="
+                                        department.active
+                                            ? 'Activa'
+                                            : 'Inactiva'
+                                    "
+                                    :color="
+                                        department.active ? 'green' : 'gray'
+                                    "
+                                />
+                            </TableCell>
+                            <TableCell>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger as-child>
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            class="size-8"
+                                        >
+                                            <MoreHorizontal class="size-4" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        <DropdownMenuItem
+                                            @click="openEdit(department)"
+                                            >Editar</DropdownMenuItem
+                                        >
+                                        <DropdownMenuItem
+                                            @click="toggleActive(department)"
+                                        >
+                                            {{
+                                                department.active
+                                                    ? 'Desactivar'
+                                                    : 'Activar'
+                                            }}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem
+                                            variant="destructive"
+                                            @click="confirmDelete = department"
+                                        >
+                                            Eliminar
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </TableCell>
+                        </TableRow>
+                    </TableBody>
+                </Table>
+            </div>
+        </template>
     </div>
 
     <Dialog v-model:open="dialogOpen">

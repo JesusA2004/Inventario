@@ -338,7 +338,7 @@ function filtrarEventos(valor: string) {
 <template>
     <Head title="Integración con People" />
 
-    <div class="flex w-full flex-col gap-5 md:gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader
             title="People"
             description="Directorio y asignaciones"
@@ -347,7 +347,7 @@ function filtrarEventos(valor: string) {
             <template v-if="puedeGestionar" #actions>
                 <Button
                     variant="outline"
-                    class="h-11 flex-1 rounded-xl sm:h-10 sm:flex-none"
+                    class="flex-1 sm:flex-none"
                     :disabled="ocupado !== null"
                     @click="accion('/integraciones/people/probar', 'probar')"
                 >
@@ -355,7 +355,7 @@ function filtrarEventos(valor: string) {
                     Probar
                 </Button>
                 <Button
-                    class="h-11 flex-1 rounded-xl sm:h-10 sm:flex-none"
+                    class="flex-1 sm:flex-none"
                     :disabled="ocupado !== null || !config.activa"
                     @click="accion('/integraciones/people/sincronizar', 'sync')"
                 >
@@ -374,7 +374,7 @@ function filtrarEventos(valor: string) {
         <!-- Estado de la conexión y flujo entre sistemas -->
         <section
             aria-label="Flujo de datos entre People e Inventario"
-            class="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5 lg:flex-row lg:items-center"
+            class="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5 lg:flex-row lg:items-center"
         >
             <div class="flex min-w-0 items-center gap-3 lg:flex-1">
                 <IconTile
@@ -404,12 +404,12 @@ function filtrarEventos(valor: string) {
             </div>
             <ul class="flex flex-wrap gap-2 text-xs">
                 <li
-                    class="inline-flex items-center gap-1.5 rounded-full bg-p-aqua px-3 py-1.5 text-p-aqua-ink"
+                    class="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-muted-foreground"
                 >
                     <ArrowDownToLine class="size-3.5" /> Directorio cada 15 min
                 </li>
                 <li
-                    class="inline-flex items-center gap-1.5 rounded-full bg-p-sky px-3 py-1.5 text-p-sky-ink"
+                    class="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-muted-foreground"
                 >
                     <ArrowUpFromLine class="size-3.5" /> Asignaciones al
                     instante
@@ -418,8 +418,8 @@ function filtrarEventos(valor: string) {
                     class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5"
                     :class="
                         config.webhook
-                            ? 'bg-p-mint text-p-mint-ink'
-                            : 'bg-p-slate text-p-slate-ink'
+                            ? 'bg-success-soft text-success'
+                            : 'bg-muted text-muted-foreground'
                     "
                 >
                     <BellRing class="size-3.5" />
@@ -447,32 +447,27 @@ function filtrarEventos(valor: string) {
                 title="Empresas"
                 :value="`${conteos.empresas}/${conteos.empresas_total}`"
                 :icon="Landmark"
-                tone="peach"
             />
             <StatCard
                 title="Sucursales"
                 :value="`${conteos.sucursales}/${conteos.sucursales_total}`"
                 :icon="MapPin"
-                tone="lilac"
             />
             <StatCard
                 title="Colaboradores"
                 :value="conteos.colaboradores_activos"
                 :hint="`${conteos.colaboradores_baja} con baja · ${conteos.responsables_locales} a mano`"
                 :icon="UsersRound"
-                tone="aqua"
             />
             <StatCard
                 title="Enviados 24 h"
                 :value="conteos.eventos_enviados_24h"
                 :icon="Send"
-                tone="mint"
             />
             <StatCard
                 title="En cola"
                 :value="conteos.eventos_pendientes"
                 :icon="Clock"
-                tone="sky"
             />
             <StatCard
                 title="Por revisar"
@@ -484,9 +479,9 @@ function filtrarEventos(valor: string) {
 
         <div
             v-if="!config.activa"
-            class="flex items-center gap-3 rounded-2xl border border-dashed border-border bg-card/60 p-4"
+            class="flex items-center gap-3 rounded-xl border border-dashed border-border bg-card/60 p-4"
         >
-            <IconTile :icon="PlugZap" tone="slate" />
+            <IconTile :icon="PlugZap" />
             <div class="min-w-0 text-sm">
                 <p class="font-medium">Integración desactivada</p>
                 <p class="text-muted-foreground">
@@ -497,7 +492,7 @@ function filtrarEventos(valor: string) {
 
         <Tabs default-value="devoluciones" class="w-full gap-4">
             <TabsList
-                class="h-auto w-full justify-start gap-1 overflow-x-auto rounded-2xl p-1 sm:w-fit"
+                class="h-auto w-full justify-start gap-1 overflow-x-auto rounded-xl p-1 sm:w-fit"
             >
                 <TabsTrigger
                     value="devoluciones"
@@ -546,7 +541,7 @@ function filtrarEventos(valor: string) {
                     <li
                         v-for="dev in devoluciones"
                         :key="dev.id"
-                        class="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
+                        class="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
                     >
                         <div class="flex items-start gap-3">
                             <PersonAvatar
@@ -603,8 +598,8 @@ function filtrarEventos(valor: string) {
                                 :class="
                                     dev.recepcion[a.asset_id] &&
                                     !dev.recepcion[a.asset_id].recibido
-                                        ? 'bg-p-rose text-p-rose-ink'
-                                        : 'bg-p-sky text-p-sky-ink'
+                                        ? 'bg-coral-soft text-destructive'
+                                        : 'bg-primary-soft text-primary'
                                 "
                             >
                                 <Link
@@ -620,7 +615,7 @@ function filtrarEventos(valor: string) {
 
                         <p
                             v-if="dev.prestamos.length"
-                            class="flex items-start gap-2 rounded-xl bg-p-lemon px-3 py-2 text-xs text-p-lemon-ink"
+                            class="flex items-start gap-2 rounded-xl bg-warning-soft px-3 py-2 text-xs text-warning"
                         >
                             <ArrowLeftRight class="mt-0.5 size-3.5 shrink-0" />
                             <span>
@@ -651,7 +646,7 @@ function filtrarEventos(valor: string) {
                                     (can('gestionar-integraciones') ||
                                         can('editar-activos'))
                                 "
-                                class="h-11 w-full rounded-xl sm:ml-auto sm:h-10 sm:w-auto"
+                                class="w-full sm:ml-auto sm:w-auto"
                                 @click="abrirRecepcion(dev)"
                             >
                                 <Undo2 class="size-4" /> Registrar recepción
@@ -686,10 +681,10 @@ function filtrarEventos(valor: string) {
                             ]"
                             :key="op.v"
                             type="button"
-                            class="h-10 shrink-0 rounded-lg px-3 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            class="h-10 shrink-0 rounded-lg px-3 transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/25 focus-visible:outline-none"
                             :class="
                                 filtroEventos === op.v
-                                    ? 'bg-p-sky font-medium text-p-sky-ink'
+                                    ? 'bg-primary-soft font-medium text-primary'
                                     : 'text-muted-foreground hover:text-foreground'
                             "
                             :aria-pressed="filtroEventos === op.v"
@@ -717,7 +712,7 @@ function filtrarEventos(valor: string) {
                 <template v-if="eventos.data.length">
                     <!-- Escritorio: tabla -->
                     <div
-                        class="hidden overflow-x-auto rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)] md:block"
+                        class="hidden overflow-x-auto rounded-xl border border-border bg-card shadow-[var(--shadow-soft)] md:block"
                     >
                         <table class="w-full text-sm">
                             <thead
@@ -838,7 +833,7 @@ function filtrarEventos(valor: string) {
                         <li
                             v-for="e in eventos.data"
                             :key="e.id"
-                            class="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
+                            class="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
                         >
                             <div class="flex items-start justify-between gap-3">
                                 <div class="min-w-0">
@@ -870,7 +865,7 @@ function filtrarEventos(valor: string) {
                             <Link
                                 v-if="e.asset"
                                 :href="`/activos/${e.asset.public_id}`"
-                                class="flex min-h-11 items-center gap-2 rounded-xl bg-p-sky px-3 text-sm text-p-sky-ink"
+                                class="flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-foreground hover:bg-accent"
                             >
                                 <Boxes class="size-4 shrink-0" />
                                 <span class="font-mono text-xs font-medium">{{
@@ -890,15 +885,12 @@ function filtrarEventos(valor: string) {
                                 v-if="puedeGestionar && e.estado === 'error'"
                                 class="grid grid-cols-2 gap-2"
                             >
-                                <Button
-                                    variant="outline"
-                                    class="h-11 rounded-xl"
-                                    @click="reintentar(e)"
+                                <Button variant="outline" @click="reintentar(e)"
                                     >Reintentar</Button
                                 >
                                 <Button
                                     variant="ghost"
-                                    class="h-11 rounded-xl text-muted-foreground"
+                                    class="text-muted-foreground"
                                     @click="descartar(e)"
                                     >Descartar</Button
                                 >
@@ -933,7 +925,7 @@ function filtrarEventos(valor: string) {
                     <li
                         v-for="s in sincronizaciones"
                         :key="s.id"
-                        class="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
+                        class="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
                     >
                         <div class="flex items-start gap-3">
                             <IconTile
@@ -1034,10 +1026,10 @@ function filtrarEventos(valor: string) {
                 class="grid gap-4 lg:grid-cols-2"
             >
                 <section
-                    class="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]"
+                    class="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]"
                 >
                     <div class="flex items-center gap-3">
-                        <IconTile :icon="ShieldCheck" tone="mint" />
+                        <IconTile :icon="ShieldCheck" />
                         <h2 class="text-lg font-semibold">Verificación</h2>
                     </div>
                     <ul v-if="ultimaPrueba" class="divide-y text-sm">
@@ -1048,7 +1040,7 @@ function filtrarEventos(valor: string) {
                         >
                             <CheckCircle2
                                 v-if="v.ok"
-                                class="mt-0.5 size-4 shrink-0 text-p-mint-ink"
+                                class="mt-0.5 size-4 shrink-0 text-success"
                                 aria-label="Correcto"
                             />
                             <CircleAlert
@@ -1074,10 +1066,10 @@ function filtrarEventos(valor: string) {
                     </p>
                 </section>
                 <section
-                    class="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-5 text-sm shadow-[var(--shadow-soft)]"
+                    class="flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-card p-5 text-sm shadow-[var(--shadow-soft)]"
                 >
                     <div class="flex items-center gap-3">
-                        <IconTile :icon="Terminal" tone="slate" />
+                        <IconTile :icon="Terminal" />
                         <h2 class="text-lg font-semibold">Puesta en marcha</h2>
                     </div>
                     <ol
@@ -1151,8 +1143,8 @@ function filtrarEventos(valor: string) {
                 <div
                     v-for="(fila, i) in filas"
                     :key="fila.asset_id"
-                    class="space-y-3 rounded-2xl border border-border p-3"
-                    :class="{ 'bg-p-rose/40': !fila.recibido }"
+                    class="space-y-3 rounded-xl border border-border p-3"
+                    :class="{ 'bg-coral-soft': !fila.recibido }"
                 >
                     <div class="flex items-center justify-between gap-3">
                         <div class="min-w-0">
@@ -1190,17 +1182,17 @@ function filtrarEventos(valor: string) {
                                 {
                                     v: 'bueno',
                                     l: 'Bueno',
-                                    t: 'bg-p-mint text-p-mint-ink',
+                                    t: 'bg-success-soft text-success',
                                 },
                                 {
                                     v: 'regular',
                                     l: 'Regular',
-                                    t: 'bg-p-lemon text-p-lemon-ink',
+                                    t: 'bg-warning-soft text-warning',
                                 },
                                 {
                                     v: 'danado',
                                     l: 'Dañado',
-                                    t: 'bg-p-rose text-p-rose-ink',
+                                    t: 'bg-coral-soft text-destructive',
                                 },
                             ] as const"
                             :key="c.v"
@@ -1227,7 +1219,7 @@ function filtrarEventos(valor: string) {
                                 ? 'Nota (opcional)'
                                 : '¿Qué pasó con el equipo?'
                         "
-                        class="h-11 w-full rounded-xl border border-border bg-transparent px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                        class="h-11 w-full rounded-xl border border-border bg-transparent px-3 text-sm focus-visible:ring-[3px] focus-visible:ring-ring/25 focus-visible:outline-none"
                     />
                 </div>
                 <Textarea
@@ -1237,10 +1229,7 @@ function filtrarEventos(valor: string) {
                 />
             </div>
             <SheetFooter>
-                <Button
-                    class="h-11 rounded-xl"
-                    :disabled="ocupado !== null"
-                    @click="guardarRecepcion"
+                <Button :disabled="ocupado !== null" @click="guardarRecepcion"
                     >Guardar recepción</Button
                 >
             </SheetFooter>

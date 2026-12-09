@@ -100,7 +100,7 @@ function submit() {
 <template>
     <Head title="Nueva auditoría" />
 
-    <div class="flex w-full flex-col gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader
             title="Nueva auditoría"
             description="Elige qué se va a levantar"
@@ -111,10 +111,10 @@ function submit() {
             @submit.prevent="submit"
         >
             <div
-                class="space-y-5 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-6"
+                class="space-y-5 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-6"
             >
                 <h2 class="flex items-center gap-2.5 font-semibold">
-                    <IconTile :icon="MapPin" tone="aqua" size="sm" />
+                    <IconTile :icon="MapPin" size="sm" />
                     Alcance
                 </h2>
                 <div class="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
@@ -172,21 +172,17 @@ function submit() {
             </div>
 
             <aside
-                class="relative flex h-fit flex-col gap-4 overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-6 xl:sticky xl:top-4"
+                class="relative flex h-fit flex-col gap-4 overflow-hidden rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-6 xl:sticky xl:top-4"
             >
-                <span
-                    aria-hidden="true"
-                    class="pointer-events-none absolute -top-10 -right-10 size-28 rounded-full bg-p-aqua opacity-80 blur-2xl"
-                />
                 <div class="relative flex items-center gap-3">
-                    <IconTile :icon="ScanLine" tone="aqua" size="lg" />
+                    <IconTile :icon="ScanLine" size="lg" />
                     <p class="text-sm text-muted-foreground">
                         Luego escanea cada QR para marcarlo como encontrado.
                     </p>
                 </div>
                 <Button
                     type="submit"
-                    class="relative h-11 w-full rounded-xl"
+                    class="relative w-full"
                     :disabled="
                         form.processing || !form.company_id || !form.branch_id
                     "

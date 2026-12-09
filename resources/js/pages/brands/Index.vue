@@ -129,10 +129,10 @@ function destroy() {
 <template>
     <Head title="Marcas" />
 
-    <div class="flex w-full flex-col gap-5 md:gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader title="Marcas" :count="brands.length">
             <template #actions>
-                <Button class="h-11 rounded-xl px-5" @click="openCreate">
+                <Button class="px-5" @click="openCreate">
                     <Plus class="size-4" />
                     Nueva marca
                 </Button>
@@ -166,22 +166,22 @@ function destroy() {
                 :key="brand.id"
                 :class="
                     cn(
-                        'lift group flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]',
+                        'lift group flex items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]',
                         !brand.active && 'opacity-70',
                     )
                 "
             >
                 <button
                     type="button"
-                    class="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    class="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/25"
                     @click="openEdit(brand)"
                 >
                     <span
-                        class="icon-tile grid size-12 shrink-0 place-items-center rounded-2xl text-lg font-semibold"
+                        class="icon-tile grid size-12 shrink-0 place-items-center rounded-xl text-lg font-semibold"
                         :class="
                             brand.active
-                                ? 'bg-p-rose text-p-rose-ink'
-                                : 'bg-p-slate text-p-slate-ink'
+                                ? 'bg-muted text-foreground'
+                                : 'bg-muted text-muted-foreground'
                         "
                         aria-hidden="true"
                     >
@@ -197,14 +197,14 @@ function destroy() {
                             class="mt-1 flex flex-wrap items-center gap-1.5 text-xs"
                         >
                             <span
-                                class="inline-flex items-center gap-1 rounded-full bg-p-sky px-2 py-0.5 font-semibold text-p-sky-ink tabular-nums"
+                                class="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 font-medium text-muted-foreground tabular-nums"
                                 :title="`${brand.assets_count} activos`"
                             >
                                 <Laptop class="size-3" aria-hidden="true" />
                                 {{ brand.assets_count }}
                             </span>
                             <span
-                                class="inline-flex items-center gap-1 rounded-full bg-p-lilac px-2 py-0.5 font-semibold text-p-lilac-ink tabular-nums"
+                                class="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 font-semibold text-muted-foreground tabular-nums"
                                 :title="`${brand.parts_count} piezas`"
                             >
                                 <Cpu class="size-3" aria-hidden="true" />
@@ -223,7 +223,7 @@ function destroy() {
                         <Button
                             variant="ghost"
                             size="icon"
-                            class="size-11 shrink-0 rounded-xl"
+                            class="size-11 shrink-0"
                             :aria-label="`Opciones de ${brand.name}`"
                         >
                             <MoreHorizontal class="size-5" />
@@ -255,7 +255,7 @@ function destroy() {
         <DialogContent class="sm:max-w-sm">
             <DialogHeader>
                 <DialogTitle class="flex items-center gap-3">
-                    <IconTile :icon="Tag" tone="rose" size="sm" />
+                    <IconTile :icon="Tag" size="sm" />
                     {{ editing ? 'Editar marca' : 'Nueva marca' }}
                 </DialogTitle>
             </DialogHeader>
@@ -268,7 +268,6 @@ function destroy() {
                         v-model="form.name"
                         autofocus
                         placeholder="Ej. HP"
-                        class="h-11"
                     />
                     <InputError :message="form.errors.name" />
                 </div>
@@ -285,11 +284,7 @@ function destroy() {
                 </label>
 
                 <DialogFooter>
-                    <Button
-                        type="submit"
-                        class="h-11"
-                        :disabled="form.processing"
-                    >
+                    <Button type="submit" :disabled="form.processing">
                         <Spinner v-if="form.processing" class="mr-1" />
                         {{ editing ? 'Guardar cambios' : 'Crear marca' }}
                     </Button>

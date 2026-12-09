@@ -153,7 +153,7 @@ function formatDate(value: string | null): string {
 <template>
     <Head title="Responsivas" />
 
-    <div class="flex w-full flex-col gap-5 md:gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader
             title="Responsivas"
             description="Entrega de equipo y firmas"
@@ -266,7 +266,7 @@ function formatDate(value: string | null): string {
             <div
                 v-for="item in responsibilities.data"
                 :key="item.id"
-                class="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
+                class="rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
             >
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
@@ -300,14 +300,14 @@ function formatDate(value: string | null): string {
                     <Badge
                         v-if="item.has_signed_pdf"
                         variant="outline"
-                        class="gap-1 text-emerald-700 dark:text-emerald-400"
+                        class="gap-1 text-success"
                     >
                         <FileSignature class="size-3" /> Firma digital
                     </Badge>
                     <Badge
                         v-if="item.has_physical_copy"
                         variant="outline"
-                        class="gap-1 text-emerald-700 dark:text-emerald-400"
+                        class="gap-1 text-success"
                     >
                         <FileCheck2 class="size-3" /> Copia física
                     </Badge>

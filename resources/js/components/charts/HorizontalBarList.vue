@@ -23,7 +23,11 @@ const max = computed(() => Math.max(1, ...props.data.map((d) => d.value)));
             v-if="data.length === 0"
             class="flex flex-col items-center gap-2 py-8 text-sm text-muted-foreground"
         >
-            <ChartNoAxesColumn class="size-6 opacity-60" aria-hidden="true" />
+            <ChartNoAxesColumn
+                class="size-5 text-ink-3"
+                stroke-width="1.75"
+                aria-hidden="true"
+            />
             Sin datos
         </div>
         <div v-for="item in data" :key="item.label" class="group">
@@ -37,9 +41,9 @@ const max = computed(() => Math.max(1, ...props.data.map((d) => d.value)));
                     >{{ item.value }}</span
                 >
             </div>
-            <div class="h-2.5 w-full overflow-hidden rounded-full bg-p-slate">
+            <div class="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                 <div
-                    class="h-full rounded-full transition-all duration-500 group-hover:brightness-110"
+                    class="h-full rounded-full transition-[width] duration-500"
                     :style="{
                         width: `${(item.value / max) * 100}%`,
                         backgroundColor: `var(${colorVar})`,

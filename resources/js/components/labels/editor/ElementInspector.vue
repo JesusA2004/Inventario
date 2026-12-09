@@ -273,7 +273,7 @@ defineExpose({ focusContent });
                     ] as const"
                     :key="a.k"
                     type="button"
-                    class="flex h-6 items-center justify-center rounded-[5px] text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-40"
+                    class="flex h-6 items-center justify-center rounded-[5px] text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/25 focus-visible:outline-none disabled:opacity-40"
                     :aria-label="a.label"
                     :title="a.label"
                     :disabled="el.bloqueado"

@@ -921,7 +921,7 @@ defineExpose({ fit, setZoom });
         >
             <button
                 type="button"
-                class="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                class="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/25 focus-visible:outline-none"
                 aria-label="Alejar"
                 @click="setZoom(view.zoom / 1.25)"
             >
@@ -934,7 +934,7 @@ defineExpose({ fit, setZoom });
             >
             <button
                 type="button"
-                class="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                class="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/25 focus-visible:outline-none"
                 aria-label="Acercar"
                 @click="setZoom(view.zoom * 1.25)"
             >
@@ -943,7 +943,7 @@ defineExpose({ fit, setZoom });
             <span class="mx-0.5 h-4 w-px bg-border" />
             <button
                 type="button"
-                class="flex h-7 items-center gap-1 rounded-md px-2 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                class="flex h-7 items-center gap-1 rounded-md px-2 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/25 focus-visible:outline-none"
                 title="Ajustar a la ventana (Ctrl+0)"
                 @click="fit"
             >
@@ -954,7 +954,7 @@ defineExpose({ fit, setZoom });
                 v-for="z in ZOOMS"
                 :key="z"
                 type="button"
-                class="h-7 rounded-md px-2 font-mono text-[11px] hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                class="h-7 rounded-md px-2 font-mono text-[11px] hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/25 focus-visible:outline-none"
                 :class="
                     Math.abs(view.zoom - z) < 0.001
                         ? 'bg-muted text-foreground'

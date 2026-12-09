@@ -193,24 +193,17 @@ function finishAudit() {
 <template>
     <Head :title="audit.name" />
 
-    <div class="flex w-full flex-col gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader :title="audit.name">
             <template v-if="audit.status.value === 'en_progreso'" #actions>
                 <div class="flex items-center gap-2">
-                    <Button
-                        as-child
-                        class="h-11 flex-1 rounded-xl px-5 sm:flex-none"
-                    >
+                    <Button as-child class="flex-1 px-5 sm:flex-none">
                         <Link :href="`/escanear?audit_id=${audit.id}`">
                             <QrCode />
                             Escanear
                         </Link>
                     </Button>
-                    <Button
-                        variant="outline"
-                        class="h-11 rounded-xl"
-                        @click="finishConfirmOpen = true"
-                    >
+                    <Button variant="outline" @click="finishConfirmOpen = true">
                         <Flag />
                         Finalizar
                     </Button>
@@ -219,12 +212,8 @@ function finishAudit() {
         </PageHeader>
 
         <section
-            class="relative flex flex-col items-center gap-5 overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:flex-row sm:p-6"
+            class="relative flex flex-col items-center gap-5 overflow-hidden rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:flex-row sm:p-6"
         >
-            <span
-                aria-hidden="true"
-                class="pointer-events-none absolute -top-16 -left-16 size-48 rounded-full bg-p-aqua opacity-70 blur-3xl"
-            />
             <ProgressRing
                 :value="stats.total - stats.pending"
                 :max="stats.total"
@@ -254,7 +243,6 @@ function finishAudit() {
                         title="Esperados"
                         :value="stats.total"
                         :icon="Boxes"
-                        tone="sky"
                     />
                     <StatCard
                         title="Encontrados"
@@ -291,9 +279,9 @@ function finishAudit() {
                 :aria-checked="filter === option.value"
                 :class="
                     cn(
-                        'inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm transition-colors',
+                        'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors pointer-coarse:h-9',
                         filter === option.value
-                            ? 'border-transparent bg-p-aqua font-medium text-p-aqua-ink'
+                            ? 'border-transparent bg-primary-soft font-medium text-primary'
                             : 'border-border bg-card text-muted-foreground hover:text-foreground',
                     )
                 "
@@ -308,17 +296,17 @@ function finishAudit() {
 
         <ul
             v-if="filteredItems.length > 0"
-            class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+            class="rich-list overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)] sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:rounded-none sm:border-0 sm:bg-transparent sm:shadow-none xl:grid-cols-3 2xl:grid-cols-4"
         >
             <li
                 v-for="item in filteredItems"
                 :key="item.id"
-                class="lift flex items-center gap-3 rounded-2xl border border-border bg-card p-3 shadow-[var(--shadow-soft)]"
+                class="flex min-h-14 items-center gap-3 px-3 py-2 sm:rounded-xl sm:border sm:border-border sm:bg-card sm:p-3 sm:shadow-[var(--shadow-soft)]"
             >
                 <span
                     :class="
                         cn(
-                            'icon-tile grid size-10 shrink-0 place-items-center rounded-xl',
+                            'grid size-9 shrink-0 place-items-center rounded-lg',
                             statusColorClass(item.status.color),
                         )
                     "
@@ -326,11 +314,12 @@ function finishAudit() {
                 >
                     <component
                         :is="itemIcons[item.status.value] ?? TriangleAlert"
-                        class="size-5"
+                        class="size-[18px]"
+                        stroke-width="1.75"
                     />
                 </span>
                 <div class="min-w-0 flex-1">
-                    <p class="truncate font-medium text-foreground">
+                    <p class="truncate text-sm font-medium text-foreground">
                         {{ item.asset.name }}
                     </p>
                     <p
@@ -344,7 +333,7 @@ function finishAudit() {
                 </div>
                 <Button
                     variant="ghost"
-                    class="h-11 shrink-0 rounded-xl px-3"
+                    class="shrink-0 px-3"
                     @click="openMark(item)"
                 >
                     <PenLine />
@@ -366,10 +355,10 @@ function finishAudit() {
             <form class="space-y-4" @submit.prevent="submitMark">
                 <div
                     v-if="markDialogItem"
-                    class="space-y-1.5 rounded-xl bg-p-aqua/60 p-3 text-xs"
+                    class="space-y-1.5 rounded-xl bg-primary-soft p-3 text-xs"
                 >
                     <p class="flex items-center gap-2">
-                        <MapPin class="size-3.5 shrink-0 text-p-aqua-ink" />
+                        <MapPin class="size-3.5 shrink-0 text-primary" />
                         {{ markDialogItem.asset.expected_branch }} ·
                         {{
                             markDialogItem.asset.expected_department ??
@@ -377,7 +366,7 @@ function finishAudit() {
                         }}
                     </p>
                     <p class="flex items-center gap-2">
-                        <UserRound class="size-3.5 shrink-0 text-p-aqua-ink" />
+                        <UserRound class="size-3.5 shrink-0 text-primary" />
                         {{
                             markDialogItem.asset.expected_responsible ??
                             'sin asignar'
@@ -414,11 +403,7 @@ function finishAudit() {
                     <InputError :message="markForm.errors.comment" />
                 </div>
                 <DialogFooter>
-                    <Button
-                        type="submit"
-                        class="h-11 rounded-xl"
-                        :disabled="markForm.processing"
-                    >
+                    <Button type="submit" :disabled="markForm.processing">
                         <Spinner v-if="markForm.processing" class="mr-1" />
                         Guardar
                     </Button>

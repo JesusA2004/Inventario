@@ -199,7 +199,7 @@ function confirm() {
                                 class="min-h-11 rounded-xl border p-2 text-left text-sm transition-colors"
                                 :class="
                                     size === option.key
-                                        ? 'border-p-rose-ink/40 bg-p-rose/60 text-foreground'
+                                        ? 'border-primary bg-primary-soft text-foreground'
                                         : 'border-border text-muted-foreground hover:bg-muted/60'
                                 "
                                 @click="size = option.key"
@@ -270,7 +270,7 @@ function confirm() {
                                 class="min-h-11 rounded-xl border p-2 text-sm transition-colors"
                                 :class="[
                                     columns === option.value
-                                        ? 'border-p-rose-ink/40 bg-p-rose/60 text-foreground'
+                                        ? 'border-primary bg-primary-soft text-foreground'
                                         : 'border-border text-muted-foreground hover:bg-muted/60',
                                     !isCompatible(size, option.value) &&
                                         'cursor-not-allowed opacity-40',
@@ -283,7 +283,7 @@ function confirm() {
                         </div>
                         <p
                             v-if="incompatibleReason"
-                            class="text-xs text-p-peach-ink"
+                            class="text-xs text-warning"
                         >
                             {{ incompatibleReason }}
                         </p>
@@ -291,7 +291,7 @@ function confirm() {
                 </div>
 
                 <div
-                    class="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-p-rose/30 p-4"
+                    class="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-muted/50 p-4"
                 >
                     <p class="text-xs font-medium text-muted-foreground">
                         Vista previa aproximada

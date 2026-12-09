@@ -47,34 +47,40 @@ function formatDate(value: string | null): string {
 <template>
     <Head :title="`${asset.internal_code} · ${asset.name}`" />
 
-    <div class="min-h-dvh bg-[hsl(217_40%_13%)] px-4 py-8">
+    <div class="min-h-dvh bg-background px-4 py-8">
         <div class="mx-auto flex max-w-md flex-col gap-4">
             <div class="flex flex-col items-center gap-2 pb-2 text-center">
                 <span
-                    class="flex size-10 items-center justify-center rounded-lg bg-[hsl(206_80%_55%)]"
+                    class="flex size-10 items-center justify-center rounded-lg bg-primary"
                 >
                     <AppLogoIcon
-                        class="size-5 fill-current text-[hsl(217_40%_12%)]"
+                        class="size-5 fill-current text-primary-foreground"
                     />
                 </span>
-                <p class="text-sm font-medium text-white/70">
+                <p class="text-sm font-medium text-muted-foreground">
                     {{ appName }} · Inventario de TI
                 </p>
             </div>
 
             <div
-                class="overflow-hidden rounded-2xl border border-white/10 bg-white shadow-xl"
+                class="overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]"
             >
-                <div class="bg-[hsl(217_40%_13%)] px-6 py-5 text-center">
+                <div
+                    class="border-b border-border bg-muted/60 px-6 py-5 text-center"
+                >
                     <p
-                        class="text-xs font-semibold tracking-wide text-white/60 uppercase"
+                        class="text-xs font-semibold tracking-wide text-ink-3 uppercase"
                     >
                         {{ asset.asset_type_name ?? 'Activo' }}
                     </p>
-                    <p class="mt-1 font-mono text-2xl font-bold text-white">
+                    <p
+                        class="mt-1 font-mono text-2xl font-semibold text-foreground"
+                    >
                         {{ asset.internal_code }}
                     </p>
-                    <p class="mt-1 text-sm text-white/80">{{ asset.name }}</p>
+                    <p class="mt-1 text-sm text-muted-foreground">
+                        {{ asset.name }}
+                    </p>
                 </div>
 
                 <div class="space-y-4 px-6 py-5">
@@ -86,7 +92,7 @@ function formatDate(value: string | null): string {
                         />
                         <span
                             v-if="!asset.in_inventory"
-                            class="text-xs font-medium text-red-600"
+                            class="text-xs font-medium text-destructive"
                             >Fuera de inventario</span
                         >
                     </div>
@@ -94,13 +100,13 @@ function formatDate(value: string | null): string {
                     <div class="grid gap-3 text-sm">
                         <div class="flex items-start gap-3">
                             <Building2
-                                class="mt-0.5 size-4 shrink-0 text-slate-400"
+                                class="mt-0.5 size-4 shrink-0 text-ink-3"
                             />
                             <div>
-                                <p class="font-medium text-slate-900">
+                                <p class="font-medium text-foreground">
                                     {{ asset.company_name ?? '—' }}
                                 </p>
-                                <p class="text-slate-500">
+                                <p class="text-muted-foreground">
                                     {{ asset.branch_name }}
                                 </p>
                             </div>
@@ -109,10 +115,8 @@ function formatDate(value: string | null): string {
                             v-if="asset.department_name"
                             class="flex items-start gap-3"
                         >
-                            <MapPin
-                                class="mt-0.5 size-4 shrink-0 text-slate-400"
-                            />
-                            <p class="text-slate-700">
+                            <MapPin class="mt-0.5 size-4 shrink-0 text-ink-3" />
+                            <p class="text-foreground">
                                 {{ asset.department_name }}
                             </p>
                         </div>
@@ -124,10 +128,8 @@ function formatDate(value: string | null): string {
                             "
                             class="flex items-start gap-3"
                         >
-                            <Tag
-                                class="mt-0.5 size-4 shrink-0 text-slate-400"
-                            />
-                            <div class="text-slate-700">
+                            <Tag class="mt-0.5 size-4 shrink-0 text-ink-3" />
+                            <div class="text-foreground">
                                 <p v-if="asset.brand_name || asset.model">
                                     {{
                                         [asset.brand_name, asset.model]
@@ -137,17 +139,15 @@ function formatDate(value: string | null): string {
                                 </p>
                                 <p
                                     v-if="asset.serial_number"
-                                    class="text-xs text-slate-500"
+                                    class="text-xs text-muted-foreground"
                                 >
                                     S/N: {{ asset.serial_number }}
                                 </p>
                             </div>
                         </div>
                         <div class="flex items-start gap-3">
-                            <User
-                                class="mt-0.5 size-4 shrink-0 text-slate-400"
-                            />
-                            <p class="text-slate-700">
+                            <User class="mt-0.5 size-4 shrink-0 text-ink-3" />
+                            <p class="text-foreground">
                                 {{
                                     asset.responsible_name ??
                                     'Sin responsable asignado'
@@ -156,9 +156,9 @@ function formatDate(value: string | null): string {
                         </div>
                         <div class="flex items-start gap-3">
                             <CalendarCheck
-                                class="mt-0.5 size-4 shrink-0 text-slate-400"
+                                class="mt-0.5 size-4 shrink-0 text-ink-3"
                             />
-                            <p class="text-slate-700">
+                            <p class="text-foreground">
                                 Última revisión:
                                 {{ formatDate(asset.last_reviewed_at) }}
                             </p>
@@ -167,10 +167,10 @@ function formatDate(value: string | null): string {
                 </div>
 
                 <div
-                    class="flex items-center gap-2 border-t border-slate-100 bg-slate-50 px-6 py-3"
+                    class="flex items-center gap-2 border-t border-border bg-muted px-6 py-3"
                 >
-                    <ShieldCheck class="size-3.5 text-slate-400" />
-                    <p class="text-xs text-slate-400">
+                    <ShieldCheck class="size-3.5 text-ink-3" />
+                    <p class="text-xs text-ink-3">
                         Código QR permanente de inventario
                     </p>
                 </div>

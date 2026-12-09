@@ -20,7 +20,6 @@ import Combobox from '@/components/Combobox.vue';
 import DatePicker from '@/components/DatePicker.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import FilterBar from '@/components/FilterBar.vue';
-import IconTile from '@/components/IconTile.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Pager from '@/components/Pager.vue';
 import {
@@ -31,7 +30,6 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import type { Tone } from '@/lib/tones';
 import { cn } from '@/lib/utils';
 import type { Paginated } from '@/types/assets';
 
@@ -184,30 +182,102 @@ const activeFiltersCount = computed(
         (to.value ? 1 : 0),
 );
 
-/* Ícono y color por tipo de movimiento: se reconoce sin leer. */
-const movementStyles: Record<string, { icon: LucideIcon; tone: Tone }> = {
-    alta: { icon: PackagePlus, tone: 'mint' },
-    asignacion: { icon: UserRoundCheck, tone: 'sky' },
-    cambio_responsable: { icon: UserRoundCheck, tone: 'sky' },
-    cambio_sucursal: { icon: MapPin, tone: 'peach' },
-    cambio_area: { icon: MapPin, tone: 'peach' },
-    cambio_estado: { icon: SearchCheck, tone: 'lemon' },
-    revision: { icon: SearchCheck, tone: 'lemon' },
-    prestamo: { icon: ArrowLeftRight, tone: 'aqua' },
-    devolucion: { icon: ArrowLeftRight, tone: 'aqua' },
-    baja: { icon: PackageX, tone: 'rose' },
-    reactivacion: { icon: RotateCcw, tone: 'mint' },
-    edicion: { icon: Pencil, tone: 'lilac' },
-    responsiva: { icon: FileSignature, tone: 'aqua' },
+/* Ícono por tipo de movimiento: se reconoce sin leer. Sin color: sólo la baja
+   se marca, porque es el único movimiento que retira el equipo. */
+const movementIcons: Record<string, LucideIcon> = {
+    alta: PackagePlus,
+    asignacion: UserRoundCheck,
+    cambio_responsable: UserRoundCheck,
+    cambio_sucursal: MapPin,
+    cambio_area: MapPin,
+    cambio_estado: SearchCheck,
+    revision: SearchCheck,
+    prestamo: ArrowLeftRight,
+    devolucion: ArrowLeftRight,
+    baja: PackageX,
+    reactivacion: RotateCcw,
+    edicion: Pencil,
+    responsiva: FileSignature,
 };
 
 function movementIcon(type: string): LucideIcon {
-    return movementStyles[type]?.icon ?? History;
+    return movementIcons[type] ?? History;
 }
 
-function movementTone(type: string): Tone {
-    return movementStyles[type]?.tone ?? 'slate';
+function setType(value: string) {
+    typeFilter.value = value;
+    applyFilters();
 }
+
+function dayKey(value: string | null): string {
+    if (!value) {
+        return '';
+    }
+
+    const date = new Date(value);
+
+    return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+}
+
+function dayLabel(value: string | null): string {
+    if (!value) {
+        return 'Sin fecha';
+    }
+
+    const date = new Date(value);
+    const today = new Date();
+    const yesterday = new Date();
+    yesterday.setDate(today.getDate() - 1);
+
+    if (dayKey(value) === dayKey(today.toISOString())) {
+        return 'Hoy';
+    }
+
+    if (dayKey(value) === dayKey(yesterday.toISOString())) {
+        return 'Ayer';
+    }
+
+    return date.toLocaleDateString('es-MX', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year:
+            date.getFullYear() === today.getFullYear() ? undefined : 'numeric',
+    });
+}
+
+function formatTime(value: string | null): string {
+    if (!value) {
+        return '';
+    }
+
+    return new Date(value).toLocaleTimeString('es-MX', {
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+}
+
+/* Línea de tiempo del celular: los movimientos de la página, por día. */
+const days = computed(() => {
+    const groups: { key: string; label: string; items: Movement[] }[] = [];
+
+    for (const movement of props.movements.data) {
+        const key = dayKey(movement.created_at);
+        const last = groups[groups.length - 1];
+
+        if (last && last.key === key) {
+            last.items.push(movement);
+        } else {
+            groups.push({
+                key,
+                label: dayLabel(movement.created_at),
+                items: [movement],
+            });
+        }
+    }
+
+    return groups;
+});
 
 function formatDate(value: string | null): string {
     if (!value) {
@@ -224,7 +294,7 @@ function formatDate(value: string | null): string {
 <template>
     <Head title="Movimientos" />
 
-    <div class="flex w-full flex-col gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader
             title="Movimientos"
             description="Historial de cambios"
@@ -267,7 +337,7 @@ function formatDate(value: string | null): string {
                 :options="typeComboOptions"
                 placeholder="Tipo"
                 search-placeholder="Buscar tipo..."
-                class="w-full lg:w-44"
+                class="hidden w-full lg:flex lg:w-44"
                 @update:model-value="applyFilters"
             />
             <DatePicker
@@ -282,6 +352,38 @@ function formatDate(value: string | null): string {
             />
         </FilterBar>
 
+        <!-- Celular: el tipo se filtra con chips, sin abrir la hoja. -->
+        <div
+            class="chip-row -mx-4 px-4 sm:-mx-6 sm:px-6 lg:hidden"
+            role="group"
+            aria-label="Tipo de movimiento"
+        >
+            <button
+                type="button"
+                class="chip"
+                :aria-pressed="typeFilter === 'all'"
+                @click="setType('all')"
+            >
+                Todos
+            </button>
+            <button
+                v-for="type in filterOptions.types"
+                :key="type.value"
+                type="button"
+                class="chip"
+                :aria-pressed="typeFilter === type.value"
+                @click="setType(type.value)"
+            >
+                <component
+                    :is="movementIcon(type.value)"
+                    class="size-3.5"
+                    stroke-width="1.75"
+                    aria-hidden="true"
+                />
+                {{ type.label }}
+            </button>
+        </div>
+
         <EmptyState
             v-if="movements.data.length === 0"
             :icon="ArrowLeftRight"
@@ -290,98 +392,139 @@ function formatDate(value: string | null): string {
         />
 
         <template v-else>
-            <!-- Celular y tableta: tarjetas -->
-            <ul class="grid gap-3 md:grid-cols-2 xl:hidden">
-                <li v-for="movement in movements.data" :key="movement.id">
-                    <component
-                        :is="movement.asset?.public_id ? Link : 'div'"
-                        :href="
-                            movement.asset?.public_id
-                                ? `/activos/${movement.asset.public_id}`
-                                : undefined
-                        "
-                        :class="
-                            cn(
-                                'flex h-full items-start gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]',
-                                movement.asset?.public_id &&
-                                    'lift focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                            )
-                        "
+            <!-- Celular y tableta: línea de tiempo por día -->
+            <div class="flex flex-col gap-4 lg:hidden">
+                <section v-for="day in days" :key="day.key">
+                    <h2
+                        class="mb-1.5 px-1 text-xs font-medium tracking-normal text-muted-foreground first-letter:uppercase"
                     >
-                        <IconTile
-                            :icon="movementIcon(movement.type.value)"
-                            :tone="movementTone(movement.type.value)"
-                        />
-                        <div class="min-w-0 flex-1 space-y-1">
-                            <div class="flex items-start justify-between gap-2">
-                                <p class="truncate font-medium">
-                                    {{
-                                        movement.asset?.name ??
-                                        movement.type.label
-                                    }}
-                                </p>
-                                <span
-                                    class="shrink-0 text-xs text-muted-foreground tabular-nums"
-                                    >{{ formatDate(movement.created_at) }}</span
-                                >
-                            </div>
-                            <p class="truncate text-sm text-muted-foreground">
-                                <span class="font-medium text-foreground">{{
-                                    movement.type.label
-                                }}</span>
-                                <span v-if="movement.asset">
-                                    ·
-                                    <span class="font-mono text-xs">{{
-                                        movement.asset.internal_code
-                                    }}</span></span
-                                >
-                            </p>
-                            <p
-                                v-if="movement.old_value || movement.new_value"
-                                class="flex min-w-0 items-center gap-1.5 text-xs"
+                        {{ day.label }}
+                    </h2>
+                    <ul
+                        class="rich-list overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]"
+                    >
+                        <li v-for="movement in day.items" :key="movement.id">
+                            <component
+                                :is="movement.asset?.public_id ? Link : 'div'"
+                                :href="
+                                    movement.asset?.public_id
+                                        ? `/activos/${movement.asset.public_id}`
+                                        : undefined
+                                "
+                                class="rich-row items-start py-3 focus-visible:bg-accent focus-visible:outline-none"
                             >
                                 <span
-                                    class="truncate text-muted-foreground line-through decoration-muted-foreground/40"
-                                    >{{ movement.old_value ?? '—' }}</span
+                                    aria-hidden="true"
+                                    :class="
+                                        cn(
+                                            'mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground',
+                                            movement.type.value === 'baja' &&
+                                                'bg-coral-soft text-destructive',
+                                        )
+                                    "
                                 >
-                                <ArrowRight
-                                    class="size-3 shrink-0 text-muted-foreground"
-                                />
-                                <span class="truncate font-medium">{{
-                                    movement.new_value ?? '—'
-                                }}</span>
-                            </p>
-                            <p
-                                class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"
-                            >
-                                <span class="inline-flex items-center gap-1">
-                                    <UserRound class="size-3.5" />
-                                    {{ movement.user ?? 'Sistema' }}
+                                    <component
+                                        :is="movementIcon(movement.type.value)"
+                                        class="size-[18px]"
+                                        stroke-width="1.75"
+                                    />
                                 </span>
-                                <span
-                                    v-if="movement.asset?.branch"
-                                    class="inline-flex min-w-0 items-center gap-1"
-                                >
-                                    <MapPin class="size-3.5 shrink-0" />
-                                    <span class="truncate">{{
-                                        movement.asset.branch
-                                    }}</span>
-                                </span>
-                            </p>
-                            <p
-                                v-if="movement.comment"
-                                class="line-clamp-2 text-xs text-foreground/80"
-                            >
-                                “{{ movement.comment }}”
-                            </p>
-                        </div>
-                    </component>
-                </li>
-            </ul>
+                                <div class="min-w-0 flex-1">
+                                    <div
+                                        class="flex items-baseline justify-between gap-2"
+                                    >
+                                        <p
+                                            class="truncate text-sm font-medium text-foreground"
+                                        >
+                                            {{ movement.type.label }}
+                                        </p>
+                                        <time
+                                            class="shrink-0 text-xs text-ink-3 tabular-nums"
+                                            >{{
+                                                formatTime(movement.created_at)
+                                            }}</time
+                                        >
+                                    </div>
+                                    <p
+                                        v-if="movement.asset"
+                                        class="mt-0.5 truncate text-[13px] text-muted-foreground"
+                                    >
+                                        {{ movement.asset.name }}
+                                        <span
+                                            class="font-mono text-xs text-ink-3"
+                                            >·
+                                            {{
+                                                movement.asset.internal_code
+                                            }}</span
+                                        >
+                                    </p>
+                                    <p
+                                        v-if="
+                                            movement.old_value ||
+                                            movement.new_value
+                                        "
+                                        class="mt-1.5 flex min-w-0 items-center gap-1.5 text-[13px]"
+                                    >
+                                        <span
+                                            class="truncate text-ink-3 line-through decoration-ink-3/50"
+                                            >{{
+                                                movement.old_value ?? '—'
+                                            }}</span
+                                        >
+                                        <ArrowRight
+                                            class="size-3 shrink-0 text-ink-3"
+                                            aria-hidden="true"
+                                        />
+                                        <span
+                                            class="truncate font-medium text-foreground"
+                                            >{{
+                                                movement.new_value ?? '—'
+                                            }}</span
+                                        >
+                                    </p>
+                                    <p
+                                        v-if="movement.comment"
+                                        class="mt-1.5 line-clamp-2 border-l-2 border-border pl-2 text-[13px] text-muted-foreground"
+                                    >
+                                        {{ movement.comment }}
+                                    </p>
+                                    <p
+                                        class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-ink-3"
+                                    >
+                                        <span
+                                            class="inline-flex items-center gap-1"
+                                        >
+                                            <UserRound
+                                                class="size-3.5"
+                                                stroke-width="1.75"
+                                                aria-hidden="true"
+                                            />
+                                            {{ movement.user ?? 'Sistema' }}
+                                        </span>
+                                        <span
+                                            v-if="movement.asset?.branch"
+                                            class="inline-flex min-w-0 items-center gap-1"
+                                        >
+                                            <MapPin
+                                                class="size-3.5 shrink-0"
+                                                stroke-width="1.75"
+                                                aria-hidden="true"
+                                            />
+                                            <span class="truncate">{{
+                                                movement.asset.branch
+                                            }}</span>
+                                        </span>
+                                    </p>
+                                </div>
+                            </component>
+                        </li>
+                    </ul>
+                </section>
+            </div>
 
-            <!-- Escritorio: tabla -->
+            <!-- Escritorio: tabla densa -->
             <div
-                class="hidden overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)] xl:block"
+                class="hidden overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)] lg:block"
             >
                 <Table>
                     <TableHeader>
@@ -401,15 +544,19 @@ function formatDate(value: string | null): string {
                             :key="movement.id"
                         >
                             <TableCell class="pl-4">
-                                <div class="flex items-center gap-2.5">
-                                    <IconTile
-                                        :icon="
-                                            movementIcon(movement.type.value)
+                                <div class="flex items-center gap-2">
+                                    <component
+                                        :is="movementIcon(movement.type.value)"
+                                        :class="
+                                            cn(
+                                                'size-4 shrink-0 text-ink-3',
+                                                movement.type.value ===
+                                                    'baja' &&
+                                                    'text-destructive',
+                                            )
                                         "
-                                        :tone="
-                                            movementTone(movement.type.value)
-                                        "
-                                        size="sm"
+                                        stroke-width="1.75"
+                                        aria-hidden="true"
                                     />
                                     <span
                                         class="text-sm font-medium whitespace-nowrap"
@@ -421,13 +568,11 @@ function formatDate(value: string | null): string {
                                 <Link
                                     v-if="movement.asset?.public_id"
                                     :href="`/activos/${movement.asset.public_id}`"
-                                    class="font-mono text-sm text-primary hover:underline dark:text-ring"
+                                    class="font-mono text-[13px] text-primary hover:underline"
                                 >
                                     {{ movement.asset.internal_code }}
                                 </Link>
-                                <span v-else class="text-muted-foreground"
-                                    >—</span
-                                >
+                                <span v-else class="text-ink-3">—</span>
                                 <p
                                     v-if="movement.asset"
                                     class="max-w-56 truncate text-xs text-muted-foreground"
@@ -441,7 +586,7 @@ function formatDate(value: string | null): string {
                                 </p>
                                 <p
                                     v-if="movement.asset?.company"
-                                    class="max-w-48 truncate text-xs"
+                                    class="max-w-48 truncate text-xs text-ink-3"
                                 >
                                     {{ movement.asset.company }}
                                 </p>
@@ -458,12 +603,13 @@ function formatDate(value: string | null): string {
                                     class="flex max-w-72 items-center gap-1.5"
                                 >
                                     <span
-                                        class="truncate text-muted-foreground"
+                                        class="truncate text-ink-3"
                                         :title="movement.old_value ?? undefined"
                                         >{{ movement.old_value ?? '—' }}</span
                                     >
                                     <ArrowRight
-                                        class="size-3.5 shrink-0 text-muted-foreground"
+                                        class="size-3.5 shrink-0 text-ink-3"
+                                        aria-hidden="true"
                                     />
                                     <span
                                         class="truncate font-medium"
@@ -471,9 +617,7 @@ function formatDate(value: string | null): string {
                                         >{{ movement.new_value ?? '—' }}</span
                                     >
                                 </div>
-                                <span v-else class="text-muted-foreground"
-                                    >—</span
-                                >
+                                <span v-else class="text-ink-3">—</span>
                             </TableCell>
                             <TableCell
                                 class="max-w-56 truncate text-sm text-muted-foreground"
@@ -481,7 +625,7 @@ function formatDate(value: string | null): string {
                                 >{{ movement.comment ?? '—' }}</TableCell
                             >
                             <TableCell
-                                class="pr-4 text-right text-sm whitespace-nowrap text-muted-foreground tabular-nums"
+                                class="pr-4 text-right text-[13px] whitespace-nowrap text-muted-foreground tabular-nums"
                                 >{{
                                     formatDate(movement.created_at)
                                 }}</TableCell
@@ -494,7 +638,7 @@ function formatDate(value: string | null): string {
             <div
                 class="flex flex-col items-center justify-between gap-2 sm:flex-row"
             >
-                <p class="text-sm text-muted-foreground tabular-nums">
+                <p class="text-[13px] text-muted-foreground tabular-nums">
                     {{ movements.total }} movimientos
                 </p>
                 <Pager :links="movements.links" />

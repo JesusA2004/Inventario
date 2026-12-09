@@ -74,10 +74,10 @@ const FORMATO_STYLE: Record<
     Impresion['formato'],
     { icon: LucideIcon; tone: Tone }
 > = {
-    html: { icon: Printer, tone: 'sky' },
-    pdf: { icon: FileText, tone: 'rose' },
-    svg: { icon: ImageIcon, tone: 'lilac' },
-    zpl: { icon: FileCode2, tone: 'peach' },
+    html: { icon: Printer, tone: 'slate' },
+    pdf: { icon: FileText, tone: 'slate' },
+    svg: { icon: ImageIcon, tone: 'slate' },
+    zpl: { icon: FileCode2, tone: 'slate' },
 };
 
 const search = ref(props.filters.q ?? '');
@@ -149,7 +149,7 @@ function when(value: string | null): { date: string; time: string } {
 <template>
     <Head title="Bitácora de impresiones" />
 
-    <div class="flex w-full flex-col gap-6">
+    <div class="flex w-full flex-col gap-4 lg:gap-5">
         <PageHeader
             title="Bitácora de impresiones"
             description="Quién imprimió qué y cuándo"
@@ -158,7 +158,7 @@ function when(value: string | null): { date: string; time: string } {
             :count="impresiones.total"
         >
             <template #actions>
-                <Button as-child class="h-11 rounded-xl px-5">
+                <Button as-child class="px-5">
                     <Link href="/etiquetas"
                         ><Printer class="size-4" /> Imprimir etiquetas</Link
                     >
@@ -222,7 +222,7 @@ function when(value: string | null): { date: string; time: string } {
             <li
                 v-for="i in impresiones.data"
                 :key="i.id"
-                class="lift flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
+                class="lift flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-soft)]"
             >
                 <div class="flex items-start gap-3">
                     <IconTile
@@ -243,7 +243,7 @@ function when(value: string | null): { date: string; time: string } {
                     </div>
                     <div class="shrink-0 text-right">
                         <p
-                            class="text-2xl leading-none font-semibold text-p-rose-ink tabular-nums"
+                            class="text-xl leading-none font-semibold tracking-tight text-foreground tabular-nums"
                         >
                             {{ i.cantidad }}
                         </p>
@@ -270,11 +270,11 @@ function when(value: string | null): { date: string; time: string } {
 
                 <div
                     v-if="i.reimpresion_de_id || i.motivo"
-                    class="rounded-xl bg-p-rose/50 px-3 py-2 text-xs"
+                    class="rounded-lg bg-muted px-3 py-2 text-xs"
                 >
                     <p
                         v-if="i.reimpresion_de_id"
-                        class="flex items-center gap-1.5 text-p-rose-ink"
+                        class="flex items-center gap-1.5 text-primary"
                     >
                         <RotateCcw class="size-3.5" />
                         Reimpresión de #{{ i.reimpresion_de_id }}
@@ -302,7 +302,7 @@ function when(value: string | null): { date: string; time: string } {
                         v-if="i.total_activos <= MAX_REPRINT"
                         variant="outline"
                         as-child
-                        class="h-11 shrink-0 rounded-xl"
+                        class="shrink-0"
                     >
                         <Link :href="reprintUrl(i)"
                             ><RotateCcw class="size-4" /> Reimprimir</Link

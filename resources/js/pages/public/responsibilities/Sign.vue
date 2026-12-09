@@ -67,17 +67,17 @@ function submit() {
 <template>
     <Head title="Firmar responsiva" />
 
-    <div class="min-h-dvh bg-[hsl(217_40%_13%)] px-4 py-8">
+    <div class="min-h-dvh bg-background px-4 py-8">
         <div class="mx-auto flex max-w-md flex-col gap-4">
             <div class="flex flex-col items-center gap-2 pb-2 text-center">
                 <span
-                    class="flex size-10 items-center justify-center rounded-lg bg-[hsl(206_80%_55%)]"
+                    class="flex size-10 items-center justify-center rounded-lg bg-primary"
                 >
                     <AppLogoIcon
-                        class="size-5 fill-current text-[hsl(217_40%_12%)]"
+                        class="size-5 fill-current text-primary-foreground"
                     />
                 </span>
-                <p class="text-sm font-medium text-white/70">
+                <p class="text-sm font-medium text-muted-foreground">
                     MR LANA · Responsiva de equipo
                 </p>
             </div>
@@ -85,13 +85,13 @@ function submit() {
             <!-- Estado: expirado -->
             <div
                 v-if="state === 'expired'"
-                class="overflow-hidden rounded-2xl border border-white/10 bg-white p-6 text-center shadow-xl"
+                class="overflow-hidden rounded-xl border border-border bg-card p-6 text-center shadow-[var(--shadow-soft)]"
             >
-                <Clock class="mx-auto mb-3 size-10 text-amber-500" />
-                <h1 class="text-lg font-semibold text-slate-900">
+                <Clock class="mx-auto mb-3 size-10 text-warning" />
+                <h1 class="text-lg font-semibold text-foreground">
                     Este enlace ya venció
                 </h1>
-                <p class="mt-2 text-sm text-slate-600">
+                <p class="mt-2 text-sm text-muted-foreground">
                     Por seguridad, los enlaces de firma tienen una vigencia
                     limitada. Solicita al área de Sistemas que te reenvíe la
                     invitación.
@@ -101,13 +101,13 @@ function submit() {
             <!-- Estado: ya no acepta firma (cancelada / firma física ya cargada) -->
             <div
                 v-else-if="state === 'already_signed'"
-                class="overflow-hidden rounded-2xl border border-white/10 bg-white p-6 text-center shadow-xl"
+                class="overflow-hidden rounded-xl border border-border bg-card p-6 text-center shadow-[var(--shadow-soft)]"
             >
-                <AlertTriangle class="mx-auto mb-3 size-10 text-slate-400" />
-                <h1 class="text-lg font-semibold text-slate-900">
+                <AlertTriangle class="mx-auto mb-3 size-10 text-ink-3" />
+                <h1 class="text-lg font-semibold text-foreground">
                     Este documento ya no acepta firma
                 </h1>
-                <p class="mt-2 text-sm text-slate-600">
+                <p class="mt-2 text-sm text-muted-foreground">
                     Comunícate con el área de Sistemas si crees que esto es un
                     error.
                 </p>
@@ -116,22 +116,22 @@ function submit() {
             <!-- Estado: firmada -->
             <div
                 v-else-if="state === 'signed'"
-                class="overflow-hidden rounded-2xl border border-white/10 bg-white p-6 text-center shadow-xl"
+                class="overflow-hidden rounded-xl border border-border bg-card p-6 text-center shadow-[var(--shadow-soft)]"
             >
-                <CheckCircle2 class="mx-auto mb-3 size-10 text-emerald-500" />
-                <h1 class="text-lg font-semibold text-slate-900">
+                <CheckCircle2 class="mx-auto mb-3 size-10 text-success" />
+                <h1 class="text-lg font-semibold text-foreground">
                     Responsiva firmada correctamente
                 </h1>
-                <div class="mt-3 space-y-1 text-sm text-slate-600">
+                <div class="mt-3 space-y-1 text-sm text-muted-foreground">
                     <p v-if="responsibility?.asset_name">
                         Equipo:
-                        <span class="font-medium text-slate-900">{{
+                        <span class="font-medium text-foreground">{{
                             responsibility.asset_name
                         }}</span>
                     </p>
                     <p v-if="responsibility?.signed_at">
                         Fecha:
-                        <span class="font-medium text-slate-900">{{
+                        <span class="font-medium text-foreground">{{
                             responsibility.signed_at
                         }}</span>
                     </p>
@@ -155,12 +155,10 @@ function submit() {
                         v-for="n in 3"
                         :key="n"
                         class="h-1.5 flex-1 rounded-full"
-                        :class="
-                            step >= n ? 'bg-[hsl(206_80%_55%)]' : 'bg-white/15'
-                        "
+                        :class="step >= n ? 'bg-primary' : 'bg-border'"
                     />
                 </div>
-                <p class="text-center text-xs text-white/50">
+                <p class="text-center text-xs text-ink-3">
                     Paso {{ step }} de 3 —
                     {{
                         step === 1
@@ -172,23 +170,25 @@ function submit() {
                 </p>
 
                 <div
-                    class="overflow-hidden rounded-2xl border border-white/10 bg-white shadow-xl"
+                    class="overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]"
                 >
-                    <div class="bg-[hsl(217_40%_13%)] px-6 py-5 text-center">
+                    <div
+                        class="border-b border-border bg-muted/60 px-6 py-5 text-center"
+                    >
                         <p
-                            class="text-xs font-semibold tracking-wide text-white/60 uppercase"
+                            class="text-xs font-semibold tracking-wide text-ink-3 uppercase"
                         >
                             {{
                                 responsibility?.document_title ??
                                 'Responsiva de equipo'
                             }}
                         </p>
-                        <p class="mt-1 text-lg font-bold text-white">
+                        <p class="mt-1 text-lg font-semibold text-foreground">
                             {{ responsibility?.asset_name }}
                         </p>
                         <p
                             v-if="responsibility?.internal_code"
-                            class="mt-0.5 font-mono text-sm text-white/80"
+                            class="mt-0.5 font-mono text-sm text-muted-foreground"
                         >
                             {{ responsibility.internal_code }}
                         </p>
@@ -196,9 +196,9 @@ function submit() {
 
                     <!-- Paso 1: Revisar -->
                     <div v-if="step === 1" class="space-y-4 px-6 py-6">
-                        <p class="text-sm text-slate-600">
+                        <p class="text-sm text-muted-foreground">
                             Asignado a
-                            <span class="font-medium text-slate-900">{{
+                            <span class="font-medium text-foreground">{{
                                 responsibility?.receiver_name
                             }}</span>
                         </p>
@@ -206,7 +206,7 @@ function submit() {
                             v-if="pdfPreviewUrl"
                             :href="pdfPreviewUrl"
                             target="_blank"
-                            class="flex items-center justify-center gap-2 rounded-lg border border-slate-200 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                            class="flex items-center justify-center gap-2 rounded-lg border border-border py-2.5 text-sm font-medium text-foreground hover:bg-accent"
                         >
                             <FileText class="size-4" /> Ver documento completo
                         </a>
@@ -217,7 +217,7 @@ function submit() {
 
                     <!-- Paso 2: Aceptar -->
                     <div v-else-if="step === 2" class="space-y-4 px-6 py-6">
-                        <p class="text-sm font-medium text-slate-900">
+                        <p class="text-sm font-medium text-foreground">
                             Aviso importante
                         </p>
                         <label class="flex items-start gap-2.5">
@@ -225,7 +225,7 @@ function submit() {
                                 v-model="form.consent_accepted"
                                 class="mt-0.5"
                             />
-                            <span class="text-sm text-slate-600">
+                            <span class="text-sm text-muted-foreground">
                                 He leído la responsiva y manifiesto mi
                                 conformidad con la recepción del equipo y con el
                                 contenido del documento.
@@ -236,12 +236,12 @@ function submit() {
                                 v-model="form.privacy_accepted"
                                 class="mt-0.5"
                             />
-                            <span class="text-sm text-slate-600">
+                            <span class="text-sm text-muted-foreground">
                                 He leído el
                                 <a
                                     :href="privacyNoticeUrl"
                                     target="_blank"
-                                    class="font-medium text-sky-700 underline"
+                                    class="font-medium text-primary underline"
                                     >aviso de privacidad</a
                                 >
                                 aplicable al tratamiento de mis datos y firma.
@@ -266,15 +266,15 @@ function submit() {
                     <!-- Paso 3: Firmar -->
                     <div v-else class="space-y-4 px-6 py-6">
                         <div>
-                            <p class="text-xs text-slate-500">
+                            <p class="text-xs text-muted-foreground">
                                 Nombre completo
                             </p>
-                            <p class="text-sm font-medium text-slate-900">
+                            <p class="text-sm font-medium text-foreground">
                                 {{ responsibility?.receiver_name }}
                             </p>
                         </div>
                         <div>
-                            <p class="mb-1.5 text-xs text-slate-500">
+                            <p class="mb-1.5 text-xs text-muted-foreground">
                                 Dibuja tu firma
                             </p>
                             <SignaturePad
@@ -298,7 +298,7 @@ function submit() {
                         </div>
                         <p
                             v-if="form.errors.signature"
-                            class="text-xs text-red-600"
+                            class="text-xs text-destructive"
                         >
                             {{ form.errors.signature }}
                         </p>
@@ -306,7 +306,7 @@ function submit() {
                 </div>
             </template>
 
-            <p class="text-center text-xs text-white/30">
+            <p class="text-center text-xs text-ink-3">
                 MR LANA · Firma electrónica / evidencia electrónica de
                 aceptación
             </p>
